@@ -151,13 +151,9 @@ export const paymentsRepository = {
     return count === 1 ? prisma.payment.findUniqueOrThrow({ where: { id }, include: withProof }) : null;
   },
 
-  // A receipt already on another payment: the same file, or the same bank reference.
-  async isProofAlreadyUsed(sha256: string, reference: string | null): Promise<boolean> {
-    const found = await prisma.paymentProof.findFirst({
-      where: { OR: [{ sha256 }, ...(reference ? [{ reference }] : [])] },
-      select: { id: true },
-    });
-    return !!found;
+  // A receipt already on another payment (the very same file).
+  async isProofAlreadyUsed(sha256: string): Promise<boolean> {
+    return !!(await prisma.paymentProof.findFirst({ where: { sha256 }, select: { id: true } }));
   },
 
   // The proof with its bytes (or where they are), only for serving the file itself.
