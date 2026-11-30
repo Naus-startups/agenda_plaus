@@ -10,9 +10,9 @@ import {
 
 export type Theme = "light" | "dark";
 
-export const THEME_STORAGE_KEY = "nevrix-theme";
+export const THEME_STORAGE_KEY = "naus-theme";
 
-const THEME_EVENT = "nevrix:themechange";
+const THEME_EVENT = "naus:themechange";
 
 /*
  * A fonte de verdade do tema é a classe em <html>, definida pelo script inline

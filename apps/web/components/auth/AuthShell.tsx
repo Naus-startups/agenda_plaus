@@ -28,7 +28,7 @@ export function AuthShell({
         </div>
 
         <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--subtle)]">
-          <span>© {new Date().getFullYear()} Nevrix</span>
+          <span>© {new Date().getFullYear()} Naus</span>
           <Link href="/termos" className="hover:text-[var(--foreground)]">
             Termos de utilização
           </Link>

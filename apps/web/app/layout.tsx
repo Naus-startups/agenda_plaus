@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 const themeScript = `
 (function () {
   try {
-    var stored = localStorage.getItem("nevrix-theme");
+    var stored = localStorage.getItem("naus-theme");
     var theme = stored === "dark" || stored === "light"
       ? stored
       : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
