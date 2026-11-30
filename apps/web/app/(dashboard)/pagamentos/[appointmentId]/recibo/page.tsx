@@ -310,7 +310,7 @@ export default function ReceiptPage() {
                   </p>
 
                   <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
-                    by NEVRIX
+                    by NAUS
                   </p>
                 </div>
               </div>
@@ -570,7 +570,7 @@ export default function ReceiptPage() {
           </p>
 
           <p className="mt-4 text-xs font-medium text-gray-400">
-            Agenda+ · NEVRIX
+            Agenda+ · NAUS
           </p>
         </div>
       </main>

@@ -226,7 +226,7 @@ export default function PrivacidadePage() {
                 <h2>5. Segurança</h2>
 
                 <p>
-                  A NEVREC adota medidas técnicas e organizacionais destinadas a
+                  A NAUS adota medidas técnicas e organizacionais destinadas a
                   proteger os dados contra acesso não autorizado, perda,
                   alteração, divulgação indevida ou destruição.
                 </p>
@@ -343,7 +343,7 @@ export default function PrivacidadePage() {
                   </p>
 
                   <a
-                    href="mailto:nevrec.contacto@gmail.com"
+                    href="mailto:naus.contacto@gmail.com"
                     className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-gray-950 underline underline-offset-4"
                   >
                     naus.contacto@gmail.com
