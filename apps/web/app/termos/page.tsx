@@ -10,11 +10,7 @@ export default function TermosPage() {
           <Link href="/login" className="flex items-center gap-2.5">
             <BrandLogo size={34} />
 
-            <div className="leading-none">
-              <p className="mt-1 text-xs font-medium text-gray-400">
-                by NAUS
-              </p>
-            </div>
+            <p className="text-xs font-medium text-gray-400">by NAUS</p>
           </Link>
 
           <Link
@@ -111,8 +107,8 @@ export default function TermosPage() {
 
           <article className="min-w-0">
             <div className="mb-10 border-b border-gray-200 pb-10">
-              <div className="mb-5 flex h-13 w-40 items-center justify-center">
-                <BrandLogo size={34} />
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-950 text-white">
+                <FileText className="h-5 w-5" />
               </div>
 
               <p className="mb-2 text-xs font-medium text-gray-400">
@@ -389,7 +385,7 @@ export default function TermosPage() {
               Termos de Uso
             </Link>
 
-            <Link href="/privacidade" className="hover:text-gray-950">
+            <Link href="/termos/privacidade" className="hover:text-gray-950">
               Política de Privacidade
             </Link>
           </div>
