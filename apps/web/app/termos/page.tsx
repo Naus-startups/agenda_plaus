@@ -12,7 +12,7 @@ export default function TermosPage() {
 
             <div className="leading-none">
               <p className="mt-1 text-xs font-medium text-gray-400">
-                by NEVREX
+                by NAUS
               </p>
             </div>
           </Link>
@@ -116,7 +116,7 @@ export default function TermosPage() {
               </div>
 
               <p className="mb-2 text-xs font-medium text-gray-400">
-                NEVREX · Agenda+
+                NAUS · Agenda+
               </p>
 
               <h1 className="text-3xl font-bold tracking-tight text-gray-950 sm:text-4xl">
@@ -158,7 +158,7 @@ export default function TermosPage() {
 
                 <p className="mt-3">
                   O Agenda+ é uma plataforma de software como serviço (SaaS)
-                  desenvolvida e disponibilizada pela NEVREX para auxiliar
+                  desenvolvida e disponibilizada pela NAUS para auxiliar
                   estabelecimentos na gestão de clientes, profissionais,
                   serviços, agendamentos e outras operações relacionadas à
                   atividade do estabelecimento.
@@ -240,7 +240,7 @@ export default function TermosPage() {
                 </p>
 
                 <p className="mt-3">
-                  A NEVREX poderá alterar preços e condições para novos períodos
+                  A NAUS poderá alterar preços e condições para novos períodos
                   de contratação, respeitando as condições aplicáveis às
                   subscrições já realizadas.
                 </p>
@@ -254,7 +254,7 @@ export default function TermosPage() {
                 <p className="mt-3">
                   A plataforma Agenda+, incluindo sua identidade visual,
                   software, interface, textos, elementos gráficos e demais
-                  componentes disponibilizados pela NEVREX, é protegida pela
+                  componentes disponibilizados pela NAUS, é protegida pela
                   legislação aplicável.
                 </p>
 
@@ -270,7 +270,7 @@ export default function TermosPage() {
                 </h2>
 
                 <p className="mt-3">
-                  A NEVREX procura aplicar medidas técnicas e organizacionais
+                  A NAUS procura aplicar medidas técnicas e organizacionais
                   adequadas para proteger a plataforma e os dados tratados
                   através dela.
                 </p>
@@ -296,7 +296,7 @@ export default function TermosPage() {
                 </p>
 
                 <p className="mt-3">
-                  Na medida permitida pela legislação aplicável, a NEVREX não
+                  Na medida permitida pela legislação aplicável, a NAUS não
                   será responsável por prejuízos decorrentes de utilização
                   inadequada da plataforma, informações incorretas fornecidas
                   pelo utilizador ou eventos fora do seu controlo razoável.
@@ -328,7 +328,7 @@ export default function TermosPage() {
 
                 <p className="mt-3">
                   Estes Termos poderão ser atualizados para refletir alterações
-                  na plataforma, na legislação ou nas práticas da NEVREX.
+                  na plataforma, na legislação ou nas práticas da NAUS.
                 </p>
 
                 <p className="mt-3">
@@ -343,7 +343,7 @@ export default function TermosPage() {
 
                 <p className="mt-3">
                   Estes Termos deverão ser interpretados de acordo com a
-                  legislação aplicável à relação entre a NEVREX e o utilizador,
+                  legislação aplicável à relação entre a NAUS e o utilizador,
                   sem prejuízo dos direitos que sejam garantidos
                   obrigatoriamente pela legislação aplicável.
                 </p>
@@ -361,15 +361,15 @@ export default function TermosPage() {
 
                   <p className="mt-3">
                     Para dúvidas relacionadas com estes Termos de Uso, entre em
-                    contacto com a equipa da NEVREX.
+                    contacto com a equipa da NAUS.
                   </p>
 
                   <a
-                    href="mailto:nevrex.contacto@gmail.com"
+                    href="mailto:naus.contacto@gmail.com"
                     className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-gray-950 underline underline-offset-4"
                   >
                     <Mail className="h-[18px] w-[18px]" />
-                    nevrex.contacto@gmail.com
+                    naus.contacto@gmail.com
                   </a>
                 </div>
               </section>
@@ -381,7 +381,7 @@ export default function TermosPage() {
       <footer className="border-t border-gray-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-7 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
-            © {new Date().getFullYear()} NEVREX. Todos os direitos reservados.
+            © {new Date().getFullYear()} NAUS. Todos os direitos reservados.
           </p>
 
           <div className="flex gap-4">

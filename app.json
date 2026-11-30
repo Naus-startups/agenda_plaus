@@ -6,7 +6,7 @@
       }
     },
     "ios": {
-      "bundleIdentifier": "com.nevrex.slotix",
+      "bundleIdentifier": "com.naus.slotix",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
