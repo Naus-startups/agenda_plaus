@@ -9,9 +9,9 @@ export default function PrivacidadePage() {
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
           <Link href="/login" className="flex items-center gap-2.5">
-            <div className="mb-5 flex h-13 w-30 items-center justify-center">
-              <BrandLogo size={34} />
-            </div>
+            <BrandLogo size={34} />
+
+            <p className="text-xs font-medium text-gray-400">by NAUS</p>
           </Link>
 
           <Link
@@ -129,14 +129,14 @@ export default function PrivacidadePage() {
 
             <div className="space-y-10 text-sm leading-7 text-gray-600">
               <section id="responsavel">
-                <h2>1. Quem somos</h2>
+                <h2 className="text-lg font-semibold text-gray-950">1. Quem somos</h2>
 
-                <p>
+                <p className="mt-3">
                   O Agenda+ é uma plataforma desenvolvida e disponibilizada pela
                   NAUS.
                 </p>
 
-                <p>
+                <p className="mt-3">
                   Esta Política explica, de forma transparente, quais
                   informações podem ser tratadas através da plataforma, por que
                   são utilizadas e quais medidas são adotadas para protegê-las.
@@ -144,33 +144,33 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="dados">
-                <h2>2. Dados que podemos recolher</h2>
+                <h2 className="text-lg font-semibold text-gray-950">2. Dados que podemos recolher</h2>
 
-                <p>
+                <p className="mt-3">
                   Dependendo da forma como o Agenda+ é utilizado, podemos tratar
                   diferentes categorias de informações.
                 </p>
 
-                <h3>2.1. Dados de conta</h3>
+                <h3 className="mt-6 font-semibold text-gray-900">2.1. Dados de conta</h3>
 
-                <p>
+                <p className="mt-3">
                   Podem incluir nome, endereço de email, número de telefone,
                   informações de autenticação e outros dados necessários para
                   criar e administrar uma conta.
                 </p>
 
-                <h3>2.2. Dados de utilização</h3>
+                <h3 className="mt-6 font-semibold text-gray-900">2.2. Dados de utilização</h3>
 
-                <p>
+                <p className="mt-3">
                   Podemos tratar informações relacionadas à utilização da
                   plataforma, como ações realizadas, funcionalidades utilizadas,
                   informações técnicas, endereço IP, navegador e informações
                   necessárias para segurança e funcionamento do serviço.
                 </p>
 
-                <h3>2.3. Dados introduzidos no sistema</h3>
+                <h3 className="mt-6 font-semibold text-gray-900">2.3. Dados introduzidos no sistema</h3>
 
-                <p>
+                <p className="mt-3">
                   O estabelecimento pode inserir informações relacionadas às
                   suas operações, incluindo dados de clientes, profissionais,
                   serviços, agendamentos e outras informações necessárias para
@@ -179,11 +179,11 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="finalidade">
-                <h2>3. Como utilizamos os dados</h2>
+                <h2 className="text-lg font-semibold text-gray-950">3. Como utilizamos os dados</h2>
 
-                <p>Os dados podem ser utilizados para:</p>
+                <p className="mt-3">Os dados podem ser utilizados para:</p>
 
-                <ul>
+                <ul className="mt-3 list-disc space-y-1 pl-5">
                   <li>fornecer e operar as funcionalidades do Agenda+;</li>
 
                   <li>criar e administrar contas;</li>
@@ -205,9 +205,9 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="clientes">
-                <h2>4. Dados dos clientes dos estabelecimentos</h2>
+                <h2 className="text-lg font-semibold text-gray-950">4. Dados dos clientes dos estabelecimentos</h2>
 
-                <p>
+                <p className="mt-3">
                   Quando um estabelecimento utiliza o Agenda+ para cadastrar e
                   gerir informações dos seus próprios clientes, o
                   estabelecimento permanece responsável por garantir que possui
@@ -215,7 +215,7 @@ export default function PrivacidadePage() {
                   tratamento.
                 </p>
 
-                <p>
+                <p className="mt-3">
                   O estabelecimento também é responsável por fornecer aos seus
                   clientes as informações e garantias exigidas pela legislação
                   aplicável ao tratamento desses dados.
@@ -223,15 +223,15 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="seguranca">
-                <h2>5. Segurança</h2>
+                <h2 className="text-lg font-semibold text-gray-950">5. Segurança</h2>
 
-                <p>
+                <p className="mt-3">
                   A NAUS adota medidas técnicas e organizacionais destinadas a
                   proteger os dados contra acesso não autorizado, perda,
                   alteração, divulgação indevida ou destruição.
                 </p>
 
-                <p>
+                <p className="mt-3">
                   Entretanto, nenhum serviço online pode garantir segurança
                   absoluta. Por isso, também é importante que os utilizadores
                   protejam suas credenciais e utilizem senhas fortes e
@@ -240,22 +240,22 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="partilha">
-                <h2>6. Partilha de dados</h2>
+                <h2 className="text-lg font-semibold text-gray-950">6. Partilha de dados</h2>
 
-                <p>
+                <p className="mt-3">
                   Os dados poderão ser tratados por fornecedores que prestem
                   serviços necessários ao funcionamento do Agenda+, como
                   infraestrutura tecnológica, armazenamento, autenticação,
                   segurança e outros serviços essenciais.
                 </p>
 
-                <p>
+                <p className="mt-3">
                   Esses fornecedores somente deverão ter acesso às informações
                   necessárias para prestar os serviços correspondentes, de
                   acordo com as condições aplicáveis.
                 </p>
 
-                <p>
+                <p className="mt-3">
                   Também poderemos divulgar informações quando isso for
                   necessário para cumprir uma obrigação legal, proteger direitos
                   ou segurança, ou responder a solicitações legítimas das
@@ -264,24 +264,24 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="cookies">
-                <h2>7. Cookies e tecnologias semelhantes</h2>
+                <h2 className="text-lg font-semibold text-gray-950">7. Cookies e tecnologias semelhantes</h2>
 
-                <p>
+                <p className="mt-3">
                   O Agenda+ pode utilizar cookies ou tecnologias semelhantes para
                   manter sessões, garantir segurança, guardar preferências e
                   melhorar o funcionamento da plataforma.
                 </p>
 
-                <p>
+                <p className="mt-3">
                   Algumas tecnologias podem ser essenciais para que determinadas
                   funcionalidades funcionem corretamente.
                 </p>
               </section>
 
               <section>
-                <h2>8. Retenção dos dados</h2>
+                <h2 className="text-lg font-semibold text-gray-950">8. Retenção dos dados</h2>
 
-                <p>
+                <p className="mt-3">
                   Os dados serão mantidos pelo período necessário para cumprir
                   as finalidades descritas nesta Política, fornecer o serviço,
                   cumprir obrigações legais, resolver conflitos e proteger os
@@ -290,9 +290,9 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="direitos">
-                <h2>9. Direitos dos titulares</h2>
+                <h2 className="text-lg font-semibold text-gray-950">9. Direitos dos titulares</h2>
 
-                <p>
+                <p className="mt-3">
                   Dependendo da legislação aplicável, os titulares dos dados
                   poderão possuir direitos relacionados aos seus dados pessoais,
                   incluindo solicitar acesso, correção, atualização ou
@@ -300,16 +300,16 @@ export default function PrivacidadePage() {
                   previstos pela legislação aplicável.
                 </p>
 
-                <p>
+                <p className="mt-3">
                   Solicitações relacionadas a dados devem ser encaminhadas
                   através do nosso contacto oficial.
                 </p>
               </section>
 
               <section>
-                <h2>10. Dados de menores</h2>
+                <h2 className="text-lg font-semibold text-gray-950">10. Dados de menores</h2>
 
-                <p>
+                <p className="mt-3">
                   O Agenda+ não foi concebido especificamente para recolher dados
                   de menores sem a participação ou autorização adequada dos
                   responsáveis, quando exigida pela legislação aplicável.
@@ -317,15 +317,15 @@ export default function PrivacidadePage() {
               </section>
 
               <section>
-                <h2>11. Alterações desta Política</h2>
+                <h2 className="text-lg font-semibold text-gray-950">11. Alterações desta Política</h2>
 
-                <p>
+                <p className="mt-3">
                   Esta Política poderá ser atualizada periodicamente para
                   refletir alterações no Agenda+, nos processos de tratamento de
                   dados ou na legislação aplicável.
                 </p>
 
-                <p>A versão mais recente será disponibilizada nesta página.</p>
+                <p className="mt-3">A versão mais recente será disponibilizada nesta página.</p>
               </section>
 
               <section id="contacto">
@@ -334,9 +334,9 @@ export default function PrivacidadePage() {
                     <Mail className="h-[18px] w-[18px]" />
                   </div>
 
-                  <h2 className="mt-4">12. Contacto</h2>
+                  <h2 className="mt-4 text-lg font-semibold text-gray-950">12. Contacto</h2>
 
-                  <p>
+                  <p className="mt-3">
                     Se tiver dúvidas, pedidos ou questões relacionadas com
                     privacidade e proteção de dados, entre em contacto com a
                     NAUS.
@@ -346,6 +346,7 @@ export default function PrivacidadePage() {
                     href="mailto:naus.contacto@gmail.com"
                     className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-gray-950 underline underline-offset-4"
                   >
+                    <Mail className="h-[18px] w-[18px]" />
                     naus.contacto@gmail.com
                   </a>
                 </div>
@@ -358,7 +359,7 @@ export default function PrivacidadePage() {
       {/* FOOTER */}
       <footer className="border-t border-gray-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-7 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>
+          <p className="mt-3">
             © {new Date().getFullYear()} NAUS. Todos os direitos reservados.
           </p>
 
@@ -368,7 +369,7 @@ export default function PrivacidadePage() {
             </Link>
 
             <Link
-              href="/privacidade"
+              href="/termos/privacidade"
               className="text-gray-600 hover:text-gray-950"
             >
               Política de Privacidade
