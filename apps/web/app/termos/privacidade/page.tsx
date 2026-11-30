@@ -110,7 +110,7 @@ export default function PrivacidadePage() {
               </div>
 
               <p className="mb-2 text-xs font-medium text-gray-400">
-                NEVREX · Agenda+
+                NAUS · Agenda+
               </p>
 
               <h1 className="text-3xl font-bold tracking-tight text-gray-950 sm:text-4xl">
@@ -133,7 +133,7 @@ export default function PrivacidadePage() {
 
                 <p>
                   O Agenda+ é uma plataforma desenvolvida e disponibilizada pela
-                  NEVREX.
+                  NAUS.
                 </p>
 
                 <p>
@@ -339,14 +339,14 @@ export default function PrivacidadePage() {
                   <p>
                     Se tiver dúvidas, pedidos ou questões relacionadas com
                     privacidade e proteção de dados, entre em contacto com a
-                    NEVREX.
+                    NAUS.
                   </p>
 
                   <a
                     href="mailto:nevrec.contacto@gmail.com"
                     className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-gray-950 underline underline-offset-4"
                   >
-                    nevrex.contacto@gmail.com
+                    naus.contacto@gmail.com
                   </a>
                 </div>
               </section>
@@ -359,7 +359,7 @@ export default function PrivacidadePage() {
       <footer className="border-t border-gray-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-7 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
-            © {new Date().getFullYear()} NEVREX. Todos os direitos reservados.
+            © {new Date().getFullYear()} NAUS. Todos os direitos reservados.
           </p>
 
           <div className="flex gap-4">
