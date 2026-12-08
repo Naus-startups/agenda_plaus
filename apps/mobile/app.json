@@ -1,7 +1,8 @@
 {
   "expo": {
     "name": "Agenda+",
-    "slug": "slotix-mobile",
+    "slug": "naus",
+    "owner": "nausdigital",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -16,13 +17,18 @@
       }
     },
     "android": {
-      "package": "com.nevrix.slotix",
+      "package": "com.naus.slotix",
       "predictiveBackGestureEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
         "backgroundColor": "#1451D6"
-      }
+      },
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "output": "static",
@@ -57,16 +63,28 @@
           "color": "#1451D6"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Agenda+ usa as suas fotos para escolher a sua foto de perfil.",
+          "cameraPermission": "O Agenda+ usa a câmara para tirar a sua foto de perfil.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "7f2239ec-450c-47df-9f53-afd3836b09d6"
+        "projectId": "0f6d2acc-bd00-43c9-95f6-c0161cedabba"
       }
     }
   }

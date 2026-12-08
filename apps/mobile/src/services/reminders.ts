@@ -14,15 +14,8 @@ const LEAD_TIMES: { minutes: number; text: string }[] = [
 
 const CHANNEL = "lembretes";
 
-// Com a app aberta o aviso também aparece, em vez de ficar só na lista do sistema.
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
+// Com a app aberta os lembretes também aparecem: quem o decide é o tratador único em
+// push.ts (havia aqui um segundo, que substituía o de lá conforme a ordem de carregamento).
 
 const timeOf = (date: Date) => new Intl.DateTimeFormat(dateLocale(), { hour: "2-digit", minute: "2-digit" }).format(date);
 
@@ -78,7 +71,8 @@ export async function syncReminders(enabled: boolean, ask = false): Promise<Remi
           content: {
             title: translate("Lembrete de marcação"),
             body: translate("Tem uma marcação em {0} {1}, às {2}.", [names.get(appointment.businessId), translate(lead.text), timeOf(when)]),
-            data: { appointmentId: appointment.id },
+            // O toque abre este agendamento (ver useNotificationTaps).
+            data: { appointmentId: appointment.id, type: "REMINDER" },
           },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL },
         });

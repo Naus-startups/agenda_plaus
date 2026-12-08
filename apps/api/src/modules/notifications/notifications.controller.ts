@@ -28,6 +28,16 @@ export const notificationsController = {
     sendSuccess(res, { removed: true });
   },
 
+  async remove(req: Request<{ id: string }>, res: Response) {
+    await notificationsService.remove(req.params.id, req.user!.id);
+    sendSuccess(res, { deleted: true });
+  },
+
+  async removeAll(req: Request, res: Response) {
+    await notificationsService.removeAll(req.user!.id);
+    sendSuccess(res, { deleted: true });
+  },
+
   async markAllRead(req: Request, res: Response) {
     await notificationsService.markAllRead(req.user!.id);
     sendSuccess(res, { updated: true });

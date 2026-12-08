@@ -4,6 +4,12 @@ import { notificationsRepository } from "./notifications.repository";
 import { sendPush } from "./pushNotifications";
 import { realtimeHub } from "../realtime/realtime.hub";
 
+// What a notification is about: the app opens that screen when it is tapped.
+export interface NotificationLink {
+  appointmentId?: string | null;
+  businessId?: string | null;
+}
+
 function toNotificationDTO(notification: {
   id: string;
   type: string;
@@ -11,6 +17,8 @@ function toNotificationDTO(notification: {
   message: string;
   read: boolean;
   createdAt: Date;
+  appointmentId: string | null;
+  businessId: string | null;
 }): NotificationDTO {
   return {
     id: notification.id,
@@ -19,16 +27,31 @@ function toNotificationDTO(notification: {
     message: notification.message,
     read: notification.read,
     createdAt: notification.createdAt.toISOString(),
+    appointmentId: notification.appointmentId,
+    businessId: notification.businessId,
   };
 }
 
 export const notificationsService = {
   // Stored for the bell, delivered at once to the user's open dashboard/app (realtime),
   // and also pushed, with sound, to the user's phones.
-  async notify(userId: string, type: string, title: string, message: string): Promise<void> {
-    const notification = await notificationsRepository.create({ userId, type, title, message });
-    realtimeHub.send([userId], { type: "notification", data: toNotificationDTO(notification) });
-    await sendPush(userId, title, message);
+  async notify(userId: string, type: string, title: string, message: string, link: NotificationLink = {}): Promise<void> {
+    const notification = await notificationsRepository.create({
+      userId,
+      type,
+      title,
+      message,
+      appointmentId: link.appointmentId ?? null,
+      businessId: link.businessId ?? null,
+    });
+    const dto = toNotificationDTO(notification);
+    realtimeHub.send([userId], { type: "notification", data: dto });
+    await sendPush(userId, title, message, {
+      notificationId: dto.id,
+      type,
+      appointmentId: dto.appointmentId ?? null,
+      businessId: dto.businessId ?? null,
+    });
   },
 
   // What the dashboard records about its own actions ("Cliente criado", ...), so it stays
@@ -71,5 +94,18 @@ export const notificationsService = {
 
   async markAllRead(userId: string): Promise<void> {
     await notificationsRepository.markAllRead(userId);
+  },
+
+  // Swiping one away in the app ("Apagar").
+  async remove(id: string, userId: string): Promise<void> {
+    const notification = await notificationsRepository.findById(id);
+    if (!notification) throw new NotFoundError("Notificação não encontrada.", "NOTIFICATION_NOT_FOUND");
+    if (notification.userId !== userId) throw new AuthorizationError();
+    await notificationsRepository.delete(id);
+  },
+
+  // "Limpar tudo": the list is emptied, not just marked as read.
+  async removeAll(userId: string): Promise<void> {
+    await notificationsRepository.deleteAll(userId);
   },
 };

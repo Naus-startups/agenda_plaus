@@ -6,7 +6,7 @@ import { requireId } from "../../shared/utils/requireId";
 const UNPAID = { OR: [{ payment: { is: null } }, { payment: { is: { status: { not: "PAID" as const } } } }] };
 
 export const notificationsRepository = {
-  create(data: { userId: string; type: string; title: string; message: string }) {
+  create(data: { userId: string; type: string; title: string; message: string; appointmentId?: string | null; businessId?: string | null }) {
     return prisma.notification.create({ data });
   },
 
@@ -111,6 +111,18 @@ export const notificationsRepository = {
 
   markRead(id: string) {
     return prisma.notification.update({ where: { id }, data: { read: true } });
+  },
+
+  countUnread(userId: string) {
+    return prisma.notification.count({ where: { userId: requireId(userId, "userId"), read: false } });
+  },
+
+  delete(id: string) {
+    return prisma.notification.delete({ where: { id } });
+  },
+
+  deleteAll(userId: string) {
+    return prisma.notification.deleteMany({ where: { userId: requireId(userId, "userId") } });
   },
 
   markAllRead(userId: string) {

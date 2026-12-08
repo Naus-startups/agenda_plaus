@@ -123,11 +123,13 @@ export async function markMissedAppointments(now: Date = new Date()): Promise<nu
 
     if (appointment.clientId) {
       const { title, message } = noShowText(appointment, timeZone);
-      await notificationsService.notify(appointment.clientId, NO_SHOW_NOTIFICATION, title, message);
+      await notificationsService.notify(appointment.clientId, NO_SHOW_NOTIFICATION, title, message, { appointmentId: appointment.id });
     }
     const business = noShowBusinessText(appointment, timeZone);
     const staff = new Set([appointment.business.ownerId, appointment.professional.userId]);
-    await Promise.all([...staff].map((userId) => notificationsService.notify(userId, NO_SHOW_NOTIFICATION, business.title, business.message)));
+    await Promise.all(
+      [...staff].map((userId) => notificationsService.notify(userId, NO_SHOW_NOTIFICATION, business.title, business.message, { appointmentId: appointment.id })),
+    );
   }
   return marked;
 }

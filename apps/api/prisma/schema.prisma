@@ -403,6 +403,10 @@ model Notification {
   message   String
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
+  // What it is about, so the app opens that screen when it is tapped. Plain ids (no
+  // relation): a notification outlives the appointment it talked about.
+  appointmentId String?
+  businessId    String?
 
   @@index([userId, read])
   @@map("notifications")

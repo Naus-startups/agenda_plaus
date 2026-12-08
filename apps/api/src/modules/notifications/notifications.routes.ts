@@ -11,3 +11,5 @@ notificationsRoutes.post("/push-token", notificationsController.registerPushToke
 notificationsRoutes.delete("/push-token", notificationsController.removePushToken);
 notificationsRoutes.patch("/read-all", notificationsController.markAllRead);
 notificationsRoutes.patch("/:id/read", notificationsController.markRead);
+notificationsRoutes.delete("/", notificationsController.removeAll);
+notificationsRoutes.delete("/:id", notificationsController.remove);

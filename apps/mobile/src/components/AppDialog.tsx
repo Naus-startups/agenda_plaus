@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, Animated, Modal, Pressable, StyleSheet, Text, View, type AlertButton } from "react-native";
+import { Alert, Animated, Modal, Platform, Pressable, StyleSheet, Text, View, type AlertButton } from "react-native";
 import { BlurView } from "expo-blur";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -86,9 +86,27 @@ export function AppDialogHost() {
     Animated.timing(noticeAnimation, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => setNotice(null));
   };
 
+  // A ação escolhida só corre depois de a folha sair do ecrã. Se corresse logo, o que ela
+  // abre por cima (a galeria, a câmara, o browser do login social) era pedido enquanto o
+  // Modal ainda estava aberto — e o iOS recusa-o sem dizer nada, ficando tudo parado.
+  const pendingAction = useRef<(() => void) | null>(null);
+  const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const runPendingAction = () => {
+    if (pendingTimer.current) clearTimeout(pendingTimer.current);
+    pendingTimer.current = null;
+    const action = pendingAction.current;
+    pendingAction.current = null;
+    action?.();
+  };
+
   const choose = (button?: AlertButton) => {
     setSheet(null);
-    button?.onPress?.();
+    if (!button?.onPress) return;
+    pendingAction.current = () => button.onPress?.();
+    // No iOS o Modal avisa quando acabou de sair (onDismiss); o prazo é só uma rede de
+    // segurança. Nas outras plataformas basta esperar pela animação de saída.
+    pendingTimer.current = setTimeout(runPendingAction, Platform.OS === "ios" ? 700 : 280);
   };
 
   const cancel = sheet?.buttons.find((button) => button.style === "cancel");
@@ -127,7 +145,13 @@ export function AppDialogHost() {
         </Animated.View>
       ) : null}
 
-      <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => choose(cancel)}>
+      <Modal
+        visible={sheet !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => choose(cancel)}
+        onDismiss={runPendingAction}
+      >
         <Pressable style={styles.scrim} onPress={() => choose(cancel)} accessibilityLabel={t("Fechar")} />
         {sheet ? (
           <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 10) }]}>

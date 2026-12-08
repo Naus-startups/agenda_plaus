@@ -36,8 +36,9 @@ export interface BookingPricing {
   pointsReward: RewardRow | null;
 }
 
-function notify(userId: string, type: string, title: string, message: string) {
-  domainEvents.emitEvent("LoyaltyNotification", { userId, type, title, message, promotional: false });
+// businessId: tapping the notification opens that space's member area in the app.
+function notify(userId: string, type: string, title: string, message: string, businessId: string | null = null) {
+  domainEvents.emitEvent("LoyaltyNotification", { userId, type, title, message, promotional: false, businessId });
 }
 
 function rewardForPricing(reward: RewardRow, key: string): PricingReward {
@@ -409,7 +410,7 @@ export async function onAppointmentPaid(appointmentId: string) {
     }
   });
 
-  if (userToTell) for (const item of news) notify(userToTell, item.type, item.title, item.message);
+  if (userToTell) for (const item of news) notify(userToTell, item.type, item.title, item.message, appointment.businessId);
 }
 
 // Pagamento reembolsado: os pontos que ele deu saem do saldo (até onde o saldo chega).

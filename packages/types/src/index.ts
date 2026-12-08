@@ -389,6 +389,10 @@ export interface NotificationDTO {
   message: string;
   read: boolean;
   createdAt: string;
+  // What the notification is about, so tapping it opens that screen (the appointment, the
+  // space's member area). Null on notifications from before these existed.
+  appointmentId?: string | null;
+  businessId?: string | null;
 }
 
 export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";

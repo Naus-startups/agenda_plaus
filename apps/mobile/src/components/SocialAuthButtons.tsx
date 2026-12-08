@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 
 import { useIOSColors } from "@/components/ios";
+import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Typography } from "@/constants/theme";
 import { useT } from "@/i18n";
 import { useAuth } from "../contexts/AuthContext";
@@ -30,23 +31,32 @@ const MESSAGES: Record<string, string> = {
   GOOGLE_RETURN_URL_NOT_ALLOWED: "Este servidor não aceita o regresso ao Expo Go. Use uma build da app ou a API local.",
 };
 
+const GOOGLE_LOGO = require("../../assets/images/google-g.png");
+
 /*
- * "Continuar com Google" e "Continuar com Apple", para o ecrã de entrar (mode "login") e
- * o de criar conta (mode "register"). Entrar nunca cria uma conta: quem ainda não a tem é
- * encaminhado para o registo, e quem já a tem e tenta registar-se, para o início de sessão.
+ * "Apple" e "Google" lado a lado, para o ecrã de entrar (mode "login") e o de criar conta
+ * (mode "register"). Entrar nunca cria uma conta: quem ainda não a tem é encaminhado para
+ * o registo, e quem já a tem e tenta registar-se, para o início de sessão. Com
+ * onSwitchMode, esse encaminhamento muda de página no próprio ecrã em vez de navegar.
+ *
+ * Seguem as regras de marca: Apple preto (branco no modo escuro) com o logótipo da maçã,
+ * Google branco com o "G" a cores e contorno.
  */
 export function SocialAuthButtons({
   mode,
   disabled,
   onBusyChange,
+  onSwitchMode,
 }: {
   mode: SocialMode;
   disabled?: boolean;
   onBusyChange?: (busy: boolean) => void;
+  onSwitchMode?: (mode: SocialMode) => void;
 }) {
   const t = useT();
   const router = useRouter();
   const colors = useIOSColors();
+  const isDark = useColorScheme() === "dark";
   const { refresh: refreshAuth } = useAuth();
   const { refresh: refreshFavorites } = useFavorites();
 
@@ -74,7 +84,7 @@ export function SocialAuthButtons({
       if (code === "SOCIAL_NOT_REGISTERED") {
         Alert.alert(t("Conta não encontrada"), t("Esta conta ainda não está registada no agenda+. Crie uma conta primeiro."), [
           { text: t("Cancelar"), style: "cancel" },
-          { text: t("Criar conta"), onPress: () => router.push("/cadastro") },
+          { text: t("Criar conta"), onPress: () => (onSwitchMode ? onSwitchMode("register") : router.push("/cadastro")) },
         ]);
         return;
       }
@@ -82,7 +92,7 @@ export function SocialAuthButtons({
       if (code === "EMAIL_ALREADY_REGISTERED") {
         Alert.alert(t("Conta existente"), t("Já existe uma conta com este e-mail. Inicie sessão."), [
           { text: t("Cancelar"), style: "cancel" },
-          { text: t("Entrar"), onPress: () => router.replace("/login") },
+          { text: t("Entrar"), onPress: () => (onSwitchMode ? onSwitchMode("login") : router.replace("/login")) },
         ]);
         return;
       }
@@ -101,62 +111,129 @@ export function SocialAuthButtons({
     }
   };
 
-  const button = (provider: Provider, icon: "logo-google" | "logo-apple", title: string) => (
-    <Pressable
-      key={provider}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: Boolean(disabled || busy), busy: busy === provider }}
-      disabled={Boolean(disabled || busy)}
-      onPress={() => void run(provider)}
-    >
-      {({ pressed }) => (
-        <View
-          style={[
-            styles.button,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-              opacity: (disabled || busy) && busy !== provider ? 0.4 : pressed ? 0.7 : 1,
-            },
-          ]}
-        >
-          {busy === provider ? (
-            <ActivityIndicator color={colors.text} />
-          ) : (
-            <>
-              <Ionicons name={icon} size={20} color={colors.text} />
-              <Text style={[styles.buttonText, { color: colors.text }]}>{title}</Text>
-            </>
-          )}
-        </View>
-      )}
-    </Pressable>
-  );
+  const inactive = Boolean(disabled || busy);
+  const apple = isDark
+    ? { background: "#FFFFFF", foreground: "#000000" }
+    : { background: "#000000", foreground: "#FFFFFF" };
+  const google = isDark
+    ? { background: "#131314", foreground: "#E3E3E3", border: "#8E918F" }
+    : { background: "#FFFFFF", foreground: "#1F1F1F", border: "#747775" };
 
   return (
     <View style={styles.container}>
       <View style={styles.divider}>
         <View style={[styles.line, { backgroundColor: colors.border }]} />
-        <Text style={[styles.dividerText, { color: colors.textSecondary }]}>{t("ou")}</Text>
+        <Text style={[styles.dividerText, { color: colors.textSecondary }]}>
+          {mode === "register" ? t("ou registe-se com") : t("ou continue com")}
+        </Text>
         <View style={[styles.line, { backgroundColor: colors.border }]} />
       </View>
 
-      {appleSignInAvailable ? button("apple", "logo-apple", t("Continuar com Apple")) : null}
-      {googleSignInAvailable ? button("google", "logo-google", t("Continuar com Google")) : null}
+      <View style={styles.row}>
+        {appleSignInAvailable ? (
+          <SocialButton
+            label={t("Continuar com Apple")}
+            busy={busy === "apple"}
+            dimmed={inactive && busy !== "apple"}
+            disabled={inactive}
+            onPress={() => void run("apple")}
+            background={apple.background}
+            foreground={apple.foreground}
+          >
+            <Ionicons name="logo-apple" size={20} color={apple.foreground} style={styles.appleLogo} />
+            <Text style={[styles.buttonText, { color: apple.foreground }]}>Apple</Text>
+          </SocialButton>
+        ) : null}
+        {googleSignInAvailable ? (
+          <SocialButton
+            label={t("Continuar com Google")}
+            busy={busy === "google"}
+            dimmed={inactive && busy !== "google"}
+            disabled={inactive}
+            onPress={() => void run("google")}
+            background={google.background}
+            foreground={google.foreground}
+            border={google.border}
+          >
+            <Image source={GOOGLE_LOGO} style={styles.googleLogo} />
+            <Text style={[styles.buttonText, { color: google.foreground }]}>Google</Text>
+          </SocialButton>
+        ) : null}
+      </View>
     </View>
+  );
+}
+
+// Encolhe no instante do toque e volta com uma mola sem ressalto, como os botões do sistema.
+function SocialButton({
+  label,
+  busy,
+  dimmed,
+  disabled,
+  onPress,
+  background,
+  foreground,
+  border,
+  children,
+}: {
+  label: string;
+  busy: boolean;
+  dimmed: boolean;
+  disabled: boolean;
+  onPress: () => void;
+  background: string;
+  foreground: string;
+  border?: string;
+  children: React.ReactNode;
+}) {
+  const [scale] = useState(() => new Animated.Value(1));
+  const springTo = (toValue: number) =>
+    Animated.spring(scale, { toValue, useNativeDriver: true, speed: 40, bounciness: 0 }).start();
+
+  return (
+    <Pressable
+      style={styles.flex}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, busy }}
+      disabled={disabled}
+      onPress={onPress}
+      onPressIn={() => springTo(0.96)}
+      onPressOut={() => springTo(1)}
+    >
+      <Animated.View
+        style={[
+          styles.button,
+          {
+            backgroundColor: background,
+            borderColor: border ?? background,
+            opacity: dimmed ? 0.4 : 1,
+            transform: [{ scale }],
+          },
+        ]}
+      >
+        {busy ? <ActivityIndicator color={foreground} /> : children}
+      </Animated.View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 24,
+    marginTop: 28,
+    gap: 16,
+  },
+  row: {
+    flexDirection: "row",
     gap: 12,
+  },
+  flex: {
+    flex: 1,
   },
   divider: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginBottom: 4,
   },
   line: {
     flex: 1,
@@ -166,16 +243,24 @@ const styles = StyleSheet.create({
     ...Typography.footnote,
   },
   button: {
-    height: 50,
-    borderRadius: 14,
+    height: 52,
+    borderRadius: 26,
     borderCurve: "continuous",
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    gap: 8,
   },
   buttonText: {
     ...Typography.headline,
+  },
+  // A maçã do Ionicons assenta um pouco abaixo da linha do texto.
+  appleLogo: {
+    marginTop: -3,
+  },
+  googleLogo: {
+    width: 18,
+    height: 18,
   },
 });

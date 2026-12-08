@@ -2,6 +2,7 @@ import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import type { UserDTO } from "@slotix/types";
 import { updateMe } from "./users";
+import { apiFetch } from "./api-client";
 import { translate } from "@/i18n";
 
 // The API stores the avatar as a URL and has no file upload for it, so the photo is
@@ -41,4 +42,9 @@ export async function uploadAvatar(uri: string): Promise<UserDTO> {
   if (!saved.base64) throw new Error(translate("Não foi possível preparar a foto."));
 
   return updateMe({ avatarUrl: `data:image/jpeg;base64,${saved.base64}` });
+}
+
+// Tira a foto da conta; volta a mostrar as iniciais em todo o lado.
+export async function removeAvatar(): Promise<UserDTO> {
+  return apiFetch<UserDTO>("/users/me/avatar", { method: "DELETE" });
 }

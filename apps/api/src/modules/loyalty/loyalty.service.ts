@@ -54,8 +54,9 @@ function assertSameBusiness<T extends { businessId: string }>(row: T | null, bus
   return row;
 }
 
-function notify(userId: string, type: string, title: string, message: string, promotional = false) {
-  domainEvents.emitEvent("LoyaltyNotification", { userId, type, title, message, promotional });
+// businessId: tapping the notification opens that space's member area in the app.
+function notify(userId: string, type: string, title: string, message: string, promotional = false, businessId: string | null = null) {
+  domainEvents.emitEvent("LoyaltyNotification", { userId, type, title, message, promotional, businessId });
 }
 
 async function audit(businessId: string, actorId: string, action: string, entityType: string, entityId: string | null, details?: Prisma.InputJsonValue) {
@@ -207,8 +208,8 @@ export const loyaltyService = {
       return joined;
     });
 
-    notify(userId, "LOYALTY_JOINED", "Agora é cliente do espaço", `Já tem os benefícios de cliente de ${business.name}. Veja-os na sua área de cliente.`);
-    notify(business.ownerId, "LOYALTY_NEW_MEMBER", "Novo cliente", `Um cliente passou a ter os benefícios de ${business.name}.`);
+    notify(userId, "LOYALTY_JOINED", "Agora é cliente do espaço", `Já tem os benefícios de cliente de ${business.name}. Veja-os na sua área de cliente.`, false, businessId);
+    notify(business.ownerId, "LOYALTY_NEW_MEMBER", "Novo cliente", `Um cliente passou a ter os benefícios de ${business.name}.`, false, businessId);
     return toMyMembership(member, business, program);
   },
 
@@ -394,7 +395,7 @@ export const loyaltyService = {
         : input.status === "SUSPENDED"
           ? `Os seus benefícios de cliente em ${business.name} foram suspensos.`
           : `Deixou de ter os benefícios de cliente em ${business.name}.`;
-    notify(member.userId, "LOYALTY_MEMBERSHIP_CHANGED", "Benefícios de cliente", message);
+    notify(member.userId, "LOYALTY_MEMBERSHIP_CHANGED", "Benefícios de cliente", message, false, businessId);
     return this.getMember(businessId, requesterId, memberId);
   },
 
@@ -417,7 +418,7 @@ export const loyaltyService = {
       });
     });
     await audit(businessId, requesterId, "POINTS_ADJUSTED", "LoyaltyMember", found.id, { points: input.points, reason: input.reason });
-    if (input.points > 0) notify(found.userId, "LOYALTY_POINTS_EARNED", "Recebeu pontos", `Recebeu ${input.points} pontos: ${input.reason}.`);
+    if (input.points > 0) notify(found.userId, "LOYALTY_POINTS_EARNED", "Recebeu pontos", `Recebeu ${input.points} pontos: ${input.reason}.`, false, businessId);
     return this.getMember(businessId, requesterId, memberId);
   },
 
@@ -645,7 +646,7 @@ export const loyaltyService = {
   // Aviso a todos os membros ativos (promocional: respeita quem não quer promoções).
   async tellMembers(businessId: string, type: string, title: string, message: string) {
     const members = await loyaltyRepository.findActiveMembers(businessId);
-    for (const member of members) notify(member.userId, type, title, message, true);
+    for (const member of members) notify(member.userId, type, title, message, true, businessId);
   },
 };
 

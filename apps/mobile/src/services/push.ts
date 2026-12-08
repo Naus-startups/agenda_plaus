@@ -35,16 +35,23 @@ Notifications.setNotificationHandler({
 
 /**
  * Mostra já, por cima do ecrã e com som, um aviso que chegou pela ligação em tempo real.
+ * `data` diz de que agendamento ou espaço fala, para o toque abrir esse ecrã.
  */
-export async function showLocalNotification(title: string, body: string): Promise<void> {
+export async function showLocalNotification(title: string, body: string, data?: Record<string, unknown>): Promise<void> {
   try {
     await Notifications.scheduleNotificationAsync({
-      content: { title, body, sound: "default" },
+      content: { title, body, sound: "default", data },
       trigger: Platform.OS === "android" ? { channelId: CHANNEL } : null,
     });
   } catch {
     // Sem autorização de notificações: o aviso continua na lista de notificações da app.
   }
+}
+
+// O número no ícone da app: as notificações por ler, como nas apps da Apple. O servidor
+// manda-o com cada push; a app acerta-o quando a pessoa lê, apaga ou limpa a lista.
+export async function setAppBadge(count: number): Promise<void> {
+  await Notifications.setBadgeCountAsync(Math.max(0, count)).catch(() => false);
 }
 
 let registeredToken: string | null = null;

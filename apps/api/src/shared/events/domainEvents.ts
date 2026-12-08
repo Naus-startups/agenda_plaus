@@ -19,7 +19,7 @@ export interface DomainEvents {
   PaymentRefunded: PaymentDTO;
   // Something from a space's loyalty programme to tell a client (points, rewards,
   // promotions). `promotional` ones respect the client's choice to receive promotions.
-  LoyaltyNotification: { userId: string; type: string; title: string; message: string; promotional: boolean };
+  LoyaltyNotification: { userId: string; type: string; title: string; message: string; promotional: boolean; businessId?: string | null };
 }
 
 class DomainEventBus extends EventEmitter {

@@ -19,7 +19,11 @@ async function notifyBusiness(appointment: AppointmentDTO, type: string, title: 
   const details = `${found.client?.name ?? "Cliente"} — ${found.service.name}, ${when(found.scheduledAt)}`;
   const recipients = new Set([found.business.ownerId, found.professional.userId]);
 
-  await Promise.all([...recipients].map((userId) => notificationsService.notify(userId, type, title, describe(details))));
+  await Promise.all(
+    [...recipients].map((userId) =>
+      notificationsService.notify(userId, type, title, describe(details), { appointmentId: appointment.id, businessId: appointment.businessId }),
+    ),
+  );
 }
 
 async function notifyClient(appointment: AppointmentDTO, type: string, title: string, describe: (details: string) => string) {
@@ -28,7 +32,10 @@ async function notifyClient(appointment: AppointmentDTO, type: string, title: st
   const found = await notificationsRepository.findAppointmentForNotice(appointment.id);
   const details = found ? `${found.service.name} em ${found.business.name}, ${when(found.scheduledAt)}` : "";
 
-  await notificationsService.notify(appointment.clientId, type, title, describe(details));
+  await notificationsService.notify(appointment.clientId, type, title, describe(details), {
+    appointmentId: appointment.id,
+    businessId: appointment.businessId,
+  });
 }
 
 function run(task: Promise<unknown>) {
@@ -44,7 +51,7 @@ export function registerNotificationListeners(): void {
   domainEvents.onEvent("AppointmentCreated", (appointment) => {
     run(
       notifyClient(appointment, "APPOINTMENT_CREATED", "Agendamento criado", (details) =>
-        details ? `O seu agendamento (${details}) foi criado e está pendente de confirmação.` : "O seu agendamento foi criado e está pendente de confirmação.",
+        details ? `${details}. Aguarda a confirmação do espaço.` : "Aguarda a confirmação do espaço.",
       ),
     );
     run(notifyBusiness(appointment, "APPOINTMENT_CREATED", "Novo agendamento", (details) => `Novo agendamento pela app: ${details}.`));
@@ -53,7 +60,7 @@ export function registerNotificationListeners(): void {
   domainEvents.onEvent("AppointmentBookedForClient", (appointment) => {
     run(
       notifyClient(appointment, "APPOINTMENT_CREATED", "Agendamento criado", (details) =>
-        details ? `O espaço marcou um agendamento para si (${details}).` : "O espaço marcou um agendamento para si.",
+        details ? `O espaço marcou para si: ${details}.` : "O espaço marcou um agendamento para si.",
       ),
     );
   });
@@ -61,7 +68,7 @@ export function registerNotificationListeners(): void {
   domainEvents.onEvent("AppointmentConfirmed", (appointment) => {
     run(
       notifyClient(appointment, "APPOINTMENT_CONFIRMED", "Agendamento confirmado", (details) =>
-        details ? `O seu agendamento (${details}) foi confirmado.` : "O seu agendamento foi confirmado.",
+        details ? `${details}.` : "O seu agendamento foi confirmado.",
       ),
     );
   });
@@ -69,7 +76,7 @@ export function registerNotificationListeners(): void {
   domainEvents.onEvent("AppointmentCancelled", (appointment) => {
     run(
       notifyClient(appointment, "APPOINTMENT_CANCELLED", "Agendamento cancelado", (details) =>
-        details ? `O seu agendamento (${details}) foi cancelado.` : "O seu agendamento foi cancelado.",
+        details ? `${details}.` : "O seu agendamento foi cancelado.",
       ),
     );
     if (appointment.byClient) {
@@ -79,7 +86,12 @@ export function registerNotificationListeners(): void {
 
   domainEvents.onEvent("PaymentPaid", (payment) => {
     if (!payment.userId) return;
-    run(notificationsService.notify(payment.userId, "PAYMENT_PAID", "Pagamento confirmado", "O seu pagamento foi confirmado."));
+    run(
+      notificationsService.notify(payment.userId, "PAYMENT_PAID", "Pagamento confirmado", "O seu pagamento foi confirmado.", {
+        appointmentId: payment.appointmentId,
+        businessId: payment.businessId,
+      }),
+    );
   });
 
   // From the loyalty programme. Promotions and campaigns only reach clients who accept
@@ -88,13 +100,18 @@ export function registerNotificationListeners(): void {
     run(
       (async () => {
         if (notice.promotional && !(await notificationsRepository.acceptsPromotions(notice.userId))) return;
-        await notificationsService.notify(notice.userId, notice.type, notice.title, notice.message);
+        await notificationsService.notify(notice.userId, notice.type, notice.title, notice.message, { businessId: notice.businessId ?? null });
       })(),
     );
   });
 
   domainEvents.onEvent("PaymentRefunded", (payment) => {
     if (!payment.userId) return;
-    run(notificationsService.notify(payment.userId, "PAYMENT_REFUNDED", "Pagamento reembolsado", "O seu pagamento foi reembolsado."));
+    run(
+      notificationsService.notify(payment.userId, "PAYMENT_REFUNDED", "Pagamento reembolsado", "O seu pagamento foi reembolsado.", {
+        appointmentId: payment.appointmentId,
+        businessId: payment.businessId,
+      }),
+    );
   });
 }

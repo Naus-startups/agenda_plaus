@@ -1,5 +1,4 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
@@ -21,7 +20,7 @@ import {
 } from "react-native";
 
 import { getMe, updateMe } from "../../services/users";
-import { uploadAvatar } from "../../services/avatar";
+import { pickAvatar, removeAvatar, uploadAvatar, type AvatarSource } from "../../services/avatar";
 import { useAuth } from "../../contexts/AuthContext";
 import { useThemed, type ThemeRoles } from "@/theme/roles";
 import { useT } from "@/i18n";
@@ -123,7 +122,10 @@ export default function PersonalInfoScreen() {
   // FOTO
   // ==========================================================
 
+  // A foto acabada de escolher, mostrada enquanto é enviada.
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   // ==========================================================
   // ESTADOS
@@ -203,95 +205,30 @@ export default function PersonalInfoScreen() {
   };
 
   // ==========================================================
-  // GALERIA
+  // FOTO DE PERFIL
   // ==========================================================
 
-  const pickImageFromGallery = async () => {
+  // A foto é guardada logo que é escolhida (não espera pelo "Guardar"), a mesma que aparece
+  // no Perfil, na Home e em todo o lado: o perfil da conta é atualizado no fim.
+  const changePhoto = async (source: AvatarSource) => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const uri = await pickAvatar(source);
+      if (!uri) return;
 
-      if (!permission.granted) {
-        Alert.alert(t("Permissão necessária"), t("Permita o acesso às suas fotos para escolher uma foto de perfil."));
-
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.9,
-      });
-
-      if (result.canceled) {
-        return;
-      }
-
-      const selectedImage = result.assets?.[0]?.uri;
-
-      if (!selectedImage) {
-        return;
-      }
-
-      setPhotoUri(selectedImage);
-
-      markAsChanged();
+      setPhotoUri(uri);
+      setUploadingPhoto(true);
+      const updated = await uploadAvatar(uri);
+      setAvatarUrl(updated.avatarUrl);
+      await refreshAuth();
     } catch (error) {
-      console.error("Erro ao escolher imagem:", error);
-
-      Alert.alert(t("Erro"), t("Não foi possível abrir a galeria."));
+      Alert.alert(t("Foto de perfil"), error instanceof Error ? t(error.message) : t("Não foi possível guardar a foto."));
+    } finally {
+      setPhotoUri(null);
+      setUploadingPhoto(false);
     }
   };
-
-  // ==========================================================
-  // CÂMARA
-  // ==========================================================
-
-  const takePhoto = async () => {
-    try {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-
-      if (!permission.granted) {
-        Alert.alert(t("Permissão necessária"), t("Permita o acesso à câmara para tirar uma foto de perfil."));
-
-        return;
-      }
-
-      const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.9,
-      });
-
-      if (result.canceled) {
-        return;
-      }
-
-      const capturedImage = result.assets?.[0]?.uri;
-
-      if (!capturedImage) {
-        return;
-      }
-
-      setPhotoUri(capturedImage);
-
-      markAsChanged();
-    } catch (error) {
-      console.error("Erro ao tirar foto:", error);
-
-      Alert.alert(t("Erro"), t("Não foi possível abrir a câmara."));
-    }
-  };
-
-  // ==========================================================
-  // REMOVER FOTO
-  // ==========================================================
 
   const removePhoto = () => {
-    if (!photoUri) {
-      return;
-    }
-
     Alert.alert(t("Remover foto"), t("Deseja realmente remover a sua foto de perfil?"), [
       {
         text: t("Cancelar"),
@@ -300,9 +237,17 @@ export default function PersonalInfoScreen() {
       {
         text: t("Remover"),
         style: "destructive",
-        onPress: () => {
-          setPhotoUri(null);
-          markAsChanged();
+        onPress: async () => {
+          try {
+            setUploadingPhoto(true);
+            await removeAvatar();
+            setAvatarUrl(null);
+            await refreshAuth();
+          } catch {
+            Alert.alert(t("Foto de perfil"), t("Não foi possível remover a foto."));
+          } finally {
+            setUploadingPhoto(false);
+          }
         },
       },
     ]);
@@ -313,6 +258,8 @@ export default function PersonalInfoScreen() {
   // ==========================================================
 
   const openPhotoOptions = () => {
+    if (uploadingPhoto) return;
+
     const buttons: Array<{
       text: string;
       onPress?: () => void;
@@ -320,15 +267,15 @@ export default function PersonalInfoScreen() {
     }> = [
       {
         text: t("Escolher da galeria"),
-        onPress: pickImageFromGallery,
+        onPress: () => void changePhoto("library"),
       },
       {
         text: t("Tirar uma foto"),
-        onPress: takePhoto,
+        onPress: () => void changePhoto("camera"),
       },
     ];
 
-    if (photoUri) {
+    if (avatarUrl) {
       buttons.push({
         text: t("Remover foto"),
         style: "destructive",
@@ -411,13 +358,6 @@ export default function PersonalInfoScreen() {
     setSaved(false);
 
     try {
-      // Uma foto nova escolhida neste ecrã é enviada junto com o resto dos dados.
-      if (photoUri) {
-        const withPhoto = await uploadAvatar(photoUri);
-        setAvatarUrl(withPhoto.avatarUrl);
-        setPhotoUri(null);
-      }
-
       const updated = await updateMe({
         name: cleanName,
         phone: cleanPhone,
@@ -520,6 +460,12 @@ export default function PersonalInfoScreen() {
                   <Text style={styles.avatarText}>{initials}</Text>
                 </View>
               )}
+
+              {uploadingPhoto ? (
+                <View style={styles.avatarBusy}>
+                  <ActivityIndicator color={tc.fg(COLORS.white)} />
+                </View>
+              ) : null}
 
               <View style={styles.verifiedBadge}>
                 <Ionicons name="checkmark" size={11} color={tc.fg(COLORS.white)} />
@@ -840,6 +786,18 @@ const createStyles = (tc: ThemeRoles) =>
       height: 62,
       borderRadius: 31,
       borderCurve: "continuous",
+    },
+
+    avatarBusy: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      width: 62,
+      height: 62,
+      borderRadius: 31,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "rgba(0, 0, 0, 0.45)",
     },
 
     avatarText: {

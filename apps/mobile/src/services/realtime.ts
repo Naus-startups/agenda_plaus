@@ -64,7 +64,14 @@ function dispatch(event: string, data: string) {
   if (event === "notification") {
     const notification = payload as NotificationDTO;
     emit("notification", notification);
-    if (!notification.read) void showLocalNotification(notification.title, notification.message);
+    if (!notification.read) {
+      void showLocalNotification(notification.title, notification.message, {
+        notificationId: notification.id,
+        type: notification.type,
+        appointmentId: notification.appointmentId ?? null,
+        businessId: notification.businessId ?? null,
+      });
+    }
   } else if (event === "appointment") {
     emit("appointment", payload as AppointmentChangeEvent);
   }

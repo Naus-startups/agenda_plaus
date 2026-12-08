@@ -1,720 +1,571 @@
-// slotix-mobile/src/app/perfil/notifications.tsx
-
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useRouter } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActionSheetIOS,
   ActivityIndicator,
-  FlatList,
+  Alert,
+  Animated,
+  Linking,
+  PanResponder,
+  Platform,
   Pressable,
-  SafeAreaView,
-  StatusBar,
+  RefreshControl,
   StyleSheet,
   Switch,
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { NotificationDTO } from "@slotix/types";
-import { listNotifications, markAllNotificationsRead, markNotificationRead } from "../../services/notifications";
-import { onRealtime } from "../../services/realtime";
-import { getMe, updateMe } from "../../services/users";
-import { useThemed, type ThemeRoles } from "@/theme/roles";
-import { useT, translate, dateLocale } from "@/i18n";
+import { useIOSColors } from "@/components/ios";
+import { CircleButton, CollapsingTopBar, Reveal } from "@/components/ScreenChrome";
+import { Typography } from "@/constants/theme";
+import { dateLocale, translate, useT } from "@/i18n";
+import { tapFeedback } from "@/services/haptics";
+import {
+  deleteAllNotifications,
+  deleteNotification,
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  notificationHref,
+} from "@/services/notifications";
+import { setAppBadge } from "@/services/push";
+import { onRealtime } from "@/services/realtime";
+import { getMe, updateMe } from "@/services/users";
+
+/*
+ * Notificações, como a Central de Notificações do iPhone: agrupadas por dia, cada uma com
+ * o ícone do que fala, a hora e a mensagem. Tocar abre o ecrã de que ela fala (o próprio
+ * agendamento, a área de cliente do espaço); deslizar para a esquerda apaga-a; "Limpar"
+ * apaga todas. Ao sair do ecrã ficam todas lidas (o número no ícone da app volta a zero).
+ */
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-function getIconForType(type: string): IconName {
-  switch (type) {
-    case "booking":
-      return "calendar-outline";
-    case "success":
-      return "checkmark-circle";
-    case "cancel":
-      return "close-circle-outline";
-    case "message":
-      return "chatbubble-ellipses-outline";
-    case "favorite":
-      return "heart-outline";
-    default:
-      return "notifications-outline";
-  }
+// Ícone e cor de cada tipo, como os ícones das Definições: um quadrado de cor com o símbolo a branco.
+function lookOf(type: string): { icon: IconName; color: string } {
+  if (type === "APPOINTMENT_CONFIRMED") return { icon: "checkmark", color: "#34C759" };
+  if (type.startsWith("APPOINTMENT_CANCELLED")) return { icon: "close", color: "#FF3B30" };
+  if (type.startsWith("APPOINTMENT_")) return { icon: "calendar", color: "#1451D6" };
+  if (type === "REMINDER") return { icon: "alarm", color: "#FF9500" };
+  if (type === "PAYMENT_REFUNDED") return { icon: "arrow-undo", color: "#8E8E93" };
+  if (type.startsWith("PAYMENT_")) return { icon: "card", color: "#30B0C7" };
+  if (type === "LOYALTY_BIRTHDAY_REWARD") return { icon: "gift", color: "#FF2D55" };
+  if (type === "LOYALTY_POINTS_EARNED") return { icon: "star", color: "#FF9500" };
+  if (type === "LOYALTY_NEW_PROMOTION" || type === "LOYALTY_NEW_BENEFIT") return { icon: "pricetag", color: "#AF52DE" };
+  if (type.startsWith("LOYALTY_")) return { icon: "ribbon", color: "#5856D6" };
+  return { icon: "notifications", color: "#8E8E93" };
 }
 
-function formatRelativeTime(iso: string): string {
+// A hora à direita, como na Central de Notificações: "agora", "há 5 min", "14:30", "ontem", "seg."...
+function timeLabel(iso: string): string {
   const date = new Date(iso);
-  const diffMinutes = Math.floor((Date.now() - date.getTime()) / 60000);
-
-  if (diffMinutes < 1) return translate("Agora");
-  if (diffMinutes < 60) return translate("Há {0} min", [diffMinutes]);
-
-  const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return translate("Há {0} h", [diffHours]);
-
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays === 1) return translate("Ontem");
-  if (diffDays < 7) return translate("Há {0} dias", [diffDays]);
-
-  return date.toLocaleDateString(dateLocale());
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (minutes < 1) return translate("agora");
+  if (minutes < 60) return translate("há {0} min", [minutes]);
+  if (dayKey(date) === 0) return date.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" });
+  if (dayKey(date) === 1) return translate("ontem");
+  if (dayKey(date) < 7) return date.toLocaleDateString(dateLocale(), { weekday: "short" });
+  return date.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
 }
 
-const COLORS = {
-  background: "#F5F5F2",
-  white: "#FFFFFF",
-  black: "#000000",
-  text: "#000000",
-  secondary: "#636366",
-  muted: "#AEAEB2",
-  border: "#E5E5EA",
-  blue: "#1451D6",
-  blueSoft: "#E5ECFA",
-  green: "#34C759",
-  greenSoft: "#EAF9EE",
-  red: "#FF3B30",
-  redSoft: "#FFEBEA",
-  purple: "#5856D6",
-  purpleSoft: "#EEEEFB",
-};
+// Há quantos dias de calendário (0 = hoje).
+function dayKey(date: Date): number {
+  const start = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+  return Math.round((start(new Date()) - start(date)) / 86_400_000);
+}
+
+function sectionOf(iso: string): string {
+  const days = dayKey(new Date(iso));
+  if (days === 0) return translate("Hoje");
+  if (days === 1) return translate("Ontem");
+  if (days < 7) return translate("Esta semana");
+  return translate("Anteriores");
+}
 
 export default function NotificationsScreen() {
   const t = useT();
-  const { tc, styles } = useThemed(createStyles);
   const router = useRouter();
+  const colors = useIOSColors();
+  const insets = useSafeAreaInsets();
+  const [scrollY] = useState(() => new Animated.Value(0));
 
   const [notifications, setNotifications] = useState<NotificationDTO[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const [bookingNotifications, setBookingNotifications] = useState(true);
-  const [messagesNotifications, setMessagesNotifications] = useState(true);
-  const [favoriteNotifications, setFavoriteNotifications] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   // Guardada no servidor: os espaços de que é membro só lhe enviam promoções e campanhas
   // se a aceitar (pontos e recompensas chegam sempre).
-  const [promotionNotifications, setPromotionNotifications] = useState(true);
+  const [promotions, setPromotions] = useState(true);
 
-  useEffect(() => {
-    let cancelled = false;
-    getMe()
-      .then((me) => !cancelled && setPromotionNotifications(me.notifyPromotions ?? true))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+  const load = useCallback(async () => {
+    try {
+      const data = await listNotifications();
+      setNotifications(data);
+      void setAppBadge(data.filter((item) => !item.read).length);
+    } catch {
+      // fica o que já estava no ecrã
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const changePromotions = (value: boolean) => {
-    setPromotionNotifications(value);
-    updateMe({ notifyPromotions: value }).catch(() => setPromotionNotifications(!value));
-  };
-
   useEffect(() => {
-    let cancelled = false;
-
     listNotifications()
       .then((data) => {
-        if (!cancelled) setNotifications(data);
+        setNotifications(data);
+        void setAppBadge(data.filter((item) => !item.read).length);
       })
-      .catch(() => {
-        if (!cancelled) setNotifications([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
+      .catch(() => undefined)
+      .finally(() => setLoading(false));
+    getMe()
+      .then((me) => setPromotions(me.notifyPromotions ?? true))
+      .catch(() => undefined);
   }, []);
 
-  // Um aviso novo entra no topo da lista no instante em que chega; ao religar, a lista é
-  // relida para apanhar o que chegou enquanto a ligação esteve em baixo.
+  // Um aviso novo entra no topo no instante em que chega; ao religar, a lista é relida.
   useEffect(() => {
     const offNotification = onRealtime("notification", (incoming) => {
       setNotifications((current) => (current.some((item) => item.id === incoming.id) ? current : [incoming, ...current]));
     });
-    const offResync = onRealtime("resync", () => {
-      listNotifications()
-        .then(setNotifications)
-        .catch(() => undefined);
-    });
+    const offResync = onRealtime("resync", () => void load());
     return () => {
       offNotification();
       offResync();
     };
-  }, []);
+  }, [load]);
 
-  const unreadCount = useMemo(() => notifications.filter((item) => !item.read).length, [notifications]);
+  // Ao sair do ecrã, o que se viu fica lido (como a Central de Notificações) e o número no
+  // ícone da app desaparece.
+  const latest = useRef(notifications);
+  useEffect(() => {
+    latest.current = notifications;
+  }, [notifications]);
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        if (!latest.current.some((item) => !item.read)) return;
+        void markAllNotificationsRead().catch(() => undefined);
+        void setAppBadge(0);
+      },
+      [],
+    ),
+  );
 
-  const getIconBackground = (type: string) => {
-    switch (type) {
-      case "success":
-        return COLORS.greenSoft;
-      case "cancel":
-        return COLORS.redSoft;
-      case "favorite":
-        return COLORS.purpleSoft;
-      case "message":
-        return COLORS.blueSoft;
-      default:
-        return "#F2F2F7";
-    }
+  const refresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
   };
 
-  const getIconColor = (type: string) => {
-    switch (type) {
-      case "success":
-        return COLORS.green;
-      case "cancel":
-        return COLORS.red;
-      case "favorite":
-        return COLORS.purple;
-      case "message":
-        return COLORS.blue;
-      default:
-        return COLORS.text;
+  const open = (item: NotificationDTO) => {
+    tapFeedback();
+    if (!item.read) {
+      setNotifications((current) => current.map((entry) => (entry.id === item.id ? { ...entry, read: true } : entry)));
+      void markNotificationRead(item.id).catch(() => undefined);
     }
+    const href = notificationHref(item);
+    if (href) router.push(href as never);
   };
 
-  const markAsRead = async (id: string) => {
-    const target = notifications.find((item) => item.id === id);
-    if (!target || target.read) return;
-
-    setNotifications((current) => current.map((item) => (item.id === id ? { ...item, read: true } : item)));
-
-    try {
-      await markNotificationRead(id);
-    } catch {
-      setNotifications((current) => current.map((item) => (item.id === id ? { ...item, read: false } : item)));
-    }
-  };
-
-  const markAllAsRead = async () => {
-    if (unreadCount === 0) return;
-
+  const remove = (item: NotificationDTO) => {
     const previous = notifications;
+    setNotifications((current) => current.filter((entry) => entry.id !== item.id));
+    deleteNotification(item.id).catch(() => setNotifications(previous));
+  };
 
-    setNotifications((current) =>
-      current.map((item) => ({
-        ...item,
-        read: true,
-      })),
-    );
+  const clearAll = () => {
+    const run = () => {
+      const previous = notifications;
+      setNotifications([]);
+      void setAppBadge(0);
+      deleteAllNotifications().catch(() => {
+        setNotifications(previous);
+        Alert.alert(t("Não foi possível limpar"), t("Verifique a ligação à internet e tente novamente."));
+      });
+    };
 
-    try {
-      await markAllNotificationsRead();
-    } catch {
-      setNotifications(previous);
+    // Como no iOS: uma folha de ações com a opção destrutiva a vermelho.
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options: [t("Apagar todas as notificações"), t("Cancelar")], destructiveButtonIndex: 0, cancelButtonIndex: 1 },
+        (index) => index === 0 && run(),
+      );
+    } else {
+      Alert.alert(t("Apagar todas as notificações?"), undefined, [
+        { text: t("Cancelar"), style: "cancel" },
+        { text: t("Apagar"), style: "destructive", onPress: run },
+      ]);
     }
   };
 
-  const renderNotification = ({ item }: { item: NotificationDTO }) => {
-    return (
-      <Pressable
-        onPress={() => void markAsRead(item.id)}
-        style={({ pressed }) => [styles.notificationCard, !item.read && styles.unreadCard, pressed && styles.pressed]}
-      >
-        <View
-          style={[
-            styles.notificationIcon,
-            {
-              backgroundColor: tc.bg(getIconBackground(item.type)),
-            },
-          ]}
-        >
-          <Ionicons name={getIconForType(item.type)} size={21} color={tc.fg(getIconColor(item.type))} />
-        </View>
-
-        <View style={styles.notificationContent}>
-          <View style={styles.notificationTop}>
-            <Text style={[styles.notificationTitle, !item.read && styles.unreadTitle]} numberOfLines={1}>
-              {t(item.title)}
-            </Text>
-
-            {!item.read && <View style={styles.unreadDot} />}
-          </View>
-
-          <Text style={styles.notificationMessage} numberOfLines={2}>
-            {t(item.message)}
-          </Text>
-
-          <View style={styles.notificationBottom}>
-            <Text style={styles.notificationTime}>{formatRelativeTime(item.createdAt)}</Text>
-          </View>
-        </View>
-      </Pressable>
-    );
+  const changePromotions = (value: boolean) => {
+    setPromotions(value);
+    updateMe({ notifyPromotions: value }).catch(() => setPromotions(!value));
   };
 
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle={tc.dark ? "light-content" : "dark-content"} />
-
-        <View style={[styles.container, styles.loadingContainer]}>
-          <ActivityIndicator size="large" color={tc.fg(COLORS.black)} />
-        </View>
-      </SafeAreaView>
-    );
-  }
+  const sections = useMemo(() => {
+    const groups: { title: string; items: NotificationDTO[] }[] = [];
+    for (const item of notifications) {
+      const title = sectionOf(item.createdAt);
+      const group = groups.find((entry) => entry.title === title);
+      if (group) group.items.push(item);
+      else groups.push({ title, items: [item] });
+    }
+    return groups;
+  }, [notifications]);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle={tc.dark ? "light-content" : "dark-content"} />
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <Animated.ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 40 }]}
+        showsVerticalScrollIndicator={false}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+        scrollEventThrottle={16}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.textSecondary} />}
+      >
+        <Text style={[styles.largeTitle, { color: colors.text }]} accessibilityRole="header">
+          {t("Notificações")}
+        </Text>
 
-      <View style={styles.container}>
-        {/* HEADER */}
-        <View style={styles.header}>
-          <Pressable
-            onPress={() => router.back()}
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-          >
-            <Ionicons name="chevron-back" size={23} color={tc.fg(COLORS.black)} />
-          </Pressable>
-
-          <View style={styles.headerTitleContainer}>
-            <Text style={styles.headerTitle}>{t("Notificações")}</Text>
-
-            {unreadCount > 0 && (
-              <View style={styles.countBadge}>
-                <Text style={styles.countText}>{unreadCount}</Text>
-              </View>
-            )}
+        {loading ? (
+          <ActivityIndicator style={styles.loading} color={colors.textSecondary} />
+        ) : notifications.length === 0 ? (
+          <View style={styles.empty}>
+            <View style={[styles.emptyIcon, { backgroundColor: colors.card }]}>
+              <Ionicons name="notifications-off" size={30} color={colors.textTertiary} />
+            </View>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>{t("Sem notificações")}</Text>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              {t("Os avisos dos seus agendamentos e dos espaços aparecem aqui.")}
+            </Text>
           </View>
+        ) : (
+          sections.map((section, index) => (
+            <Reveal key={section.title} index={index}>
+              <View style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>{section.title}</Text>
+                <View style={[styles.group, { backgroundColor: colors.card }]}>
+                  {section.items.map((item, position) => (
+                    <SwipeToDelete key={item.id} onDelete={() => remove(item)} label={t("Apagar")}>
+                      <NotificationRow item={item} last={position === section.items.length - 1} onPress={() => open(item)} />
+                    </SwipeToDelete>
+                  ))}
+                </View>
+              </View>
+            </Reveal>
+          ))
+        )}
 
-          <Pressable
-            onPress={() => void markAllAsRead()}
-            disabled={unreadCount === 0}
-            style={({ pressed }) => [
-              styles.headerAction,
-              pressed && styles.pressed,
-              unreadCount === 0 && styles.disabledAction,
-            ]}
-          >
-            <Text style={[styles.headerActionText, unreadCount === 0 && styles.disabledText]}>{t("Ler tudo")}</Text>
-          </Pressable>
+        {notifications.length > 0 ? (
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>{t("Deslize uma notificação para a esquerda para a apagar.")}</Text>
+        ) : null}
+
+        {/* Preferências: só o que tem efeito real */}
+        <View style={styles.section}>
+          <Text style={[styles.groupHeader, { color: colors.textSecondary }]}>{t("PREFERÊNCIAS")}</Text>
+          <View style={[styles.group, { backgroundColor: colors.card }]}>
+            <View style={styles.settingRow}>
+              <View style={[styles.settingIcon, { backgroundColor: "#AF52DE" }]}>
+                <Ionicons name="pricetag" size={16} color="#FFFFFF" />
+              </View>
+              <Text style={[styles.settingTitle, { color: colors.text }]}>{t("Promoções e campanhas")}</Text>
+              <Switch value={promotions} onValueChange={changePromotions} trackColor={{ true: "#34C759" }} />
+            </View>
+            <View style={[styles.separator, { backgroundColor: colors.divider }]} />
+            <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button">
+              {({ pressed }) => (
+                <View style={[styles.settingRow, pressed && { backgroundColor: colors.backgroundSelected }]}>
+                  <View style={[styles.settingIcon, { backgroundColor: "#FF3B30" }]}>
+                    <Ionicons name="notifications" size={16} color="#FFFFFF" />
+                  </View>
+                  <Text style={[styles.settingTitle, { color: colors.text }]}>{t("Som, alertas e ecrã bloqueado")}</Text>
+                  <Ionicons name="chevron-forward" size={17} color={colors.textTertiary} />
+                </View>
+              )}
+            </Pressable>
+          </View>
+          <Text style={[styles.groupFooter, { color: colors.textSecondary }]}>
+            {t("Os avisos de agendamentos, pontos e recompensas chegam sempre. O som e os alertas mudam-se nas definições do telemóvel.")}
+          </Text>
         </View>
+      </Animated.ScrollView>
 
-        <FlatList
-          data={notifications}
-          keyExtractor={(item) => item.id}
-          renderItem={renderNotification}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[styles.listContent, notifications.length === 0 && styles.emptyListContent]}
-          ListHeaderComponent={
-            <View style={styles.listHeader}>
-              <View>
-                <Text style={styles.sectionTitle}>{t("Atividade")}</Text>
-                <Text style={styles.sectionSubtitle}>{t("Fique por dentro das novidades do Agenda+")}</Text>
-              </View>
-            </View>
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <View style={styles.emptyIcon}>
-                <Ionicons name="notifications-off-outline" size={34} color={tc.fg(COLORS.secondary)} />
-              </View>
-
-              <Text style={styles.emptyTitle}>{t("Tudo tranquilo por aqui")}</Text>
-
-              <Text style={styles.emptyDescription}>{t("Quando houver uma nova atividade, ela aparecerá aqui.")}</Text>
-            </View>
-          }
-          ListFooterComponent={
-            <View style={styles.preferences}>
-              <Text style={styles.sectionTitle}>{t("Preferências")}</Text>
-
-              <View style={styles.preferenceCard}>
-                <View style={styles.preferenceRow}>
-                  <View style={styles.preferenceIcon}>
-                    <Ionicons name="calendar-outline" size={20} color={tc.fg(COLORS.text)} />
-                  </View>
-
-                  <View style={styles.preferenceText}>
-                    <Text style={styles.preferenceTitle}>{t("Agendamentos")}</Text>
-
-                    <Text style={styles.preferenceDescription}>{t("Lembretes e confirmações")}</Text>
-                  </View>
-
-                  <Switch
-                    value={bookingNotifications}
-                    onValueChange={setBookingNotifications}
-                    trackColor={{
-                      false: "#D1D1D6",
-                      true: "#E5ECFA",
-                    }}
-                    thumbColor={bookingNotifications ? COLORS.blue : "#FFFFFF"}
-                  />
+      <CollapsingTopBar
+        scrollY={scrollY}
+        title={t("Notificações")}
+        left={<CircleButton icon="chevron-back" label={t("Voltar")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/" as never))} />}
+        right={
+          notifications.length > 0 ? (
+            <Pressable onPress={clearAll} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Apagar todas as notificações")}>
+              {({ pressed }) => (
+                <View style={[styles.clearButton, { backgroundColor: colors.card, opacity: pressed ? 0.6 : 1 }]}>
+                  <Text style={[styles.clearText, { color: colors.primary }]}>{t("Limpar")}</Text>
                 </View>
-
-                <View style={styles.separator} />
-
-                <View style={styles.preferenceRow}>
-                  <View style={styles.preferenceIcon}>
-                    <Ionicons name="chatbubble-outline" size={20} color={tc.fg(COLORS.text)} />
-                  </View>
-
-                  <View style={styles.preferenceText}>
-                    <Text style={styles.preferenceTitle}>{t("Mensagens")}</Text>
-
-                    <Text style={styles.preferenceDescription}>{t("Novas mensagens dos espaços")}</Text>
-                  </View>
-
-                  <Switch
-                    value={messagesNotifications}
-                    onValueChange={setMessagesNotifications}
-                    trackColor={{
-                      false: "#D1D1D6",
-                      true: "#E5ECFA",
-                    }}
-                    thumbColor={messagesNotifications ? COLORS.blue : "#FFFFFF"}
-                  />
-                </View>
-
-                <View style={styles.separator} />
-
-                <View style={styles.preferenceRow}>
-                  <View style={styles.preferenceIcon}>
-                    <Ionicons name="heart-outline" size={20} color={tc.fg(COLORS.text)} />
-                  </View>
-
-                  <View style={styles.preferenceText}>
-                    <Text style={styles.preferenceTitle}>{t("Favoritos")}</Text>
-
-                    <Text style={styles.preferenceDescription}>{t("Novidades dos seus favoritos")}</Text>
-                  </View>
-
-                  <Switch
-                    value={favoriteNotifications}
-                    onValueChange={setFavoriteNotifications}
-                    trackColor={{
-                      false: "#D1D1D6",
-                      true: "#E5ECFA",
-                    }}
-                    thumbColor={favoriteNotifications ? COLORS.blue : "#FFFFFF"}
-                  />
-                </View>
-
-                <View style={styles.separator} />
-
-                <View style={styles.preferenceRow}>
-                  <View style={styles.preferenceIcon}>
-                    <Ionicons name="pricetags-outline" size={20} color={tc.fg(COLORS.text)} />
-                  </View>
-
-                  <View style={styles.preferenceText}>
-                    <Text style={styles.preferenceTitle}>{t("Promoções e campanhas")}</Text>
-
-                    <Text style={styles.preferenceDescription}>{t("Novas promoções e benefícios dos espaços de que é membro")}</Text>
-                  </View>
-
-                  <Switch
-                    value={promotionNotifications}
-                    onValueChange={changePromotions}
-                    trackColor={{
-                      false: "#D1D1D6",
-                      true: "#E5ECFA",
-                    }}
-                    thumbColor={promotionNotifications ? COLORS.blue : "#FFFFFF"}
-                  />
-                </View>
-              </View>
-            </View>
-          }
-        />
-      </View>
-    </SafeAreaView>
+              )}
+            </Pressable>
+          ) : null
+        }
+      />
+    </View>
   );
 }
 
-const createStyles = (tc: ThemeRoles) =>
-  StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: tc.bg(COLORS.background),
-    },
+/* Uma notificação: ícone, título e hora na mesma linha, a mensagem por baixo. */
+function NotificationRow({ item, last, onPress }: { item: NotificationDTO; last: boolean; onPress: () => void }) {
+  const t = useT();
+  const colors = useIOSColors();
+  const look = lookOf(item.type);
 
-    container: {
-      flex: 1,
-      backgroundColor: tc.bg(COLORS.background),
-    },
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityHint={item.read ? undefined : t("Por ler")}>
+      {({ pressed }) => (
+        <View style={[styles.row, { backgroundColor: pressed ? colors.backgroundSelected : colors.card }]}>
+          {/* Ponto azul de "por ler", como no Mail */}
+          <View style={[styles.unreadDot, { backgroundColor: item.read ? "transparent" : colors.primary }]} />
+          <View style={[styles.icon, { backgroundColor: look.color }]}>
+            <Ionicons name={look.icon} size={19} color="#FFFFFF" />
+          </View>
+          <View style={[styles.rowBody, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider }]}>
+            <View style={styles.rowTop}>
+              <Text style={[styles.rowTitle, { color: colors.text }]} numberOfLines={1}>
+                {t(item.title)}
+              </Text>
+              <Text style={[styles.rowTime, { color: colors.textSecondary }]}>{timeLabel(item.createdAt)}</Text>
+            </View>
+            <Text style={[styles.rowMessage, { color: colors.textSecondary }]} numberOfLines={3}>
+              {t(item.message)}
+            </Text>
+          </View>
+        </View>
+      )}
+    </Pressable>
+  );
+}
 
-    loadingContainer: {
-      alignItems: "center",
-      justifyContent: "center",
-    },
+const ACTION_WIDTH = 88;
 
-    header: {
-      height: 68,
-      paddingHorizontal: 20,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
+/*
+ * Deslizar para a esquerda mostra "Apagar" a vermelho, como no Mail; um deslize longo
+ * apaga logo. Só responde a gestos horizontais, para não roubar o scroll da lista.
+ */
+function SwipeToDelete({ children, onDelete, label }: { children: React.ReactNode; onDelete: () => void; label: string }) {
+  const [x] = useState(() => new Animated.Value(0));
+  const [width, setWidth] = useState(0);
+  // Onde a linha ficou no fim do último gesto (0 fechada, -ACTION_WIDTH com "Apagar" à vista).
+  const offset = useRef(0);
 
-    backButton: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
-      borderCurve: "continuous",
-      backgroundColor: tc.bg(COLORS.white),
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1,
-      borderColor: tc.border(COLORS.border),
-    },
+  const settle = (to: number) => {
+    offset.current = to;
+    Animated.spring(x, { toValue: to, useNativeDriver: true, speed: 20, bounciness: 0 }).start();
+  };
 
-    headerTitleContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-    },
+  const removeNow = () => {
+    tapFeedback();
+    Animated.timing(x, { toValue: -Math.max(width, 400), duration: 200, useNativeDriver: true }).start(onDelete);
+  };
 
-    headerTitle: {
-      fontSize: 19,
-      fontWeight: "700",
-      color: tc.fg(COLORS.text),
-      letterSpacing: -0.3,
-    },
+  // A ref só é lida dentro dos gestos (depois do render), nunca a desenhar.
+  /* eslint-disable react-hooks/refs */
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 12 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+        onPanResponderMove: (_, gesture) => x.setValue(Math.min(0, offset.current + gesture.dx)),
+        onPanResponderRelease: (_, gesture) => {
+          const position = offset.current + gesture.dx;
+          if (width > 0 && position < -width * 0.6) removeNow();
+          else settle(position < -ACTION_WIDTH / 2 || gesture.vx < -0.5 ? -ACTION_WIDTH : 0);
+        },
+        onPanResponderTerminate: () => settle(0),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [x, width],
+  );
+  /* eslint-enable react-hooks/refs */
 
-    countBadge: {
-      minWidth: 22,
-      height: 22,
-      paddingHorizontal: 6,
-      borderRadius: 11,
-      borderCurve: "continuous",
-      backgroundColor: tc.bg(COLORS.black),
-      alignItems: "center",
-      justifyContent: "center",
-    },
+  return (
+    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.swipe}>
+      {/* Só aparece quando a linha começa a deslizar (senão espreitava nos cantos). */}
+      <Animated.View style={[styles.deleteAction, { opacity: x.interpolate({ inputRange: [-24, 0], outputRange: [1, 0], extrapolate: "clamp" }) }]}>
+        <Pressable style={styles.deletePress} onPress={removeNow} accessibilityRole="button" accessibilityLabel={label}>
+          <Ionicons name="trash" size={20} color="#FFFFFF" />
+          <Text style={styles.deleteText}>{label}</Text>
+        </Pressable>
+      </Animated.View>
+      <Animated.View style={{ transform: [{ translateX: x }] }} {...responder.panHandlers}>
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
 
-    countText: {
-      color: tc.fg(COLORS.white),
-      fontSize: 11,
-      fontWeight: "700",
-    },
-
-    headerAction: {
-      minWidth: 60,
-      alignItems: "flex-end",
-    },
-
-    headerActionText: {
-      fontSize: 13,
-      fontWeight: "700",
-      color: tc.fg(COLORS.blue),
-    },
-
-    disabledAction: {
-      opacity: 0.4,
-    },
-
-    disabledText: {
-      color: tc.fg(COLORS.secondary),
-    },
-
-    listContent: {
-      paddingHorizontal: 20,
-      paddingBottom: 40,
-    },
-
-    emptyListContent: {
-      flexGrow: 1,
-    },
-
-    listHeader: {
-      flexDirection: "row",
-      alignItems: "flex-end",
-      justifyContent: "space-between",
-      marginTop: 8,
-      marginBottom: 18,
-    },
-
-    sectionTitle: {
-      fontSize: 17,
-      fontWeight: "700",
-      color: tc.fg(COLORS.text),
-      letterSpacing: -0.2,
-    },
-
-    sectionSubtitle: {
-      marginTop: 4,
-      fontSize: 12,
-      color: tc.fg(COLORS.secondary),
-    },
-
-    clearText: {
-      fontSize: 12,
-      fontWeight: "700",
-      color: tc.fg(COLORS.secondary),
-    },
-
-    notificationCard: {
-      flexDirection: "row",
-      padding: 15,
-      marginBottom: 10,
-      backgroundColor: tc.bg(COLORS.white),
-      borderRadius: 20,
-      borderCurve: "continuous",
-      borderWidth: 1,
-      borderColor: tc.border(COLORS.border),
-    },
-
-    unreadCard: {
-      borderColor: tc.border("#E5ECFA"),
-      backgroundColor: tc.bg("#E5ECFA"),
-    },
-
-    pressed: {
-      opacity: 0.72,
-      transform: [{ scale: 0.99 }],
-    },
-
-    notificationIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: 15,
-      borderCurve: "continuous",
-      alignItems: "center",
-      justifyContent: "center",
-      marginRight: 13,
-    },
-
-    notificationContent: {
-      flex: 1,
-      minWidth: 0,
-    },
-
-    notificationTop: {
-      flexDirection: "row",
-      alignItems: "center",
-    },
-
-    notificationTitle: {
-      flex: 1,
-      fontSize: 14,
-      fontWeight: "600",
-      color: tc.fg(COLORS.text),
-    },
-
-    unreadTitle: {
-      fontWeight: "700",
-    },
-
-    unreadDot: {
-      width: 7,
-      height: 7,
-      borderRadius: 4,
-      borderCurve: "continuous",
-      backgroundColor: tc.bg(COLORS.blue),
-      marginLeft: 8,
-    },
-
-    notificationMessage: {
-      marginTop: 5,
-      fontSize: 12,
-      lineHeight: 18,
-      color: tc.fg(COLORS.secondary),
-    },
-
-    notificationBottom: {
-      marginTop: 8,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-
-    notificationTime: {
-      fontSize: 10,
-      fontWeight: "600",
-      color: tc.fg(COLORS.muted),
-    },
-
-    emptyState: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: 35,
-      paddingBottom: 80,
-    },
-
-    emptyIcon: {
-      width: 76,
-      height: 76,
-      borderRadius: 28,
-      borderCurve: "continuous",
-      backgroundColor: tc.bg(COLORS.white),
-      borderWidth: 1,
-      borderColor: tc.border(COLORS.border),
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 18,
-    },
-
-    emptyTitle: {
-      fontSize: 18,
-      fontWeight: "700",
-      color: tc.fg(COLORS.text),
-      textAlign: "center",
-    },
-
-    emptyDescription: {
-      marginTop: 7,
-      fontSize: 13,
-      lineHeight: 20,
-      color: tc.fg(COLORS.secondary),
-      textAlign: "center",
-    },
-
-    preferences: {
-      marginTop: 28,
-    },
-
-    preferenceCard: {
-      marginTop: 14,
-      backgroundColor: tc.bg(COLORS.white),
-      borderRadius: 22,
-      borderCurve: "continuous",
-      borderWidth: 1,
-      borderColor: tc.border(COLORS.border),
-      overflow: "hidden",
-    },
-
-    preferenceRow: {
-      minHeight: 76,
-      paddingHorizontal: 15,
-      flexDirection: "row",
-      alignItems: "center",
-    },
-
-    preferenceIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: 14,
-      borderCurve: "continuous",
-      backgroundColor: tc.bg("#F2F2F7"),
-      alignItems: "center",
-      justifyContent: "center",
-    },
-
-    preferenceText: {
-      flex: 1,
-      marginHorizontal: 12,
-    },
-
-    preferenceTitle: {
-      fontSize: 13,
-      fontWeight: "700",
-      color: tc.fg(COLORS.text),
-    },
-
-    preferenceDescription: {
-      marginTop: 3,
-      fontSize: 11,
-      color: tc.fg(COLORS.secondary),
-    },
-
-    separator: {
-      height: 1,
-      backgroundColor: tc.bg(COLORS.border),
-      marginLeft: 67,
-    },
-  });
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 16,
+  },
+  largeTitle: {
+    ...Typography.largeTitle,
+    marginBottom: 12,
+  },
+  loading: {
+    marginTop: 60,
+  },
+  section: {
+    marginTop: 18,
+  },
+  sectionTitle: {
+    ...Typography.title3,
+    fontWeight: "700",
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  group: {
+    borderRadius: 14,
+    borderCurve: "continuous",
+    overflow: "hidden",
+  },
+  swipe: {
+    overflow: "hidden",
+  },
+  deleteAction: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    right: 0,
+    width: ACTION_WIDTH,
+    backgroundColor: "#FF3B30",
+  },
+  deletePress: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+  },
+  deleteText: {
+    ...Typography.footnote,
+    fontWeight: "600",
+    color: "#FFFFFF",
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    paddingLeft: 6,
+  },
+  unreadDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginTop: 26,
+    marginRight: 6,
+  },
+  icon: {
+    width: 36,
+    height: 36,
+    borderRadius: 9,
+    borderCurve: "continuous",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 12,
+    marginRight: 12,
+  },
+  rowBody: {
+    flex: 1,
+    paddingTop: 11,
+    paddingBottom: 12,
+    paddingRight: 16,
+    gap: 2,
+  },
+  rowTop: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 8,
+  },
+  rowTitle: {
+    ...Typography.subheadline,
+    fontWeight: "600",
+    flex: 1,
+  },
+  rowTime: {
+    ...Typography.footnote,
+  },
+  rowMessage: {
+    ...Typography.subheadline,
+  },
+  hint: {
+    ...Typography.footnote,
+    textAlign: "center",
+    marginTop: 12,
+  },
+  groupHeader: {
+    ...Typography.footnote,
+    marginLeft: 16,
+    marginBottom: 7,
+  },
+  groupFooter: {
+    ...Typography.footnote,
+    marginHorizontal: 16,
+    marginTop: 7,
+  },
+  settingRow: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  settingIcon: {
+    width: 29,
+    height: 29,
+    borderRadius: 7,
+    borderCurve: "continuous",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  settingTitle: {
+    ...Typography.body,
+    flex: 1,
+  },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: 57,
+  },
+  clearButton: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  clearText: {
+    ...Typography.subheadline,
+    fontWeight: "600",
+  },
+  empty: {
+    alignItems: "center",
+    paddingTop: 70,
+    paddingHorizontal: 30,
+    gap: 8,
+  },
+  emptyIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  emptyTitle: {
+    ...Typography.title3,
+    fontWeight: "700",
+  },
+  emptyText: {
+    ...Typography.subheadline,
+    textAlign: "center",
+  },
+});
