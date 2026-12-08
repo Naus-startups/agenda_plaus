@@ -11,6 +11,7 @@ const API_URL =
     : (process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000/api/v1");
 const ACCESS_TOKEN_KEY = "slotix.accessToken";
 const REFRESH_TOKEN_KEY = "slotix.refreshToken";
+const USER_KEY = "slotix.user";
 
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
@@ -46,6 +47,25 @@ export async function loadStoredAccessToken(): Promise<string | null> {
   return accessToken;
 }
 
+/*
+ * A última conta lida do servidor, guardada no telemóvel. Ao abrir a app, é com ela que a
+ * pessoa entra logo na home: sem isto, um servidor a acordar (o Render adormece) ou sem rede
+ * deixavam a conta por ler e a app mostrava o login, apesar de a sessão estar guardada.
+ */
+export async function loadStoredUser<T>(): Promise<T | null> {
+  const text = await tokenStorage.get(USER_KEY).catch(() => null);
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function storeUser(user: object | null): Promise<void> {
+  await tokenStorage.set(USER_KEY, user ? JSON.stringify(user) : null).catch(() => undefined);
+}
+
 export function getApiUrl(): string {
   return API_URL;
 }
@@ -72,7 +92,7 @@ export async function setAccessToken(token: string | null): Promise<void> {
   await tokenStorage.set(ACCESS_TOKEN_KEY, token);
   if (token === null) {
     refreshToken = null;
-    await tokenStorage.set(REFRESH_TOKEN_KEY, null);
+    await Promise.all([tokenStorage.set(REFRESH_TOKEN_KEY, null), tokenStorage.set(USER_KEY, null)]);
   }
 }
 

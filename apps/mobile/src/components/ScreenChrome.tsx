@@ -1,11 +1,12 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { BlurView } from "expo-blur";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useIOSColors } from "@/components/ios";
 import { Typography } from "@/constants/theme";
+import { useColorScheme } from "@/hooks/use-color-scheme";
 
 /*
  * A moldura comum dos ecrãs de topo (Início, Favoritos, Marcações), como nas apps da Apple:
@@ -109,6 +110,51 @@ export function CircleButton({
   );
 }
 
+/*
+ * Superfície de vidro (os "materiais" do iOS): desfoca o que está por trás, com um contorno
+ * fino de luz e uma sombra suave. É a base dos controlos que flutuam sobre o conteúdo — a
+ * pesquisa e os botões do mapa, o cartão do espaço tocado. No Android, onde o desfoque não
+ * é fiável, fica um cartão quase opaco com o mesmo contorno.
+ */
+export function GlassSurface({
+  style,
+  radius = 22,
+  tint,
+  children,
+}: {
+  style?: StyleProp<ViewStyle>;
+  radius?: number;
+  // Cor por cima do vidro (o botão de filtros ativo fica azul, por exemplo).
+  tint?: string;
+  children?: React.ReactNode;
+}) {
+  const colors = useIOSColors();
+  const isDark = useColorScheme() === "dark";
+
+  return (
+    <View style={[styles.glass, { borderRadius: radius }, style]}>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glassClip, { borderRadius: radius }]}>
+        {Platform.OS === "ios" ? (
+          <BlurView intensity={90} tint={isDark ? "systemThickMaterialDark" : "systemThickMaterialLight"} style={StyleSheet.absoluteFill} />
+        ) : (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.card, opacity: 0.97 }]} />
+        )}
+        {tint ? <View style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} /> : null}
+      </View>
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          styles.glassClip,
+          { borderRadius: radius, borderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(255, 255, 255, 0.7)" },
+          styles.glassEdge,
+        ]}
+      />
+      {children}
+    </View>
+  );
+}
+
 /* Entrada em cascata: cada bloco sobe e aparece um pouco depois do anterior. */
 export function Reveal({
   index,
@@ -144,6 +190,17 @@ export function Reveal({
 }
 
 const styles = StyleSheet.create({
+  glass: {
+    borderCurve: "continuous",
+    boxShadow: "0 8px 24px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08)",
+  },
+  glassClip: {
+    overflow: "hidden",
+    borderCurve: "continuous",
+  },
+  glassEdge: {
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   topBar: {
     position: "absolute",
     top: 0,

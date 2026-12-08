@@ -465,7 +465,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     settingDescription: {
       marginTop: 3,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg(COLORS.secondary),
     },
@@ -516,7 +516,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     linkDescription: {
       marginTop: 3,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg(COLORS.secondary),
     },
@@ -561,7 +561,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     dangerDescription: {
       marginTop: 4,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg(COLORS.secondary),
     },
@@ -594,7 +594,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     footerText: {
       maxWidth: 280,
-      fontSize: 9,
+      fontSize: 11,
       lineHeight: 14,
       color: tc.fg(COLORS.muted),
       textAlign: "center",

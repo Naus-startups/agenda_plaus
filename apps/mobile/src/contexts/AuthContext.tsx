@@ -1,6 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { UserDTO } from "@slotix/types";
-import { ApiRequestError, apiFetch, loadStoredAccessToken, onSessionEnded, setAccessToken } from "../services/api-client";
+import {
+  ApiRequestError,
+  apiFetch,
+  getRefreshToken,
+  loadStoredAccessToken,
+  loadStoredUser,
+  onSessionEnded,
+  setAccessToken,
+  storeUser,
+} from "../services/api-client";
 import { registerForPush, unregisterFromPush } from "../services/push";
 import { startRealtime, stopRealtime } from "../services/realtime";
 import { getMe } from "../services/users";
@@ -36,12 +45,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const me = await getMe();
+      // Com sessão guardada, a conta guardada no telemóvel abre logo a home; a do servidor
+      // chega a seguir e substitui-a.
+      const cached = await loadStoredUser<UserDTO>();
+      if (cached) {
+        setUser((current) => current ?? cached);
+        setIsLoading(false);
+      }
+
+      const me = await getMeWithRetry(cached ? 1 : 3);
       setUser(me);
+      void storeUser(me);
     } catch (error) {
-      // Só uma sessão recusada pelo servidor (401) termina a sessão. Uma falha de rede
-      // mantém a pessoa como está, em vez de a expulsar por uma quebra momentânea.
-      if (error instanceof ApiRequestError && error.statusCode === 401) {
+      // Só termina a sessão quando o servidor a recusou mesmo: aí a renovação já apagou o
+      // refresh token (api-client). Um 401 com o refresh token ainda guardado quer dizer que
+      // a renovação falhou por rede ou por o servidor estar a acordar — fica-se como estava.
+      if (error instanceof ApiRequestError && error.statusCode === 401 && !getRefreshToken()) {
         await setAccessToken(null);
         setUser(null);
       }
@@ -85,6 +104,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+// O servidor no Render pode demorar a acordar (ou devolver uma página de erro em vez de
+// JSON). Sem conta guardada para mostrar, tenta-se mais umas vezes antes de desistir.
+async function getMeWithRetry(attempts: number): Promise<UserDTO> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await getMe();
+    } catch (error) {
+      if (error instanceof ApiRequestError || attempt >= attempts) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+    }
+  }
 }
 
 export function useAuth(): AuthContextValue {

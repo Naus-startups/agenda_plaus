@@ -520,7 +520,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     headerEyebrow: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       letterSpacing: 0.3,
       color: tc.fg(COLORS.blue),
@@ -591,19 +591,19 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     progressDone: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.secondary),
     },
 
     progressActiveText: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.blue),
     },
 
     progressText: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "600",
       color: tc.fg(COLORS.muted),
     },
@@ -639,7 +639,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     serviceSummaryLabel: {
-      fontSize: 8,
+      fontSize: 11,
       fontWeight: "700",
       letterSpacing: 0.3,
       color: tc.fg(COLORS.muted),
@@ -665,7 +665,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     metaText: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "600",
       color: tc.fg(COLORS.muted),
     },
@@ -889,7 +889,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     ratingText: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.text),
     },
@@ -921,7 +921,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     numberText: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.text),
     },
@@ -976,7 +976,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     footerText: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "600",
       color: tc.fg(COLORS.muted),
     },
@@ -1017,7 +1017,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     emptyText: {
       marginTop: 4,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg(COLORS.secondary),
     },
@@ -1057,7 +1057,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     trustText: {
       marginTop: 4,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 16,
       color: tc.fg(COLORS.secondary),
     },
@@ -1095,7 +1095,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     summaryLabel: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.muted),
     },

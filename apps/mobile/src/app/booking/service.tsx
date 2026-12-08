@@ -683,7 +683,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     headerEyebrow: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       letterSpacing: 0.3,
       color: tc.fg(COLORS.blue),
@@ -755,13 +755,13 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     progressActiveText: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.blue),
     },
 
     progressText: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "600",
       color: tc.fg(COLORS.muted),
     },
@@ -807,7 +807,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     spaceLabel: {
-      fontSize: 8,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg(COLORS.muted),
@@ -828,7 +828,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     spaceLocationText: {
       marginLeft: 3,
-      fontSize: 10,
+      fontSize: 11,
       color: tc.fg(COLORS.muted),
     },
 
@@ -1041,7 +1041,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     serviceNumberText: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.muted),
     },
@@ -1085,7 +1085,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     membersOnlyText: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.blue),
     },
@@ -1100,7 +1100,7 @@ const createStyles = (tc: ThemeRoles) =>
     serviceDescription: {
       marginTop: 4,
       paddingRight: 4,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg(COLORS.muted),
     },
@@ -1118,7 +1118,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     metaText: {
       marginLeft: 3,
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "600",
       color: tc.fg(COLORS.muted),
     },
@@ -1133,7 +1133,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     serviceCategory: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.secondary),
     },
@@ -1148,7 +1148,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     price: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.text),
       textAlign: "right",
@@ -1211,7 +1211,7 @@ const createStyles = (tc: ThemeRoles) =>
     emptyText: {
       maxWidth: 280,
       marginTop: 5,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 16,
       color: tc.fg(COLORS.muted),
       textAlign: "center",
@@ -1227,7 +1227,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     emptyButtonText: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg("#FFFFFF"),
     },
@@ -1264,7 +1264,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     summaryLabel: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.muted),
     },

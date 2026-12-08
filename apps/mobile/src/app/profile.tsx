@@ -179,6 +179,10 @@ export default function ProfileScreen() {
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}
       showsVerticalScrollIndicator={false}
     >
+      <Text style={[styles.largeTitle, { color: colors.text }]} accessibilityRole="header">
+        {t("Perfil")}
+      </Text>
+
       {/* Cartão da conta, como o cartão do Apple ID nas Definições */}
       <Pressable
         onPress={go("/perfil/personalinfo")}

@@ -13,6 +13,7 @@ import { Typography } from "@/constants/theme";
 import { listMyAppointments } from "@/services/appointments";
 import { getBusiness, getBusinessServices } from "@/services/businesses";
 import { listNotifications } from "@/services/notifications";
+import { setAppBadge } from "@/services/push";
 import { onRealtime } from "@/services/realtime";
 import { dateLocale, translate, useT } from "@/i18n";
 
@@ -100,7 +101,10 @@ export function useUnreadCount(enabled: boolean): number {
   const load = useCallback(async () => {
     try {
       const notifications = await listNotifications();
-      setCount(notifications.filter((notification) => !notification.read).length);
+      const unread = notifications.filter((notification) => !notification.read).length;
+      setCount(unread);
+      // O número no ícone da app acompanha o do sino.
+      void setAppBadge(unread);
     } catch {
       // fica a contagem anterior
     }

@@ -480,7 +480,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     heroDescription: {
       marginTop: 4,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 16,
       color: tc.fg(COLORS.secondary),
     },
@@ -527,7 +527,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     sectionSubtitle: {
       marginTop: 4,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 16,
       color: tc.fg(COLORS.secondary),
     },
@@ -590,7 +590,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     categoryDescription: {
       marginTop: 3,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg(COLORS.secondary),
     },
@@ -642,7 +642,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     faqAnswer: {
       marginTop: 8,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 16,
       color: tc.fg(COLORS.secondary),
     },
@@ -672,7 +672,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     emptyFaqDescription: {
       marginTop: 4,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       textAlign: "center",
       color: tc.fg(COLORS.secondary),
@@ -713,7 +713,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     securityDescription: {
       marginTop: 3,
-      fontSize: 9,
+      fontSize: 11,
       lineHeight: 14,
       color: tc.fg(COLORS.secondary),
     },
@@ -735,7 +735,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     footerVersion: {
       marginTop: 3,
-      fontSize: 9,
+      fontSize: 11,
       color: tc.fg(COLORS.muted),
     },
 

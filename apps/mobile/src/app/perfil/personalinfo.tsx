@@ -992,7 +992,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     helperText: {
       color: tc.fg(COLORS.muted),
-      fontSize: 10,
+      fontSize: 11,
       marginTop: 6,
       marginLeft: 2,
     },
@@ -1140,7 +1140,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     bottomHint: {
       color: tc.fg(COLORS.muted),
-      fontSize: 10,
+      fontSize: 11,
       textAlign: "center",
       lineHeight: 15,
       marginTop: 12,

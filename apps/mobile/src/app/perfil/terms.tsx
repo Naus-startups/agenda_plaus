@@ -449,7 +449,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     statusText: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.green),
     },
@@ -478,7 +478,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     updatedText: {
       marginLeft: 6,
-      fontSize: 9,
+      fontSize: 11,
       color: tc.fg(COLORS.muted),
     },
 
@@ -507,7 +507,7 @@ const createStyles = (tc: ThemeRoles) =>
     introductionText: {
       flex: 1,
       marginLeft: 10,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 16,
       color: tc.fg(COLORS.secondary),
     },
@@ -543,7 +543,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     sectionNumber: {
-      fontSize: 8,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.blue),
       letterSpacing: 0.3,
@@ -562,7 +562,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     paragraph: {
       marginBottom: 10,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 17,
       color: tc.fg(COLORS.secondary),
     },
@@ -570,7 +570,7 @@ const createStyles = (tc: ThemeRoles) =>
     subheading: {
       marginTop: 2,
       marginBottom: 9,
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.text),
     },
@@ -593,7 +593,7 @@ const createStyles = (tc: ThemeRoles) =>
     bulletText: {
       flex: 1,
       marginLeft: 8,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 16,
       color: tc.fg(COLORS.secondary),
     },
@@ -611,7 +611,7 @@ const createStyles = (tc: ThemeRoles) =>
     infoBoxText: {
       flex: 1,
       marginLeft: 8,
-      fontSize: 9,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg(COLORS.orange),
     },
@@ -630,7 +630,7 @@ const createStyles = (tc: ThemeRoles) =>
     linkButtonText: {
       flex: 1,
       marginHorizontal: 8,
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.blue),
     },
@@ -669,7 +669,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     contactDescription: {
       marginTop: 4,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 16,
       color: tc.fg(COLORS.secondary),
     },
@@ -689,7 +689,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     contactButtonText: {
       marginRight: 7,
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.white),
     },
@@ -704,7 +704,7 @@ const createStyles = (tc: ThemeRoles) =>
     legalNoticeText: {
       flex: 1,
       marginLeft: 8,
-      fontSize: 8,
+      fontSize: 11,
       lineHeight: 13,
       color: tc.fg(COLORS.muted),
     },
@@ -726,7 +726,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     footerVersion: {
       marginTop: 3,
-      fontSize: 9,
+      fontSize: 11,
       color: tc.fg(COLORS.muted),
     },
 

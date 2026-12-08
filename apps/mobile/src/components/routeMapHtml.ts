@@ -25,9 +25,11 @@ export function routeMapHtml({ destination, name, position, path, dark, tint }: 
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
-  html, body, #map { height: 100%; margin: 0; background: ${dark ? "#1c1c1e" : "#e5e5ea"}; }
-  ${dark ? ".leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }" : ""}
-  .leaflet-control-attribution { font-size: 9px; }
+  html, body, #map { height: 100%; margin: 0; background: ${dark ? "#1c1c1e" : "#f2f1ec"}; }
+  /* Cores mais calmas que as do OpenStreetMap, perto das do Mapas da Apple (como no mapa dos espaços). */
+  .leaflet-tile-pane { filter: ${dark ? "invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.88) saturate(0.6)" : "saturate(0.55) brightness(1.04) contrast(0.92)"}; }
+  .leaflet-control-attribution { font-size: 9px; background: transparent !important; color: ${dark ? "#8e8e93" : "#6e6e73"}; }
+  .leaflet-control-attribution a { color: inherit; }
   .brand { position: relative; width: 54px; height: 66px; }
   .brand .badge {
     position: absolute; top: 0; left: 0; width: 54px; height: 54px; border-radius: 50%;
@@ -47,8 +49,8 @@ export function routeMapHtml({ destination, name, position, path, dark, tint }: 
   }
   .label::before { display: none; }
   .me {
-    width: 16px; height: 16px; border-radius: 50%; background: ${tint};
-    border: 3px solid #fff; box-shadow: 0 0 0 6px ${tint}33;
+    width: 18px; height: 18px; border-radius: 50%; background: #0a84ff; box-sizing: border-box;
+    border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.3), 0 0 0 8px rgba(10,132,255,0.2);
   }
 </style>
 </head>

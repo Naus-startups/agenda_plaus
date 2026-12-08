@@ -1,5 +1,6 @@
 import React, { forwardRef, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Animated,
   KeyboardAvoidingView,
@@ -17,12 +18,12 @@ import {
   type TextInputInstance,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FilledButton, GroupedSection, TextButton, useIOSColors } from "@/components/ios";
-import { AuroraBackdrop } from "@/components/ios/AuroraBackdrop";
-import { BrandIcon } from "@/components/Brand";
+import { GroupedSection, TextButton, useIOSColors } from "@/components/ios";
+import { BRAND_BLUE, BrandIcon } from "@/components/Brand";
 import { SocialAuthButtons } from "@/components/SocialAuthButtons";
 import { Typography } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -34,7 +35,9 @@ import { login, register, type SocialMode } from "../services/auth";
 import { tapFeedback } from "../services/haptics";
 
 /*
- * Entrar e Criar conta no mesmo ecrã, como duas páginas lado a lado. Passa-se de uma
+ * Entrar e Criar conta no mesmo ecrã. Por cima, num fundo azul da marca, ficam o logótipo
+ * e o título; por baixo sobe uma folha (como as do iOS) com o seletor e os formulários,
+ * como duas páginas lado a lado. Passa-se de uma
  * para a outra a deslizar com o dedo ou tocando no seletor do topo; o seletor, o título
  * e as próprias páginas acompanham o dedo a cada instante (não só quando a página
  * assenta), por isso dá para começar a deslizar, mudar de ideias e voltar.
@@ -71,9 +74,9 @@ export function AuthScreen({ initialMode }: { initialMode: SocialMode }) {
     ).start();
   }, [entrance]);
 
-  const rise = (index: number) => ({
+  const rise = (index: number, distance = 16) => ({
     opacity: entrance[index],
-    transform: [{ translateY: entrance[index].interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }],
+    transform: [{ translateY: entrance[index].interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }],
   });
 
   // 0 na página de entrar, 1 na de criar conta — e tudo o que está entre os dois enquanto se desliza.
@@ -132,51 +135,95 @@ export function AuthScreen({ initialMode }: { initialMode: SocialMode }) {
   });
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
-      <AuroraBackdrop />
+    <View style={[styles.screen, { backgroundColor: isDark ? "#081A5C" : BRAND_BLUE }]}>
+      <StatusBar barStyle="light-content" />
+      <BlueBackdrop />
 
-      <SafeAreaView style={styles.flex} edges={["top", "bottom"]}>
+      <SafeAreaView style={styles.flex} edges={["top"]}>
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <View style={styles.column} onLayout={onLayout}>
             <Animated.View style={rise(0)}>
               <Header progress={progress} />
             </Animated.View>
 
-            <Animated.View style={rise(1)}>
-              <ModeSwitch progress={progress} page={page} onSelect={goTo} />
-            </Animated.View>
+            <Animated.View style={[styles.sheet, { backgroundColor: colors.background }, rise(1, 60)]}>
+              <View style={[styles.grabber, { backgroundColor: colors.textTertiary }]} />
 
-            {width > 0 ? (
-              <Animated.View
-                style={[styles.flex, rise(2)]}
-                onLayout={(event) => setPagerHeight(event.nativeEvent.layout.height)}
-              >
-                <Animated.ScrollView
-                  ref={pagerRef}
-                  horizontal
-                  pagingEnabled
-                  bounces={false}
-                  overScrollMode="never"
-                  showsHorizontalScrollIndicator={false}
-                  keyboardShouldPersistTaps="handled"
-                  contentOffset={{ x: initialPage * width, y: 0 }}
-                  scrollEventThrottle={16}
-                  onScroll={onScroll}
-                  style={styles.flex}
+              <ModeSwitch progress={progress} page={page} onSelect={goTo} />
+
+              {width > 0 ? (
+                <Animated.View
+                  style={[styles.flex, rise(2)]}
+                  onLayout={(event) => setPagerHeight(event.nativeEvent.layout.height)}
                 >
-                  <Animated.View style={[{ width, height: pagerHeight || undefined }, pageStyle(0)]}>
-                    <LoginForm active={page === 0} onSwitchMode={goTo} />
-                  </Animated.View>
-                  <Animated.View style={[{ width, height: pagerHeight || undefined }, pageStyle(1)]}>
-                    <RegisterForm active={page === 1} onSwitchMode={goTo} />
-                  </Animated.View>
-                </Animated.ScrollView>
-              </Animated.View>
-            ) : null}
+                  <Animated.ScrollView
+                    ref={pagerRef}
+                    horizontal
+                    pagingEnabled
+                    bounces={false}
+                    overScrollMode="never"
+                    showsHorizontalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                    contentOffset={{ x: initialPage * width, y: 0 }}
+                    scrollEventThrottle={16}
+                    onScroll={onScroll}
+                    style={styles.flex}
+                  >
+                    <Animated.View style={[{ width, height: pagerHeight || undefined }, pageStyle(0)]}>
+                      <LoginForm active={page === 0} onSwitchMode={goTo} />
+                    </Animated.View>
+                    <Animated.View style={[{ width, height: pagerHeight || undefined }, pageStyle(1)]}>
+                      <RegisterForm active={page === 1} onSwitchMode={goTo} />
+                    </Animated.View>
+                  </Animated.ScrollView>
+                </Animated.View>
+              ) : null}
+            </Animated.View>
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+    </View>
+  );
+}
+
+/* ---------------------------------------------------------
+   Fundo azul do topo: gradiente da marca com anéis suaves e o verde do "+"
+--------------------------------------------------------- */
+
+function BlueBackdrop() {
+  const isDark = useColorScheme() === "dark";
+
+  // Um "mesh gradient" como os fundos da Apple: a base azul da marca, mais clara em cima, com
+  // luzes de verde-menta (o "+" do logótipo), azul-céu e índigo a misturarem-se.
+  const mesh = isDark
+    ? "radial-gradient(circle at 10% 6%, rgba(143, 255, 199, 0.26) 0%, transparent 38%), " +
+      "radial-gradient(circle at 95% 12%, rgba(64, 156, 255, 0.5) 0%, transparent 46%), " +
+      "radial-gradient(circle at 55% 48%, rgba(94, 92, 230, 0.5) 0%, transparent 55%), " +
+      "linear-gradient(165deg, #1F5CF0 0%, #1238A8 55%, #081A5C 100%)"
+    : "radial-gradient(circle at 8% 4%, rgba(143, 255, 199, 0.32) 0%, transparent 34%), " +
+      "radial-gradient(circle at 96% 10%, rgba(10, 132, 255, 0.85) 0%, transparent 44%), " +
+      "radial-gradient(circle at 70% 70%, rgba(88, 86, 214, 0.6) 0%, transparent 55%), " +
+      "linear-gradient(165deg, #1F60F5 0%, #1451D6 45%, #0A2A8F 100%)";
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={[StyleSheet.absoluteFill, { backgroundImage: mesh }]} />
+      {/* Brilho branco suave atrás do ícone, para ele "acender" sobre o azul. */}
+      <View
+        style={[
+          styles.glow,
+          {
+            width: 300,
+            height: 300,
+            top: -40,
+            alignSelf: "center",
+            backgroundImage: "radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, transparent 60%)",
+          },
+        ]}
+      />
+      <View style={[styles.ring, { width: 420, height: 420, top: -190, right: -150 }]} />
+      <View style={[styles.ring, { width: 280, height: 280, top: -120, right: -80 }]} />
+      <View style={[styles.ring, { width: 260, height: 260, top: 120, left: -170 }]} />
     </View>
   );
 }
@@ -189,7 +236,6 @@ type Progress = Animated.AnimatedInterpolation<number>;
 
 function Header({ progress }: { progress: Progress }) {
   const t = useT();
-  const colors = useIOSColors();
 
   const titles = [
     { title: t("Bem-vindo de volta"), subtitle: t("Entre para ver e gerir as suas marcações.") },
@@ -198,7 +244,9 @@ function Header({ progress }: { progress: Progress }) {
 
   return (
     <View style={styles.header}>
-      <BrandIcon size={56} />
+      <View style={styles.iconHalo}>
+        <BrandIcon size={64} />
+      </View>
       <View style={styles.titles}>
         {titles.map((item, index) => {
           const range = [index - 1, index, index + 1];
@@ -221,10 +269,10 @@ function Header({ progress }: { progress: Progress }) {
                 },
               ]}
             >
-              <Text style={[styles.title, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+              <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
                 {item.title}
               </Text>
-              <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={2}>
+              <Text style={styles.subtitle} numberOfLines={2}>
                 {item.subtitle}
               </Text>
             </Animated.View>
@@ -421,11 +469,11 @@ function LoginForm({ active, onSwitchMode }: { active: boolean; onSwitchMode: (m
           />
         </GroupedSection>
 
-        <FilledButton
+        <SubmitButton
           title={t("Entrar")}
           onPress={handleLogin}
           loading={loading}
-          disabled={!email.trim() || !password}
+          ready={EMAIL_PATTERN.test(email.trim()) && password.length > 0}
         />
 
         <View style={styles.centered}>
@@ -627,11 +675,11 @@ function RegisterForm({ active, onSwitchMode }: { active: boolean; onSwitchMode:
 
         {!passwordError ? <PasswordStrength password={values.password} /> : null}
 
-        <FilledButton
+        <SubmitButton
           title={t("Criar conta")}
           onPress={handleCreateAccount}
           loading={loading}
-          disabled={Object.values(values).some((value) => !value.trim())}
+          ready={Object.keys(validate(values)).length === 0}
         />
 
         <SocialAuthButtons
@@ -640,10 +688,6 @@ function RegisterForm({ active, onSwitchMode }: { active: boolean; onSwitchMode:
           onBusyChange={setSocialBusy}
           onSwitchMode={onSwitchMode}
         />
-
-        <Text style={[styles.legal, { color: colors.textSecondary }]}>
-          {t("Ao criar uma conta, aceita os Termos de Utilização e a Política de Privacidade.")}
-        </Text>
       </View>
     </PageScroll>
   );
@@ -675,15 +719,75 @@ const AuthField = forwardRef<TextInputInstance, TextInputProps & { invalid?: boo
 );
 
 function PageScroll({ children }: { children: React.ReactNode }) {
+  // A folha vai até ao fundo do ecrã; o fim do conteúdo fica acima do indicador de início.
+  const insets = useSafeAreaInsets();
+
   return (
     <ScrollView
-      contentContainerStyle={styles.page}
+      contentContainerStyle={[styles.page, { paddingBottom: 32 + insets.bottom }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
       showsVerticalScrollIndicator={false}
     >
       {children}
     </ScrollView>
+  );
+}
+
+// Botão principal das duas páginas. Enquanto falta algo fica cinzento (mas continua a dar
+// para tocar e ver o que falta); quando está tudo certo acende no azul do logótipo, com
+// brilho e um toque háptico leve.
+function SubmitButton({
+  title,
+  onPress,
+  loading,
+  ready,
+}: {
+  title: string;
+  onPress: () => void;
+  loading?: boolean;
+  ready: boolean;
+}) {
+  const colors = useIOSColors();
+  const [scale] = useState(() => new Animated.Value(1));
+  const [lit] = useState(() => new Animated.Value(ready ? 1 : 0));
+  const wasReady = useRef(ready);
+
+  useEffect(() => {
+    Animated.spring(lit, { toValue: ready ? 1 : 0, useNativeDriver: true, speed: 14, bounciness: 0 }).start();
+    if (ready && !wasReady.current) tapFeedback();
+    wasReady.current = ready;
+  }, [ready, lit]);
+
+  const springTo = (toValue: number) =>
+    Animated.spring(scale, { toValue, useNativeDriver: true, speed: 40, bounciness: 0 }).start();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: loading, busy: loading }}
+      disabled={loading}
+      onPress={onPress}
+      onPressIn={() => springTo(0.97)}
+      onPressOut={() => springTo(1)}
+    >
+      <Animated.View
+        style={[
+          styles.submit,
+          { backgroundColor: colors.input, transform: [{ scale }] },
+          ready ? styles.submitGlow : null,
+        ]}
+      >
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: lit }]}>
+          <LinearGradient colors={["#2F6BFF", BRAND_BLUE]} style={[StyleSheet.absoluteFill, styles.submitFill]} />
+        </Animated.View>
+        {loading ? (
+          <ActivityIndicator color={ready ? "#FFFFFF" : colors.textSecondary} />
+        ) : (
+          <Text style={[styles.submitText, { color: ready ? "#FFFFFF" : colors.textTertiary }]}>{title}</Text>
+        )}
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -740,8 +844,58 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: "center",
-    paddingTop: 28,
+    paddingTop: 20,
     paddingHorizontal: 24,
+  },
+  iconHalo: {
+    padding: 4,
+    borderRadius: 22,
+    borderCurve: "continuous",
+    backgroundColor: "rgba(255, 255, 255, 0.18)",
+    boxShadow: "0 12px 28px rgba(0, 0, 0, 0.25)",
+  },
+  ring: {
+    position: "absolute",
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.18)",
+  },
+  glow: {
+    position: "absolute",
+    borderRadius: 999,
+  },
+  sheet: {
+    flex: 1,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    borderCurve: "continuous",
+    boxShadow: "0 -10px 30px rgba(0, 0, 0, 0.18)",
+  },
+  grabber: {
+    alignSelf: "center",
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    opacity: 0.5,
+    marginTop: 8,
+    marginBottom: 16,
+  },
+  submit: {
+    height: 50,
+    borderRadius: 12,
+    borderCurve: "continuous",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  submitFill: {
+    borderRadius: 12,
+    borderCurve: "continuous",
+  },
+  submitGlow: {
+    boxShadow: "0 10px 24px rgba(20, 81, 214, 0.45)",
+  },
+  submitText: {
+    ...Typography.headline,
   },
   titles: {
     alignSelf: "stretch",
@@ -758,10 +912,12 @@ const styles = StyleSheet.create({
   },
   title: {
     ...Typography.largeTitle,
+    color: "#FFFFFF",
     textAlign: "center",
   },
   subtitle: {
     ...Typography.body,
+    color: "rgba(255, 255, 255, 0.8)",
     textAlign: "center",
     marginTop: 6,
   },
@@ -809,17 +965,10 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 16,
     paddingTop: 4,
-    paddingBottom: 32,
   },
   centered: {
     alignItems: "center",
     marginTop: 20,
-  },
-  legal: {
-    ...Typography.footnote,
-    textAlign: "center",
-    marginTop: 20,
-    marginHorizontal: 16,
   },
   strength: {
     marginTop: -24,

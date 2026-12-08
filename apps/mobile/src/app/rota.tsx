@@ -9,6 +9,7 @@ import { useIOSColors } from "@/components/ios";
 import { BRAND_MARKER_URI } from "@/components/brandMarker";
 import { RouteMap } from "@/components/RouteMap";
 import { Typography } from "@/constants/theme";
+import { GlassSurface } from "@/components/ScreenChrome";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useSelectedLocation } from "../contexts/LocationContext";
 import { fetchRoute, openDirections, type Route } from "../services/maps";
@@ -83,7 +84,7 @@ export default function RouteScreen() {
   const summary = loading
     ? null
     : route
-      ? `${formatDistance(route.distanceKm)}  ·  ${durationText(route.durationMin)} ${t("de carro")}`
+      ? `${formatDistance(route.distanceKm)}  ·  ${t("de carro")}`
       : denied
         ? t("Autorize a localização para ver o caminho desde onde está.")
         : t("Não foi possível calcular o caminho. Veja o destino no mapa.");
@@ -103,15 +104,15 @@ export default function RouteScreen() {
       <View style={[styles.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("Voltar")}>
           {({ pressed }) => (
-            <View style={[styles.back, styles.shadow, { backgroundColor: colors.card, opacity: pressed ? 0.6 : 1 }]}>
+            <GlassSurface radius={22} style={[styles.back, { opacity: pressed ? 0.6 : 1 }]}>
               <Ionicons name="chevron-back" size={22} color={colors.text} />
-            </View>
+            </GlassSurface>
           )}
         </Pressable>
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]} pointerEvents="box-none">
-        <View style={[styles.card, styles.shadow, { backgroundColor: colors.card }]}>
+        <GlassSurface radius={28} style={styles.card}>
           <View style={styles.cardHeader}>
             <Image source={{ uri: BRAND_MARKER_URI }} style={styles.logo} accessibilityLabel="agenda+" />
             <View style={styles.cardText}>
@@ -128,8 +129,14 @@ export default function RouteScreen() {
 
           {loading ? (
             <ActivityIndicator color={colors.textSecondary} />
+          ) : route ? (
+            // Como no Mapas: o tempo em grande, a distância por baixo.
+            <View>
+              <Text style={[styles.duration, { color: colors.text }]}>{durationText(route.durationMin)}</Text>
+              <Text style={[styles.summary, { color: colors.textSecondary }]}>{summary}</Text>
+            </View>
           ) : (
-            <Text style={[styles.summary, { color: route ? colors.text : colors.textSecondary }]}>{summary}</Text>
+            <Text style={[styles.summary, { color: colors.textSecondary }]}>{summary}</Text>
           )}
 
           <Pressable onPress={() => void handleNavigate()} accessibilityRole="button">
@@ -140,7 +147,7 @@ export default function RouteScreen() {
               </View>
             )}
           </Pressable>
-        </View>
+        </GlassSurface>
       </View>
     </View>
   );
@@ -154,13 +161,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  shadow: {
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.16,
-    shadowRadius: 10,
-    elevation: 4,
-  },
   top: {
     position: "absolute",
     top: 0,
@@ -171,23 +171,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   back: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
   bottom: {
     position: "absolute",
-    left: 16,
-    right: 16,
+    left: 12,
+    right: 12,
     bottom: 0,
   },
   card: {
-    borderRadius: 22,
-    borderCurve: "continuous",
-    padding: 16,
+    padding: 18,
     gap: 14,
+  },
+  duration: {
+    ...Typography.title2,
   },
   cardHeader: {
     flexDirection: "row",
@@ -213,8 +213,8 @@ const styles = StyleSheet.create({
     ...Typography.subheadline,
   },
   open: {
-    height: 46,
-    borderRadius: 13,
+    height: 50,
+    borderRadius: 14,
     borderCurve: "continuous",
     flexDirection: "row",
     alignItems: "center",

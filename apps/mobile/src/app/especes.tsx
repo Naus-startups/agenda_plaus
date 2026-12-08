@@ -770,7 +770,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     locationCaption: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       letterSpacing: 0.3,
       color: tc.fg(COLORS.softMuted),
@@ -909,7 +909,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     resetButtonText: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.text),
     },
@@ -938,7 +938,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     sortChipText: {
-      fontSize: 10.5,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.text),
     },
@@ -1020,7 +1020,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     ratingText: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.white),
     },
@@ -1045,7 +1045,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     serviceText: {
       marginTop: 4,
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "600",
       color: tc.fg(COLORS.muted),
     },
@@ -1059,7 +1059,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     locationText: {
       flex: 1,
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "500",
       color: tc.fg(COLORS.muted),
     },
@@ -1078,7 +1078,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     reviewsText: {
-      fontSize: 8,
+      fontSize: 11,
       fontWeight: "500",
       color: tc.fg(COLORS.softMuted),
     },
@@ -1256,7 +1256,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     filterChipText: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.text),
     },
@@ -1354,7 +1354,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     emptyButtonText: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.white),
     },

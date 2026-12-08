@@ -279,7 +279,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     currentLabel: {
       color: tc.fg(COLORS.muted),
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       letterSpacing: 0.3,
       marginBottom: 4,
@@ -469,7 +469,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     footerVersion: {
       color: tc.fg(COLORS.muted),
-      fontSize: 10,
+      fontSize: 11,
       marginTop: 5,
     },
   });

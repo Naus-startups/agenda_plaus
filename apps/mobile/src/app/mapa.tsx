@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Animated, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -10,10 +10,12 @@ import { formatDistance, normalizeText, sameLocality } from "@slotix/types";
 import { useIOSColors } from "@/components/ios";
 import { LocationPicker } from "@/components/LocationPicker";
 import { MapFiltersSheet, NO_MAP_FILTERS, priceLabel, type MapFilters } from "@/components/MapFiltersSheet";
+import { GlassSurface } from "@/components/ScreenChrome";
 import { ratingLabel, placeText } from "@/components/SpaceCards";
 import { SpacesMap } from "@/components/SpacesMap";
 import { Typography } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { tapFeedback } from "@/services/haptics";
 import { areaLabel, useSelectedLocation } from "../contexts/LocationContext";
 import { getBusinessServices, listAllBusinesses } from "../services/businesses";
 import { listMunicipalities, listProvinces, reversePlace, spaceInBairro, spaceInMunicipio } from "../services/localities";
@@ -29,6 +31,41 @@ function Fact({ icon, text, lines = 1 }: { icon: React.ComponentProps<typeof Ion
         {text}
       </Text>
     </View>
+  );
+}
+
+// Botão redondo de vidro, como os controlos que flutuam sobre o Mapas da Apple.
+function MapButton({
+  icon,
+  label,
+  onPress,
+  active,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>["name"];
+  label: string;
+  onPress: () => void;
+  active?: boolean;
+}) {
+  const colors = useIOSColors();
+  const [scale] = useState(() => new Animated.Value(1));
+  const spring = (toValue: number) =>
+    Animated.spring(scale, { toValue, useNativeDriver: true, speed: 40, bounciness: toValue === 1 ? 8 : 0 }).start();
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => spring(0.9)}
+      onPressOut={() => spring(1)}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Animated.View style={{ transform: [{ scale }] }}>
+        <GlassSurface radius={22} tint={active ? colors.primary : undefined} style={styles.mapButton}>
+          <Ionicons name={icon} size={20} color={active ? colors.primaryForeground : colors.text} />
+        </GlassSurface>
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -72,6 +109,7 @@ export default function MapScreen() {
   const [spaces, setSpaces] = useState<BusinessDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [recenterSignal, setRecenterSignal] = useState(0);
 
   // Ao abrir, pede a localização (uma vez) para mostrar onde a pessoa está e as distâncias.
   useEffect(() => {
@@ -251,6 +289,41 @@ export default function MapScreen() {
       : t("{0}{1}. Toque num para o ver.", [shown.length === 1 ? t("1 espaço") : t("{0} espaços", [shown.length]), [query.trim().length === 0 && areaText ? t(" em {0}", [areaText]) : "", radiusKm !== null ? t(" a menos de {0} km", [radiusKm]) : ""].join("")]);
   const selectedPrice = selected ? prices[selected.id] : undefined;
 
+  // O cartão do espaço sobe do fundo com uma mola sempre que se escolhe outro espaço.
+  const [cardIn] = useState(() => new Animated.Value(0));
+  const shownCardId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!selected) {
+      shownCardId.current = null;
+      return;
+    }
+    if (shownCardId.current === selected.id) return;
+    shownCardId.current = selected.id;
+    tapFeedback();
+    cardIn.setValue(0);
+    Animated.spring(cardIn, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 4 }).start();
+  }, [selected, cardIn]);
+
+  const locateMe = async () => {
+    Keyboard.dismiss();
+    if (!position && !(await requestPosition())) {
+      Alert.alert(t("Sem acesso à localização"), t("Autorize a localização para ver onde está no mapa."));
+      return;
+    }
+    setRecenterSignal((value) => value + 1);
+  };
+
+  const openRoute = (space: BusinessDTO) =>
+    router.push({
+      pathname: "/rota",
+      params: {
+        name: space.name,
+        address: space.address ?? "",
+        latitude: String(space.latitude),
+        longitude: String(space.longitude),
+      },
+    } as never);
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <SpacesMap
@@ -262,17 +335,12 @@ export default function MapScreen() {
         dark={dark}
         tint={colors.primary}
         onSelect={setSelectedId}
+        recenterSignal={recenterSignal}
       />
 
       <View style={[styles.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("Voltar")}>
-          {({ pressed }) => (
-            <View style={[styles.back, styles.shadow, { backgroundColor: colors.card, opacity: pressed ? 0.6 : 1 }]}>
-              <Ionicons name="chevron-back" size={22} color={colors.text} />
-            </View>
-          )}
-        </Pressable>
-        <View style={[styles.search, styles.shadow, { backgroundColor: colors.card }]}>
+        <MapButton icon="chevron-back" label={t("Voltar")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+        <GlassSurface radius={22} style={styles.search}>
           <Ionicons name="search" size={17} color={colors.textSecondary} />
           <TextInput
             value={query}
@@ -292,98 +360,121 @@ export default function MapScreen() {
               <Ionicons name="close-circle" size={17} color={colors.textSecondary} />
             </Pressable>
           ) : null}
-        </View>
-        <Pressable
-          onPress={() => {
-            Keyboard.dismiss();
-            setFiltersVisible(true);
-          }}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={t("Filtros de distância e preço")}
-        >
-          {({ pressed }) => (
-            <View
-              style={[styles.back, styles.shadow, { backgroundColor: activeFilters > 0 ? colors.primary : colors.card, opacity: pressed ? 0.6 : 1 }]}
-            >
-              <Ionicons name="options-outline" size={20} color={activeFilters > 0 ? colors.primaryForeground : colors.text} />
+        </GlassSurface>
+        <View>
+          <MapButton
+            icon="options-outline"
+            label={t("Filtros de distância e preço")}
+            active={activeFilters > 0}
+            onPress={() => {
+              Keyboard.dismiss();
+              setFiltersVisible(true);
+            }}
+          />
+          {activeFilters > 0 ? (
+            <View style={[styles.filterBadge, { borderColor: colors.background }]} pointerEvents="none">
+              <Text style={styles.filterBadgeText}>{activeFilters}</Text>
             </View>
-          )}
-        </Pressable>
+          ) : null}
+        </View>
       </View>
 
-      <View style={[styles.areaRow, { top: insets.top + 8 + 38 + 10 }]} pointerEvents="box-none">
+      <View style={[styles.areaRow, { top: insets.top + 8 + 44 + 10 }]} pointerEvents="box-none">
         <Pressable
           onPress={() => {
             Keyboard.dismiss();
             setPickerVisible(true);
           }}
           hitSlop={6}
+          style={styles.areaPress}
           accessibilityRole="button"
           accessibilityLabel={t("Mudar a área do mapa: {0}", [areaText ?? t("Todas as localidades")])}
         >
           {({ pressed }) => (
-            <View style={[styles.areaChip, styles.shadow, { backgroundColor: colors.card, opacity: pressed ? 0.7 : 1 }]}>
+            <GlassSurface radius={17} style={[styles.areaChip, { opacity: pressed ? 0.7 : 1 }]}>
               <Ionicons name={byGps && position ? "navigate" : "location"} size={14} color={colors.primary} />
               <Text style={[styles.areaText, { color: colors.text }]} numberOfLines={1}>
                 {areaText ?? t("Todas as localidades")}
               </Text>
               <Ionicons name="chevron-down" size={14} color={colors.textSecondary} />
-            </View>
+            </GlassSurface>
           )}
         </Pressable>
+
+        <MapButton icon={position ? "navigate" : "navigate-outline"} label={t("Mostrar a minha localização")} onPress={() => void locateMe()} />
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]} pointerEvents="box-none">
         {selected ? (
           // As informações do espaço tocado; o mapa continua a mexer-se por trás.
-          <View style={[styles.card, styles.shadow, { backgroundColor: colors.card }]}>
-            <View style={styles.cardHeader}>
-              {selected.logoUrl || selected.imageUrl ? (
-                <Image source={{ uri: selected.logoUrl ?? selected.imageUrl ?? undefined }} style={styles.logo} contentFit="cover" />
-              ) : (
-                <View style={[styles.logo, styles.logoEmpty, { backgroundColor: colors.input }]}>
-                  <Ionicons name="storefront-outline" size={24} color={colors.textSecondary} />
+          <Animated.View
+            style={{
+              opacity: cardIn,
+              transform: [{ translateY: cardIn.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }],
+            }}
+          >
+            <GlassSurface radius={28} style={styles.card}>
+              <View style={[styles.grabber, { backgroundColor: colors.textTertiary }]} />
+              <View style={styles.cardHeader}>
+                {selected.logoUrl || selected.imageUrl ? (
+                  <Image source={{ uri: selected.logoUrl ?? selected.imageUrl ?? undefined }} style={styles.logo} contentFit="cover" />
+                ) : (
+                  <View style={[styles.logo, styles.logoEmpty, { backgroundColor: colors.input }]}>
+                    <Ionicons name="storefront-outline" size={24} color={colors.textSecondary} />
+                  </View>
+                )}
+                <View style={styles.cardText}>
+                  <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={2}>
+                    {selected.name}
+                  </Text>
+                  <Text style={[styles.cardLine, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {[t(selected.category), ratingLabel(selected), selected.distanceKm !== null ? formatDistance(selected.distanceKm) : null]
+                      .filter(Boolean)
+                      .join("  ·  ")}
+                  </Text>
                 </View>
-              )}
-              <View style={styles.cardText}>
-                <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={2}>
-                  {selected.name}
-                </Text>
-                <Text style={[styles.cardLine, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {[ratingLabel(selected), t(selected.category)].filter(Boolean).join("  ·  ")}
-                </Text>
+                <Pressable onPress={() => setSelectedId(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Fechar")}>
+                  <View style={[styles.close, { backgroundColor: colors.input }]}>
+                    <Ionicons name="close" size={16} color={colors.textSecondary} />
+                  </View>
+                </Pressable>
               </View>
-              <Pressable onPress={() => setSelectedId(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Fechar")}>
-                <View style={[styles.close, { backgroundColor: colors.input }]}>
-                  <Ionicons name="close" size={17} color={colors.text} />
-                </View>
-              </Pressable>
-            </View>
 
-            <View style={styles.facts}>
-              <Fact icon="location-outline" text={placeText(selected) ?? t("Sem morada")} />
-              {selected.distanceKm !== null ? <Fact icon="navigate-outline" text={t("A {0} de si", [formatDistance(selected.distanceKm)])} /> : null}
-              {typeof selectedPrice === "number" ? <Fact icon="pricetag-outline" text={t("Serviços desde {0}", [priceLabel(selectedPrice)])} /> : null}
-              {selected.description ? <Fact icon="information-circle-outline" text={t(selected.description)} lines={2} /> : null}
-            </View>
+              <View style={styles.facts}>
+                <Fact icon="location-outline" text={placeText(selected) ?? t("Sem morada")} />
+                {typeof selectedPrice === "number" ? <Fact icon="pricetag-outline" text={t("Serviços desde {0}", [priceLabel(selectedPrice)])} /> : null}
+                {selected.description ? <Fact icon="information-circle-outline" text={t(selected.description)} lines={2} /> : null}
+              </View>
 
-            <Pressable
-              onPress={() => router.push({ pathname: "/space", params: { businessId: selected.id } } as never)}
-              accessibilityRole="button"
-              accessibilityLabel={t("Ver {0}", [selected.name])}
-            >
-              {({ pressed }) => (
-                <View style={[styles.open, { backgroundColor: colors.primary, opacity: pressed ? 0.7 : 1 }]}>
-                  <Text style={[styles.openText, { color: colors.primaryForeground }]}>{t("Ver espaço")}</Text>
-                </View>
-              )}
-            </Pressable>
-          </View>
+              <View style={styles.actions}>
+                <Pressable style={styles.action} onPress={() => openRoute(selected)} accessibilityRole="button" accessibilityLabel={t("Rota para {0}", [selected.name])}>
+                  {({ pressed }) => (
+                    <View style={[styles.actionInner, { backgroundColor: colors.infoBackground, opacity: pressed ? 0.6 : 1 }]}>
+                      <Ionicons name="car" size={18} color={colors.primary} />
+                      <Text style={[styles.actionText, { color: colors.primary }]}>{t("Rota")}</Text>
+                    </View>
+                  )}
+                </Pressable>
+                <Pressable
+                  style={[styles.action, styles.actionWide]}
+                  onPress={() => router.push({ pathname: "/space", params: { businessId: selected.id } } as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("Ver {0}", [selected.name])}
+                >
+                  {({ pressed }) => (
+                    <View style={[styles.actionInner, { backgroundColor: colors.primary, opacity: pressed ? 0.75 : 1 }]}>
+                      <Ionicons name="calendar" size={18} color={colors.primaryForeground} />
+                      <Text style={[styles.actionText, { color: colors.primaryForeground }]}>{t("Ver espaço")}</Text>
+                    </View>
+                  )}
+                </Pressable>
+              </View>
+            </GlassSurface>
+          </Animated.View>
         ) : (
-          <View style={[styles.note, styles.shadow, { backgroundColor: colors.card }]}>
+          <GlassSurface radius={18} style={styles.note}>
             {loading ? <ActivityIndicator color={colors.textSecondary} /> : <Text style={[styles.noteText, { color: colors.textSecondary }]}>{summary}</Text>}
-          </View>
+          </GlassSurface>
         )}
       </View>
 
@@ -409,13 +500,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  shadow: {
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.16,
-    shadowRadius: 10,
-    elevation: 4,
-  },
   top: {
     position: "absolute",
     top: 0,
@@ -426,37 +510,57 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 10,
   },
-  search: {
-    flex: 1,
-    height: 38,
-    borderRadius: 19,
-    paddingHorizontal: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  searchInput: {
-    ...Typography.subheadline,
-    flex: 1,
-    paddingVertical: 0,
-  },
-  back: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+  mapButton: {
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
+  filterBadge: {
+    position: "absolute",
+    top: -3,
+    right: -3,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    paddingHorizontal: 3,
+    backgroundColor: "#FF3B30",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  filterBadgeText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  search: {
+    flex: 1,
+    height: 44,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  searchInput: {
+    ...Typography.body,
+    flex: 1,
+    paddingVertical: 0,
+  },
   areaRow: {
     position: "absolute",
-    left: 16 + 38 + 10,
+    left: 16 + 44 + 10,
     right: 16,
     flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  areaPress: {
+    flexShrink: 1,
   },
   areaChip: {
-    height: 32,
-    maxWidth: "100%",
-    borderRadius: 16,
+    height: 34,
     paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
@@ -469,15 +573,22 @@ const styles = StyleSheet.create({
   },
   bottom: {
     position: "absolute",
-    left: 16,
-    right: 16,
+    left: 12,
+    right: 12,
     bottom: 0,
   },
   card: {
-    borderRadius: 22,
-    borderCurve: "continuous",
-    padding: 16,
+    paddingHorizontal: 18,
+    paddingBottom: 18,
     gap: 14,
+  },
+  grabber: {
+    alignSelf: "center",
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    opacity: 0.5,
+    marginTop: 7,
   },
   cardHeader: {
     flexDirection: "row",
@@ -485,8 +596,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   logo: {
-    width: 60,
-    height: 60,
+    width: 56,
+    height: 56,
     borderRadius: 14,
     borderCurve: "continuous",
   },
@@ -496,13 +607,14 @@ const styles = StyleSheet.create({
   },
   cardText: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
   cardTitle: {
-    ...Typography.headline,
+    ...Typography.title3,
+    fontWeight: "700",
   },
   cardLine: {
-    ...Typography.footnote,
+    ...Typography.subheadline,
   },
   close: {
     width: 30,
@@ -524,19 +636,29 @@ const styles = StyleSheet.create({
     ...Typography.subheadline,
     flex: 1,
   },
-  open: {
-    height: 46,
-    borderRadius: 13,
+  actions: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  action: {
+    flex: 1,
+  },
+  actionWide: {
+    flex: 2,
+  },
+  actionInner: {
+    height: 50,
+    borderRadius: 14,
     borderCurve: "continuous",
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
   },
-  openText: {
+  actionText: {
     ...Typography.headline,
   },
   note: {
-    borderRadius: 14,
-    borderCurve: "continuous",
     paddingHorizontal: 16,
     paddingVertical: 12,
     alignItems: "center",

@@ -338,7 +338,7 @@ export default function BookingConfirmationScreen() {
             ]}
           >
             <View style={styles.successIconOuter}>
-              <LinearGradient colors={tc.bgs(["#000000", "#2C2C2E"])} style={styles.successIcon}>
+              <LinearGradient colors={["#34C759", "#248A3D"]} style={styles.successIcon}>
                 <Ionicons name="checkmark" size={42} color={tc.fg("#FFFFFF")} />
               </LinearGradient>
             </View>
@@ -468,7 +468,7 @@ export default function BookingConfirmationScreen() {
           {/* HERO */}
           <View style={styles.hero}>
             <View style={styles.heroIcon}>
-              <LinearGradient colors={tc.bgs(["#000000", "#2C2C2E"])} style={styles.heroIconGradient}>
+              <LinearGradient colors={tc.bgs(["#2F6BFF", "#1451D6"])} style={styles.heroIconGradient}>
                 <Ionicons name="checkmark-done" size={27} color={tc.fg("#FFFFFF")} />
               </LinearGradient>
             </View>
@@ -662,7 +662,7 @@ export default function BookingConfirmationScreen() {
                 disabled={submitting}
                 style={({ pressed }) => [styles.confirmButton, pressed && styles.pressed]}
               >
-                <LinearGradient colors={tc.bgs(["#000000", "#2C2C2E"])} style={styles.confirmGradient}>
+                <LinearGradient colors={tc.bgs(["#2F6BFF", "#1451D6"])} style={styles.confirmGradient}>
                   {submitting ? (
                     <ActivityIndicator color={tc.fg("#FFFFFF")} />
                   ) : (
@@ -728,7 +728,7 @@ const createStyles = (tc: ThemeRoles) =>
       paddingHorizontal: 20,
       borderRadius: 16,
       borderCurve: "continuous",
-      backgroundColor: tc.bg("#000000"),
+      backgroundColor: tc.bg("#1451D6"),
       alignItems: "center",
       justifyContent: "center",
     },
@@ -774,7 +774,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     eyebrow: {
-      fontSize: 9,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -794,7 +794,7 @@ const createStyles = (tc: ThemeRoles) =>
       borderCurve: "continuous",
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: tc.bg("#000000"),
+      backgroundColor: tc.bg("#1451D6"),
     },
 
     stepText: {
@@ -820,7 +820,7 @@ const createStyles = (tc: ThemeRoles) =>
       height: 4,
       borderRadius: 2,
       borderCurve: "continuous",
-      backgroundColor: tc.bg("#000000"),
+      backgroundColor: tc.bg("#1451D6"),
     },
 
     progressLabels: {
@@ -830,13 +830,13 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     progressActive: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg("#000000"),
     },
 
     progressInactive: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "600",
       color: tc.fg("#AEAEB2"),
     },
@@ -863,7 +863,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     heroEyebrow: {
-      fontSize: 9,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -943,7 +943,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     ratingText: {
       color: tc.fg("#FFFFFF"),
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
     },
 
@@ -952,7 +952,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     spaceLabel: {
-      fontSize: 8,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -973,7 +973,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     locationText: {
-      fontSize: 10,
+      fontSize: 11,
       color: tc.fg("#636366"),
       fontWeight: "600",
     },
@@ -994,7 +994,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     cardEyebrow: {
-      fontSize: 8,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -1054,7 +1054,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     detailLabel: {
-      fontSize: 8,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#AEAEB2"),
@@ -1068,7 +1068,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     detailMeta: {
-      fontSize: 9,
+      fontSize: 11,
       color: tc.fg("#8E8E93"),
       fontWeight: "600",
       marginTop: 2,
@@ -1086,14 +1086,14 @@ const createStyles = (tc: ThemeRoles) =>
       padding: 16,
       borderRadius: 21,
       borderCurve: "continuous",
-      backgroundColor: tc.bg("#000000"),
+      backgroundColor: tc.bg("#1451D6"),
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
     },
 
     priceLabel: {
-      fontSize: 8,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -1151,7 +1151,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     errorBannerText: {
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg("#D70015"),
     },
@@ -1163,13 +1163,13 @@ const createStyles = (tc: ThemeRoles) =>
       paddingHorizontal: 14,
       borderRadius: 12,
       borderCurve: "continuous",
-      backgroundColor: tc.bg("#000000"),
+      backgroundColor: tc.bg("#1451D6"),
       alignItems: "center",
       justifyContent: "center",
     },
 
     errorBannerButtonText: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg("#FFFFFF"),
     },
@@ -1208,7 +1208,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     policyText: {
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg("#636366"),
       fontWeight: "500",
@@ -1242,7 +1242,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     totalPreviewLabel: {
-      fontSize: 8,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -1292,25 +1292,23 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     successIconOuter: {
-      width: 92,
-      height: 92,
-      borderRadius: 32,
-      borderCurve: "continuous",
+      width: 96,
+      height: 96,
+      borderRadius: 48,
       padding: 6,
-      backgroundColor: tc.bg("rgba(255,255,255,0.75)"),
+      backgroundColor: "rgba(52, 199, 89, 0.16)",
       marginBottom: 22,
     },
 
     successIcon: {
       flex: 1,
-      borderRadius: 27,
-      borderCurve: "continuous",
+      borderRadius: 42,
       alignItems: "center",
       justifyContent: "center",
     },
 
     successEyebrow: {
-      fontSize: 9,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -1372,7 +1370,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     successBookingLabel: {
-      fontSize: 8,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -1426,7 +1424,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     successInfoLabel: {
-      fontSize: 8,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#AEAEB2"),
@@ -1444,7 +1442,7 @@ const createStyles = (tc: ThemeRoles) =>
       height: 53,
       borderRadius: 17,
       borderCurve: "continuous",
-      backgroundColor: tc.bg("#000000"),
+      backgroundColor: tc.bg("#1451D6"),
       alignItems: "center",
       justifyContent: "center",
       flexDirection: "row",

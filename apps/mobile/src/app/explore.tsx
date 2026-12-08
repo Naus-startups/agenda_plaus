@@ -218,22 +218,30 @@ export default function ExploreScreen() {
         scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.textSecondary} />}
       >
-        {/* Pesquisa, mapa e avisos numa só linha */}
-        <View style={styles.searchRow}>
-          <Pressable onPress={() => router.push("/search")} style={styles.flex} accessibilityRole="search">
-            {({ pressed }) => (
-              <View style={[styles.searchBar, { backgroundColor: colors.input, opacity: pressed ? 0.7 : 1 }]}>
-                <Ionicons name="search" size={18} color={colors.textSecondary} />
-                <Text style={[styles.searchPlaceholder, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {t("Espaços, serviços ou bairros")}
-                </Text>
-              </View>
-            )}
-          </Pressable>
-          {/* Abre o mapa com todos os espaços registados */}
-          <CircleButton icon="map" tint={colors.primary} label={t("Ver os espaços no mapa")} onPress={() => router.push("/mapa" as never)} />
-          {/* O mesmo sino do Início, com o número real de avisos por ler */}
-          <NotificationBell />
+        {/* Título grande com o mapa e os avisos ao lado, e a pesquisa por baixo, como nas apps
+            da Apple. Fica num só bloco para os filtros continuarem a ser o 2.º filho (stickyHeaderIndices). */}
+        <View>
+          <View style={styles.titleRow}>
+            <Text style={[styles.largeTitle, { color: colors.text }]} numberOfLines={1}>
+              {t("Explorar")}
+            </Text>
+            {/* Abre o mapa com todos os espaços registados */}
+            <CircleButton icon="map" tint={colors.primary} label={t("Ver os espaços no mapa")} onPress={() => router.push("/mapa" as never)} />
+            {/* O mesmo sino do Início, com o número real de avisos por ler */}
+            <NotificationBell />
+          </View>
+          <View style={styles.searchRow}>
+            <Pressable onPress={() => router.push("/search")} style={styles.flex} accessibilityRole="search">
+              {({ pressed }) => (
+                <View style={[styles.searchBar, { backgroundColor: colors.input, opacity: pressed ? 0.7 : 1 }]}>
+                  <Ionicons name="search" size={18} color={colors.textSecondary} />
+                  <Text style={[styles.searchPlaceholder, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {t("Espaços, serviços ou bairros")}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+          </View>
         </View>
 
         {/* Filtros: ficam presos no topo enquanto a lista desliza */}
@@ -420,11 +428,22 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingTop: 8,
+    paddingBottom: 8,
+  },
+  largeTitle: {
+    ...Typography.largeTitle,
+    flex: 1,
+  },
   searchRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingTop: 20,
+    paddingTop: 4,
     paddingBottom: 8,
   },
   searchBar: {

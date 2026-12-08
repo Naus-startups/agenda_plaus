@@ -735,7 +735,7 @@ const createStyles = (tc: ThemeRoles) =>
       paddingHorizontal: 20,
       borderRadius: 16,
       borderCurve: "continuous",
-      backgroundColor: tc.bg("#000000"),
+      backgroundColor: tc.bg("#1451D6"),
       alignItems: "center",
       justifyContent: "center",
     },
@@ -777,7 +777,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     eyebrow: {
-      fontSize: 9,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -797,7 +797,7 @@ const createStyles = (tc: ThemeRoles) =>
       borderCurve: "continuous",
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: tc.bg("#000000"),
+      backgroundColor: tc.bg("#1451D6"),
     },
 
     stepText: {
@@ -823,7 +823,7 @@ const createStyles = (tc: ThemeRoles) =>
       height: 4,
       borderRadius: 2,
       borderCurve: "continuous",
-      backgroundColor: tc.bg("#000000"),
+      backgroundColor: tc.bg("#1451D6"),
     },
 
     progressLabels: {
@@ -833,13 +833,13 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     progressActive: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg("#000000"),
     },
 
     progressInactive: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "600",
       color: tc.fg("#AEAEB2"),
     },
@@ -863,7 +863,7 @@ const createStyles = (tc: ThemeRoles) =>
       borderCurve: "continuous",
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: tc.bg("#000000"),
+      backgroundColor: tc.bg("#1451D6"),
       marginRight: 11,
     },
 
@@ -872,7 +872,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     summaryLabel: {
-      fontSize: 8,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -886,7 +886,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     summaryMeta: {
-      fontSize: 10,
+      fontSize: 11,
       color: tc.fg("#636366"),
       marginTop: 2,
       fontWeight: "600",
@@ -916,13 +916,13 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     avatarText: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg("#1C1C1E"),
     },
 
     professionalName: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg("#1C1C1E"),
     },
@@ -935,7 +935,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     sectionEyebrow: {
-      fontSize: 9,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -981,12 +981,12 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     dateCardSelected: {
-      borderColor: tc.border("#000000"),
-      backgroundColor: tc.bg("#000000"),
+      borderColor: tc.border("#1451D6"),
+      backgroundColor: tc.bg("#1451D6"),
     },
 
     dateDay: {
-      fontSize: 9,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
       letterSpacing: 0.3,
@@ -1001,7 +1001,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     dateMonth: {
-      fontSize: 8,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
       marginTop: 3,
@@ -1028,7 +1028,7 @@ const createStyles = (tc: ThemeRoles) =>
       height: 40,
       borderRadius: 13,
       borderCurve: "continuous",
-      backgroundColor: tc.bg("#000000"),
+      backgroundColor: tc.bg("#1451D6"),
       alignItems: "center",
       justifyContent: "center",
       marginRight: 12,
@@ -1039,7 +1039,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     selectedDateLabel: {
-      fontSize: 8,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
@@ -1068,7 +1068,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     timeZoneText: {
-      fontSize: 10,
+      fontSize: 11,
       color: tc.fg("#636366"),
       fontWeight: "700",
     },
@@ -1102,8 +1102,8 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     timeCardSelected: {
-      borderColor: tc.border("#000000"),
-      backgroundColor: tc.bg("#000000"),
+      borderColor: tc.border("#1451D6"),
+      backgroundColor: tc.bg("#1451D6"),
     },
 
     timeSelectedGradient: {
@@ -1188,7 +1188,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     previewLabel: {
-      fontSize: 8,
+      fontSize: 11,
       letterSpacing: 0.3,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),

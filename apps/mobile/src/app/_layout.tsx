@@ -12,6 +12,7 @@ import { IntroSplash } from "@/components/Brand";
 import { AppDialogHost } from "@/components/AppDialog";
 import { MissedAppointmentNotice } from "@/components/MissedAppointmentNotice";
 import { Colors } from "@/constants/theme";
+import { useNotificationTaps } from "@/hooks/use-notification-taps";
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
 import { FavoritesProvider } from "../contexts/FavoritesContext";
 import { LocationProvider } from "../contexts/LocationContext";
@@ -87,6 +88,9 @@ function RootLayoutContent() {
       router.replace("/login");
     }
   }, [isLoading, navigationReady, isAuthenticated, isAuthRoute, router]);
+
+  // Tocar numa notificação do sistema abre o ecrã dela (o agendamento, por exemplo).
+  useNotificationTaps(navigationReady && !isLoading && isAuthenticated);
 
   const { preferences, loaded: preferencesLoaded } = usePreferences();
 

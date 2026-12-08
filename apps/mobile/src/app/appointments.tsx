@@ -18,7 +18,7 @@ import { BlurView } from "expo-blur";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppointmentDTO, AppointmentStatus, BusinessDTO, ProfessionalDTO, ServiceDTO } from "@slotix/types";
 
@@ -436,6 +436,9 @@ export default function AppointmentsScreen() {
   // Data do último "Apagar histórico" neste telemóvel (appointment-history.ts).
   const historyClearedAt = useRef<number | null>(null);
   const router = useRouter();
+  // Vindo de uma notificação: o agendamento de que ela fala abre-se logo, no separador dele.
+  const { appointmentId: linkedId } = useLocalSearchParams<{ appointmentId?: string }>();
+  const openedLinkedId = useRef<string | null>(null);
   const colors = useIOSColors();
   const insets = useSafeAreaInsets();
 
@@ -538,6 +541,18 @@ export default function AppointmentsScreen() {
     if (counts.PENDING === 0 && counts.CONFIRMED > 0) setTab("CONFIRMED");
     else if (counts.PENDING === 0 && counts.CONFIRMED === 0 && counts.COMPLETED > 0) setTab("COMPLETED");
   }, [loading, counts]);
+
+  // Abre o agendamento da notificação assim que a lista o tiver (e de novo se outra
+  // notificação for tocada com o ecrã já aberto).
+  useEffect(() => {
+    if (!linkedId || loading || openedLinkedId.current === linkedId) return;
+    const linked = appointments.find((appointment) => appointment.id === linkedId);
+    if (!linked) return;
+    openedLinkedId.current = linkedId;
+    pickedInitialTab.current = true;
+    setTab(tabOf(linked.status));
+    setSelectedId(linked.id);
+  }, [linkedId, loading, appointments]);
 
   const visible = useMemo(() => {
     const upcomingFirst = tab === "PENDING" || tab === "CONFIRMED";
@@ -669,11 +684,16 @@ export default function AppointmentsScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Animated.ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 56 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 48 }]}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
         scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.textSecondary} />}
       >
+        {/* Título grande, como nas apps da Apple; ao subir a página passa para a barra de topo. */}
+        <Text style={[styles.largeTitle, { color: colors.text }]} accessibilityRole="header">
+          {t("Marcações")}
+        </Text>
+
         {next ? (
           <Reveal index={1}>
             <View style={styles.hero}>
@@ -729,7 +749,7 @@ export default function AppointmentsScreen() {
 
       <CollapsingTopBar
         scrollY={scrollY}
-        title=""
+        title={t("Marcações")}
         left={
           // As marcações abrem-se a partir do Perfil.
           <CircleButton
@@ -778,6 +798,10 @@ const styles = StyleSheet.create({
   },
   hero: {
     marginTop: 4,
+  },
+  largeTitle: {
+    ...Typography.largeTitle,
+    marginBottom: 12,
   },
   segmentedWrap: {
     marginTop: 20,

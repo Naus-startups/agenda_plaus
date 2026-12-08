@@ -35,7 +35,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useFavorites } from "../contexts/FavoritesContext";
 import { NEAR_ME_RADIUS_KM, useSelectedLocation } from "../contexts/LocationContext";
 import { listBusinesses } from "../services/businesses";
-import { useT } from "@/i18n";
+import { dateLocale, translate, useT } from "@/i18n";
 
 import type { ScrollViewInstance } from "react-native";
 // A secção "Perto de ti" mostra só os espaços até esta distância de onde a pessoa está agora.
@@ -62,13 +62,26 @@ function PopIn({ index, children }: { index: number; children: React.ReactNode }
   );
 }
 
+// "TERÇA-FEIRA, 8 DE DEZEMBRO" (ou em inglês), como o topo do "Hoje" da App Store.
+function todayLabel(): string {
+  return new Date().toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" });
+}
+
+// "Bom dia, Ana" / "Boa tarde, Ana" / "Boa noite, Ana" — só o primeiro nome.
+function greeting(name: string | undefined): string {
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? translate("Bom dia") : hour < 19 ? translate("Boa tarde") : translate("Boa noite");
+  const first = name?.trim().split(/\s+/)[0];
+  return first ? `${hello}, ${first}` : hello;
+}
+
 export default function HomeScreen() {
   const t = useT();
   const router = useRouter();
   const colors = useIOSColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { coordinates: myPosition, requestPosition, chooseNearMe } = useSelectedLocation();
   const reduceMotion = useReduceMotion();
@@ -210,8 +223,17 @@ export default function HomeScreen() {
         scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.textSecondary} />}
       >
-        {/* Cabeçalho: só os avisos e o perfil, à direita */}
+        {/* Cabeçalho como o "Hoje" da App Store: a data em pequeno e a saudação em título
+            grande à esquerda; os avisos e o perfil à direita. */}
         <Animated.View style={[styles.header, { opacity: headerOpacity, transform: [{ translateY: headerShift }] }]}>
+          <View style={styles.headerTitles}>
+            <Text style={[styles.headerDate, { color: colors.textSecondary }]} numberOfLines={1}>
+              {todayLabel()}
+            </Text>
+            <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+              {greeting(user?.name)}
+            </Text>
+          </View>
           <View style={styles.headerActions}>
             <NotificationBell />
             <Pressable
@@ -444,7 +466,7 @@ export default function HomeScreen() {
       </Animated.ScrollView>
 
       {/* Barra translúcida no topo ao fazer scroll */}
-      <CollapsingTopBar scrollY={scrollY} title="" />
+      <CollapsingTopBar scrollY={scrollY} title={t("Início")} />
     </View>
   );
 }
@@ -458,10 +480,26 @@ const styles = StyleSheet.create({
     paddingBottom: 140,
   },
   header: {
-    height: 52,
+    minHeight: 52,
+    paddingTop: 6,
+    paddingBottom: 10,
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  headerTitles: {
+    flex: 1,
+  },
+  headerDate: {
+    ...Typography.footnote,
+    fontWeight: "600",
+    textTransform: "uppercase",
+    letterSpacing: 0.2,
+  },
+  headerTitle: {
+    ...Typography.largeTitle,
+    marginTop: 2,
   },
   headerActions: {
     flexDirection: "row",

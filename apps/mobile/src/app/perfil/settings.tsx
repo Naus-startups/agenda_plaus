@@ -501,7 +501,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     settingDescription: {
       marginTop: 3,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg(COLORS.secondary),
     },
@@ -552,13 +552,13 @@ const createStyles = (tc: ThemeRoles) =>
 
     navigationDescription: {
       marginTop: 3,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg(COLORS.secondary),
     },
 
     navigationValue: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.secondary),
       marginRight: 3,
@@ -599,7 +599,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     dangerDescription: {
       marginTop: 3,
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 15,
       color: tc.fg(COLORS.secondary),
     },
@@ -615,7 +615,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     logoutButtonText: {
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: "700",
       color: tc.fg(COLORS.red),
     },
@@ -650,7 +650,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     footerVersion: {
       marginTop: 3,
-      fontSize: 9,
+      fontSize: 11,
       color: tc.fg(COLORS.muted),
     },
   });

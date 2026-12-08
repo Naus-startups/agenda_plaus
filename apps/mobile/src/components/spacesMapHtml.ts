@@ -21,6 +21,9 @@ export interface SpacesMapData {
   tint: string;
 }
 
+// Pedido da app ao mapa (o botão de localização): igual na WebView e no iframe da web.
+export const RECENTER_SCRIPT = "window.recenter && window.recenter(); true;";
+
 // Centro de Luanda: onde o mapa abre quando não há posição nem espaços para mostrar.
 const DEFAULT_CENTER = [-8.839, 13.2894];
 
@@ -38,20 +41,45 @@ export function spacesMapHtml({ spaces, position, radiusKm, focus = null, dark, 
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
-  html, body, #map { height: 100%; margin: 0; background: ${dark ? "#1c1c1e" : "#e5e5ea"}; }
-  ${dark ? ".leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }" : ""}
-  .leaflet-control-attribution { font-size: 9px; }
-  .space {
-    width: 46px; height: 46px; border-radius: 50%; box-sizing: border-box; overflow: hidden;
-    border: 3px solid #fff; background: ${tint}; box-shadow: 0 3px 10px rgba(0,0,0,0.35);
-    display: flex; align-items: center; justify-content: center;
+  html, body, #map { height: 100%; margin: 0; background: ${dark ? "#1c1c1e" : "#f2f1ec"}; }
+  body { font-family: -apple-system, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  /* Cores mais calmas que as do OpenStreetMap, perto das do Mapas da Apple. */
+  .leaflet-tile-pane { filter: ${dark ? "invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.88) saturate(0.6)" : "saturate(0.55) brightness(1.04) contrast(0.92)"}; }
+  .leaflet-control-attribution { font-size: 9px; background: transparent !important; color: ${dark ? "#8e8e93" : "#6e6e73"}; }
+  .leaflet-control-attribution a { color: inherit; }
+  /* Marcador como os do Mapas: um círculo com o ícone e um bico a apontar o sítio. */
+  .pin { position: relative; width: 44px; height: 54px; transform-origin: 50% 100%; transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .pin .bubble {
+    width: 44px; height: 44px; border-radius: 50%; box-sizing: border-box; overflow: hidden;
+    border: 2.5px solid #fff; background: ${tint}; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
   }
-  .space.selected { border-color: ${tint}; transform: scale(1.18); }
-  .space img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pin .bubble img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pin .tail {
+    position: absolute; left: 50%; top: 40px; width: 12px; height: 12px; margin-left: -6px;
+    background: #fff; transform: rotate(45deg); border-radius: 0 0 3px 0; box-shadow: 2px 2px 4px rgba(0,0,0,0.15);
+    z-index: -1;
+  }
+  .pin .label {
+    position: absolute; top: 58px; left: 50%; transform: translateX(-50%) scale(0.8); opacity: 0;
+    white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis;
+    font-size: 13px; font-weight: 600; color: ${dark ? "#fff" : "#1c1c1e"};
+    padding: 4px 10px; border-radius: 999px;
+    background: ${dark ? "rgba(44,44,46,0.92)" : "rgba(255,255,255,0.94)"}; box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    transition: opacity 200ms ease, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: none;
+  }
+  .pin.selected { transform: scale(1.25); z-index: 1000; }
+  .pin.selected .bubble { border-color: ${tint}; box-shadow: 0 6px 18px ${tint}88; }
+  .pin.selected .label { opacity: 1; transform: translateX(-50%) scale(0.8); }
+  /* A posição da pessoa: o ponto azul com o halo a respirar, como no Mapas. */
   .me {
-    width: 16px; height: 16px; border-radius: 50%; background: ${tint};
-    border: 3px solid #fff; box-shadow: 0 0 0 6px ${tint}33;
+    width: 18px; height: 18px; border-radius: 50%; background: #0a84ff; box-sizing: border-box;
+    border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.3); position: relative;
   }
+  .me::before {
+    content: ""; position: absolute; inset: -12px; border-radius: 50%; background: rgba(10,132,255,0.22);
+    animation: breathe 2.4s ease-in-out infinite; z-index: -1;
+  }
+  @keyframes breathe { 0%, 100% { transform: scale(0.7); opacity: 0.9; } 50% { transform: scale(1.15); opacity: 0.35; } }
 </style>
 </head>
 <body>
@@ -78,13 +106,14 @@ export function spacesMapHtml({ spaces, position, radiusKm, focus = null, dark, 
 
   data.spaces.forEach(function (space) {
     var element = document.createElement("div");
-    element.className = "space";
+    element.className = "pin";
     // Todos os espaços levam o ícone da agenda+; o logótipo de cada um vê-se no cartão.
-    element.innerHTML = BRAND;
+    element.innerHTML = '<div class="tail"></div><div class="bubble">' + BRAND + '</div><div class="label"></div>';
+    element.querySelector(".label").textContent = space.name;
 
     var marker = L.marker([space.latitude, space.longitude], {
       title: space.name,
-      icon: L.divIcon({ className: "", iconSize: [46, 46], iconAnchor: [23, 23], html: element })
+      icon: L.divIcon({ className: "", iconSize: [44, 54], iconAnchor: [22, 52], html: element })
     }).addTo(map);
 
     marker.on("click", function (event) {
@@ -146,7 +175,7 @@ export function spacesMapHtml({ spaces, position, radiusKm, focus = null, dark, 
 
   if (data.position) {
     var me = [data.position.latitude, data.position.longitude];
-    L.marker(me, { interactive: false, icon: L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11], html: '<div class="me"></div>' }) }).addTo(map);
+    L.marker(me, { interactive: false, icon: L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 9], html: '<div class="me"></div>' }) }).addTo(map);
     if (!data.focus) bounds.push(me);
 
     if (data.radiusKm) {
@@ -162,6 +191,16 @@ export function spacesMapHtml({ spaces, position, radiusKm, focus = null, dark, 
   else if (bounds.length === 1) map.setView(bounds[0], 15);
   else if (bounds.length > 1) map.fitBounds(bounds, { padding: [48, 48], maxZoom: 16 });
   spread();
+
+  // O botão de localização da app volta a centrar o mapa em quem o está a ver.
+  window.recenter = function () {
+    if (data.position) map.flyTo([data.position.latitude, data.position.longitude], 15, { duration: 0.6 });
+  };
+  window.addEventListener("message", function (event) {
+    try {
+      if (JSON.parse(event.data).type === "recenter") window.recenter();
+    } catch (error) {}
+  });
 </script>
 </body>
 </html>`;

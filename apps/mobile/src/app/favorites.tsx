@@ -227,10 +227,14 @@ export default function FavoritesScreen() {
       <Animated.ScrollView
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + (favorites.length > 0 ? 52 : 6) }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 44 }]}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
         scrollEventThrottle={16}
       >
+        {/* Título grande, como nas apps da Apple; ao subir a página passa para a barra de topo. */}
+        <Text style={[styles.largeTitle, { color: colors.text }]} accessibilityRole="header">
+          {t("Favoritos")}
+        </Text>
         {favorites.length > 0 ? (
           <>
             <View style={[styles.searchField, { backgroundColor: colors.card }]}>
@@ -356,7 +360,7 @@ export default function FavoritesScreen() {
       </Animated.ScrollView>
 
       {/* O botão de grelha/lista vive na barra de topo: continua à mão depois de a página subir. */}
-      <CollapsingTopBar scrollY={scrollY} title="" right={layoutButton} />
+      <CollapsingTopBar scrollY={scrollY} title={t("Favoritos")} right={layoutButton} />
 
       {removed ? (
         <Animated.View
@@ -404,6 +408,11 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 900,
     alignSelf: "center",
+  },
+  largeTitle: {
+    ...Typography.largeTitle,
+    marginTop: 4,
+    marginBottom: 12,
   },
   searchField: {
     height: 46,
