@@ -671,7 +671,7 @@ export function SettingsPage() {
                 icon={
                   <Clock size={19} />
                 }
-                label="Horário e regras"
+                label="Horário e dias"
               />
 
               <TabButton
@@ -722,7 +722,7 @@ export function SettingsPage() {
 
                 {createdAt && (
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4">
-                    <dt className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                    <dt className="text-[13px] font-medium text-[var(--muted)]">
                       Criado em
                     </dt>
 
@@ -736,7 +736,7 @@ export function SettingsPage() {
 
                 {updatedAt && (
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4">
-                    <dt className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                    <dt className="text-[13px] font-medium text-[var(--muted)]">
                       Última alteração
                     </dt>
 

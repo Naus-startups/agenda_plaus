@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, CalendarDays, ScrollText } from "lucide-react";
+import { CalendarDays, Check, Clock } from "lucide-react";
 
 export interface HoursForm {
   openingTime: string;
@@ -28,9 +28,18 @@ const DAYS = [
   { value: 0, label: "Dom" },
 ];
 
-const INTERVALS = [
-  15, 20, 30, 45, 60,
-];
+// "Seg a Sex" para dias seguidos, senão a lista: o resumo por baixo dos dias.
+function describeDays(values: number[]): string {
+  const labels = DAYS.filter((day) => values.includes(day.value)).map((day) => day.label);
+  if (labels.length === 0) return "nenhum";
+  const positions = DAYS.map((day, index) => (values.includes(day.value) ? index : -1)).filter((index) => index >= 0);
+  const consecutive = positions.every((position, index) => index === 0 || position === positions[index - 1] + 1);
+  return consecutive && labels.length > 2 ? `${labels[0]} a ${labels[labels.length - 1]}` : labels.join(", ");
+}
+
+const LABEL = "mb-2 block text-[13px] font-medium text-[var(--muted)]";
+const FIELD =
+  "h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 text-[15px] outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
 
 export function BusinessHours({
   hours,
@@ -57,222 +66,110 @@ export function BusinessHours({
     hours.openingTime >=
       hours.closingTime;
 
+  const openDays = hours.workingDays;
+  const closedDays = DAYS.filter((day) => !openDays.includes(day.value)).map((day) => day.value);
+
+  /*
+   * O intervalo entre agendamentos e as regras não têm onde ser guardados na API
+   * (app/api/business/route.ts ignora-os), por isso não se mostram: um campo que não
+   * guarda fazia parecer que as definições não ficavam gravadas.
+   */
   return (
     <div className="space-y-6">
       {/* HORÁRIO */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border)] px-6 py-5">
-          <Clock
-            size={20}
-            className="text-[var(--muted)]"
-          />
-
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+        <header className="flex items-start gap-3 border-b border-[var(--border)] px-6 py-5">
+          <Clock size={20} className="mt-0.5 text-[var(--muted)]" />
           <div>
-            <h2 className="text-lg font-semibold">
-              Horário de funcionamento
-            </h2>
-
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              Define os horários aceites ao criar um agendamento.
-            </p>
+            <h2 className="text-[17px] font-semibold">Horário de funcionamento</h2>
+            <p className="mt-1 text-[13px] text-[var(--muted)]">O mesmo horário vale para todos os dias abertos.</p>
           </div>
-        </div>
+        </header>
 
         <div className="grid gap-5 p-6 sm:grid-cols-2">
           <div>
-            <label
-              htmlFor="openingTime"
-              className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]"
-            >
-              Abertura
+            <label htmlFor="openingTime" className={LABEL}>
+              Abre às
             </label>
-
             <input
               id="openingTime"
               type="time"
               value={hours.openingTime}
-              onChange={(event) =>
-                setHours((current) => ({
-                  ...current,
-                  openingTime:
-                    event.target.value,
-                }))
-              }
-              className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+              onChange={(event) => setHours((current) => ({ ...current, openingTime: event.target.value }))}
+              className={FIELD}
             />
           </div>
 
           <div>
-            <label
-              htmlFor="closingTime"
-              className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]"
-            >
-              Fecho
+            <label htmlFor="closingTime" className={LABEL}>
+              Fecha às
             </label>
-
             <input
               id="closingTime"
               type="time"
               value={hours.closingTime}
-              onChange={(event) =>
-                setHours((current) => ({
-                  ...current,
-                  closingTime:
-                    event.target.value,
-                }))
-              }
-              className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+              onChange={(event) => setHours((current) => ({ ...current, closingTime: event.target.value }))}
+              className={FIELD}
             />
           </div>
 
           {invalidRange && (
-            <p className="text-sm text-red-600 sm:col-span-2">
-              A hora de fecho tem de ser depois da hora de abertura.
-            </p>
+            <p className="text-[13px] text-red-600 sm:col-span-2">A hora de fecho tem de ser depois da hora de abertura.</p>
           )}
-
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="slotInterval"
-              className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]"
-            >
-              Intervalo entre agendamentos
-            </label>
-
-            <select
-              id="slotInterval"
-              value={hours.slotInterval}
-              onChange={(event) =>
-                setHours((current) => ({
-                  ...current,
-                  slotInterval: Number(
-                    event.target.value,
-                  ),
-                }))
-              }
-              className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10 sm:max-w-xs"
-            >
-              {INTERVALS.map(
-                (interval) => (
-                  <option
-                    key={interval}
-                    value={interval}
-                  >
-                    {interval} minutos
-                  </option>
-                ),
-              )}
-            </select>
-
-            <p className="mt-2 text-xs text-[var(--muted)]">
-              Os horários dos agendamentos têm de cair neste intervalo. Com 30
-              minutos, 14:00 e 14:30 são aceites, 14:10 não.
-            </p>
-          </div>
         </div>
-      </div>
+      </section>
 
       {/* DIAS */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border)] px-6 py-5">
-          <CalendarDays
-            size={20}
-            className="text-[var(--muted)]"
-          />
-
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+        <header className="flex items-start gap-3 border-b border-[var(--border)] px-6 py-5">
+          <CalendarDays size={20} className="mt-0.5 text-[var(--muted)]" />
           <div>
-            <h2 className="text-lg font-semibold">
-              Dias de funcionamento
-            </h2>
-
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              Nos dias desligados não é possível agendar.
-            </p>
+            <h2 className="text-[17px] font-semibold">Dias de funcionamento</h2>
+            <p className="mt-1 text-[13px] text-[var(--muted)]">Toque num dia para o abrir ou fechar. Nos dias fechados ninguém pode marcar.</p>
           </div>
-        </div>
+        </header>
 
         <div className="p-6">
           <div className="flex flex-wrap gap-2">
             {DAYS.map((day) => {
-              const active =
-                hours.workingDays.includes(
-                  day.value,
-                );
+              const active = openDays.includes(day.value);
 
               return (
                 <button
                   key={day.value}
                   type="button"
-                  aria-pressed={active}
-                  onClick={() =>
-                    toggleDay(day.value)
-                  }
-                  className={`h-11 min-w-16 rounded-xl border px-4 text-sm font-medium transition ${
+                  role="switch"
+                  aria-checked={active}
+                  aria-label={`${day.label}: ${active ? "aberto" : "fechado"}`}
+                  onClick={() => toggleDay(day.value)}
+                  className={`flex h-11 min-w-[72px] items-center justify-center gap-1.5 rounded-xl border px-4 text-[15px] font-medium transition active:scale-[0.97] ${
                     active
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface-secondary)]"
+                      ? "border-primary bg-primary text-white"
+                      : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)] hover:bg-[var(--surface-secondary)]"
                   }`}
                 >
+                  {active && <Check size={15} strokeWidth={2.5} />}
                   {day.label}
                 </button>
               );
             })}
           </div>
 
-          {hours.workingDays.length ===
-            0 && (
-            <p className="mt-3 text-sm text-red-600">
-              Escolha pelo menos um dia, senão não será possível agendar.
+          {openDays.length === 0 ? (
+            <p className="mt-4 text-[13px] text-red-600">Escolha pelo menos um dia, senão não será possível agendar.</p>
+          ) : (
+            <p className="mt-4 text-[15px] text-[var(--foreground)]">
+              Aberto: <span className="font-semibold">{describeDays(openDays)}</span>
+              {closedDays.length > 0 && (
+                <>
+                  <span className="text-[var(--muted)]"> · Fechado: </span>
+                  <span className="font-semibold text-[var(--muted)]">{describeDays(closedDays)}</span>
+                </>
+              )}
             </p>
           )}
         </div>
-      </div>
-
-      {/* REGRAS */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border)] px-6 py-5">
-          <ScrollText
-            size={20}
-            className="text-[var(--muted)]"
-          />
-
-          <div>
-            <h2 className="text-lg font-semibold">
-              Regras do estabelecimento
-            </h2>
-
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              Aparecem na modal de novo agendamento.
-            </p>
-          </div>
-        </div>
-
-        <div className="p-6">
-          <label
-            htmlFor="rules"
-            className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]"
-          >
-            Regras
-          </label>
-
-          <textarea
-            id="rules"
-            rows={5}
-            value={hours.rules}
-            onChange={(event) =>
-              setHours((current) => ({
-                ...current,
-                rules: event.target
-                  .value,
-              }))
-            }
-            placeholder={
-              "Ex.: Tolerância de 10 minutos de atraso.\nCancelamentos com 24h de antecedência."
-            }
-            className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
-          />
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

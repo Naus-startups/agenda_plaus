@@ -62,6 +62,8 @@ const WEEKDAY_NAMES = [
 ];
 
 const WEEKDAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+// A semana como se lê em Angola e Portugal: de segunda a domingo.
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 /* Data local de hoje no mesmo formato que a API devolve (YYYY-MM-DD). */
 function todayKey() {
@@ -879,15 +881,11 @@ export default function AppointmentsPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="border-b border-gray-100 px-6 py-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
-                Novo atendimento
-              </p>
-
-              <h2 className="mt-1 text-xl font-semibold text-gray-950">
-                Novo Agendamento
+              <h2 className="text-xl font-semibold text-gray-950">
+                Novo agendamento
               </h2>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-[15px] text-gray-500">
                 Preencha os dados do atendimento.
               </p>
             </div>
@@ -1006,23 +1004,26 @@ export default function AppointmentsPage() {
                   businessRules.workingDays.length > 0 ||
                   businessRules.rules) && (
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                    <p className="text-[13px] font-medium text-[var(--muted)]">
                       Funcionamento
                     </p>
 
                     {businessRules.openingTime && businessRules.closingTime && (
-                      <p className="mt-2 text-sm text-[var(--foreground)]">
+                      <p className="mt-1 text-[15px] text-[var(--foreground)]">
                         Aberto das {businessRules.openingTime} às{" "}
                         {businessRules.closingTime}
                       </p>
                     )}
 
                     {businessRules.workingDays.length > 0 && (
-                      <p className="mt-1 text-sm text-[var(--muted)]">
-                        Dias:{" "}
-                        {businessRules.workingDays
-                          .map((day) => WEEKDAY_SHORT[day])
-                          .join(", ")}
+                      <p className="mt-1 text-[15px] text-[var(--muted)]">
+                        Dias: {WEEK_ORDER.filter((day) => businessRules.workingDays.includes(day)).map((day) => WEEKDAY_SHORT[day]).join(", ")}
+                        {businessRules.workingDays.length < 7 && (
+                          <>
+                            {" · Fechado: "}
+                            {WEEK_ORDER.filter((day) => !businessRules.workingDays.includes(day)).map((day) => WEEKDAY_SHORT[day]).join(", ")}
+                          </>
+                        )}
                       </p>
                     )}
 
@@ -1065,7 +1066,7 @@ export default function AppointmentsPage() {
                 onClick={handleCreateAppointment}
                 className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isCreating ? "Criando..." : "Criar Agendamento"}
+                {isCreating ? "A criar…" : "Criar agendamento"}
               </button>
             </div>
           </div>
@@ -1218,7 +1219,7 @@ function SelectField({
         ))}
       </select>
 
-      {isEmpty && <p className="mt-2 text-xs text-amber-700">{emptyHint}</p>}
+      {isEmpty && <p className="mt-2 text-[13px] text-gray-500">{emptyHint}</p>}
     </div>
   );
 }

@@ -587,6 +587,7 @@ export const en: Record<string, string> = {
   "Carregando configurações...": "Loading settings...",
   "Dados do estabelecimento": "Establishment details",
   "Horário e regras": "Hours and rules",
+  "Horário e dias": "Hours and days",
   "Criado em": "Created on",
   "Última alteração": "Last change",
   "Há alterações não salvas": "There are unsaved changes",
