@@ -9,6 +9,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { BusinessHoursEntryDTO, ProfessionalDTO, ServiceDTO } from "@slotix/types";
 import { getBusinessHours, getBusinessProfessionals, getBusinessServices } from "../../services/businesses";
 import { getAvailability } from "../../services/availability";
+import { BookingHeader } from "@/components/BookingHeader";
+import { tapFeedback } from "@/services/haptics";
 import { useThemed, type ThemeRoles } from "@/theme/roles";
 import { useT, dateLocale } from "@/i18n";
 
@@ -100,7 +102,10 @@ function TimeWheel({ times, value, onChange }: { times: string[]; value: string 
 
   const settle = (offset: number) => {
     const index = Math.min(times.length - 1, Math.max(0, Math.round(offset / WHEEL_ROW)));
-    if (times[index] !== value) onChange(times[index]);
+    if (times[index] !== value) {
+      tapFeedback();
+      onChange(times[index]);
+    }
   };
 
   const jump = (index: number) => {
@@ -307,6 +312,7 @@ export default function BookingDateScreen() {
   };
 
   const handleDatePress = (date: DateItem) => {
+    if (date.key !== selectedDateKey) tapFeedback();
     setSelectedDateKey(date.key);
     animateSelection();
   };
@@ -380,35 +386,7 @@ export default function BookingDateScreen() {
 
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-          {/* HEADER */}
-          <View style={styles.header}>
-            <Pressable onPress={handleBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-              <Ionicons name="chevron-back" size={21} color={tc.fg("#000000")} />
-            </Pressable>
-
-            <View style={styles.headerCenter}>
-              <Text style={styles.eyebrow}>{t("AGENDAMENTO")}</Text>
-              <Text style={styles.headerTitle}>{t("Data e horário")}</Text>
-            </View>
-
-            <View style={styles.stepBadge}>
-              <Text style={styles.stepText}>3/4</Text>
-            </View>
-          </View>
-
-          {/* PROGRESS */}
-          <View style={styles.progressArea}>
-            <View style={styles.progressTrack}>
-              <View style={styles.progressFill} />
-            </View>
-
-            <View style={styles.progressLabels}>
-              <Text style={styles.progressInactive}>{t("Serviço")}</Text>
-              <Text style={styles.progressInactive}>{t("Profissional")}</Text>
-              <Text style={styles.progressActive}>{t("Data")}</Text>
-              <Text style={styles.progressInactive}>{t("Confirmar")}</Text>
-            </View>
-          </View>
+          <BookingHeader step={3} title={t("Data e horário")} onBack={handleBack} />
 
           {/* SERVICE SUMMARY */}
           {service || professional ? (
@@ -418,7 +396,7 @@ export default function BookingDateScreen() {
               </View>
 
               <View style={styles.summaryInfo}>
-                <Text style={styles.summaryLabel}>{t("SERVIÇO SELECIONADO")}</Text>
+                <Text style={styles.summaryLabel}>{t("Serviço")}</Text>
 
                 <Text style={styles.summaryTitle} numberOfLines={1}>
                   {service?.name ?? "—"}
@@ -441,7 +419,7 @@ export default function BookingDateScreen() {
                     </View>
 
                     <View>
-                      <Text style={styles.summaryLabel}>{t("PROFISSIONAL")}</Text>
+                      <Text style={styles.summaryLabel}>{t("Profissional")}</Text>
 
                       <Text style={styles.professionalName} numberOfLines={1}>
                         {team.find((item) => item.id === slots.find((slot) => slot.time === selectedTime)?.professionalId)?.name ?? t("Qualquer")}
@@ -465,7 +443,7 @@ export default function BookingDateScreen() {
                     </View>
 
                     <View>
-                      <Text style={styles.summaryLabel}>{t("PROFISSIONAL")}</Text>
+                      <Text style={styles.summaryLabel}>{t("Profissional")}</Text>
 
                       <Text style={styles.professionalName} numberOfLines={1}>
                         {professional.name}
@@ -479,14 +457,7 @@ export default function BookingDateScreen() {
 
           {/* DATE HEADER */}
           <View style={styles.sectionHeader}>
-            <View>
-              <Text style={styles.sectionEyebrow}>{t("QUANDO?")}</Text>
-              <Text style={styles.sectionTitle}>{t("Escolha o melhor dia")}</Text>
-            </View>
-
-            <View style={styles.calendarIcon}>
-              <Ionicons name="calendar-outline" size={19} color={tc.fg("#000000")} />
-            </View>
+            <Text style={styles.sectionTitle}>{t("Escolha o melhor dia")}</Text>
           </View>
 
           {/* DATES */}
@@ -523,7 +494,7 @@ export default function BookingDateScreen() {
             </View>
 
             <View style={styles.selectedDateInfo}>
-              <Text style={styles.selectedDateLabel}>{t("DATA SELECIONADA")}</Text>
+              <Text style={styles.selectedDateLabel}>{t("Data selecionada")}</Text>
 
               <Text style={styles.selectedDateTitle}>{currentDate?.fullDate}</Text>
 
@@ -542,10 +513,7 @@ export default function BookingDateScreen() {
 
           {/* TIME HEADER */}
           <View style={styles.timeHeader}>
-            <View>
-              <Text style={styles.sectionEyebrow}>{t("HORÁRIO")}</Text>
-              <Text style={styles.sectionTitle}>{t("Quando prefere?")}</Text>
-            </View>
+            <Text style={styles.sectionTitle}>{t("Quando prefere?")}</Text>
 
             <View style={styles.timeZone}>
               <Ionicons name="time-outline" size={15} color={tc.fg("#636366")} />
@@ -594,7 +562,7 @@ export default function BookingDateScreen() {
         <BlurView intensity={85} tint={tc.dark ? "dark" : "light"} style={styles.bottomBar}>
           <View style={styles.bottomBarInner}>
             <View style={styles.bookingPreview}>
-              <Text style={styles.previewLabel}>{t("SEU AGENDAMENTO")}</Text>
+              <Text style={styles.previewLabel}>{t("O seu agendamento")}</Text>
 
               <View style={styles.previewRow}>
                 <Text style={styles.previewDate}>
@@ -615,14 +583,11 @@ export default function BookingDateScreen() {
                 disabled={!selectedTime}
                 style={[styles.continueButton, !selectedTime && styles.continueButtonDisabled]}
               >
-                <LinearGradient
-                  colors={tc.bgs(selectedTime ? ["#000000", "#2C2C2E"] : ["#D1D1D6", "#D1D1D6"])}
-                  style={styles.continueGradient}
-                >
+                <View style={[styles.continueGradient, { backgroundColor: tc.bg(selectedTime ? "#1451D6" : "#E5E5EA") }]}>
                   <Text style={[styles.continueText, !selectedTime && styles.continueTextDisabled]}>{t("Continuar")}</Text>
 
                   <Ionicons name="arrow-forward" size={18} color={tc.fg(selectedTime ? "#FFFFFF" : "#AEAEB2")} />
-                </LinearGradient>
+                </View>
               </Pressable>
             </Animated.View>
           </View>
@@ -640,14 +605,13 @@ const createStyles = (tc: ThemeRoles) =>
 
     selectedDateHours: {
       marginTop: 3,
-      fontSize: 12,
-      fontWeight: "600",
+      fontSize: 15,
+      fontWeight: "400",
       color: tc.fg("#636366"),
     },
 
     wheelCard: {
-      marginHorizontal: 20,
-      marginTop: 14,
+            marginTop: 14,
       paddingTop: 16,
       paddingBottom: 6,
       borderRadius: 26,
@@ -659,7 +623,7 @@ const createStyles = (tc: ThemeRoles) =>
 
     wheelHint: {
       textAlign: "center",
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: "600",
       letterSpacing: 0.3,
       color: tc.fg("#636366"),
@@ -872,21 +836,21 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     summaryLabel: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
       color: tc.fg("#8E8E93"),
       marginBottom: 3,
     },
 
     summaryTitle: {
-      fontSize: 13,
+      fontSize: 15,
       fontWeight: "700",
       color: tc.fg("#1C1C1E"),
     },
 
     summaryMeta: {
-      fontSize: 11,
+      fontSize: 13,
       color: tc.fg("#636366"),
       marginTop: 2,
       fontWeight: "600",
@@ -922,7 +886,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     professionalName: {
-      fontSize: 11,
+      fontSize: 15,
       fontWeight: "700",
       color: tc.fg("#1C1C1E"),
     },
@@ -986,7 +950,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     dateDay: {
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
       letterSpacing: 0.3,
@@ -1001,7 +965,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     dateMonth: {
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: "700",
       color: tc.fg("#8E8E93"),
       marginTop: 3,
@@ -1039,16 +1003,16 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     selectedDateLabel: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
       color: tc.fg("#8E8E93"),
       marginBottom: 3,
     },
 
     selectedDateTitle: {
-      fontSize: 13,
-      fontWeight: "700",
+      fontSize: 17,
+      fontWeight: "600",
       color: tc.fg("#1C1C1E"),
     },
 
@@ -1068,7 +1032,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     timeZoneText: {
-      fontSize: 11,
+      fontSize: 13,
       color: tc.fg("#636366"),
       fontWeight: "700",
     },
@@ -1147,15 +1111,15 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     emptySlotsTitle: {
-      fontSize: 13,
-      fontWeight: "700",
+      fontSize: 17,
+      fontWeight: "600",
       color: tc.fg("#1C1C1E"),
       textAlign: "center",
     },
 
     emptySlotsText: {
       marginTop: 5,
-      fontSize: 11,
+      fontSize: 15,
       color: tc.fg("#636366"),
       textAlign: "center",
     },
@@ -1188,9 +1152,9 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     previewLabel: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
       color: tc.fg("#8E8E93"),
       marginBottom: 4,
     },
@@ -1201,7 +1165,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     previewDate: {
-      fontSize: 13,
+      fontSize: 17,
       fontWeight: "700",
       color: tc.fg("#1C1C1E"),
     },
@@ -1216,7 +1180,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     previewTime: {
-      fontSize: 13,
+      fontSize: 17,
       fontWeight: "700",
       color: tc.fg("#1C1C1E"),
     },
@@ -1251,8 +1215,8 @@ const createStyles = (tc: ThemeRoles) =>
 
     continueText: {
       color: tc.fg("#FFFFFF"),
-      fontSize: 12,
-      fontWeight: "700",
+      fontSize: 17,
+      fontWeight: "600",
     },
 
     continueTextDisabled: {

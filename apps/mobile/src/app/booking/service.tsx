@@ -21,6 +21,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import type { BusinessDTO, ServiceDTO } from "@slotix/types";
 import { getBusiness, getBusinessServices } from "../../services/businesses";
+import { BookingHeader } from "@/components/BookingHeader";
+import { tapFeedback } from "@/services/haptics";
 import { useThemed, type ThemeRoles } from "@/theme/roles";
 import { usePreferences } from "@/contexts/PreferencesContext";
 import { useT } from "@/i18n";
@@ -137,6 +139,7 @@ export default function BookingServiceScreen() {
 
   const handleSelectService = useCallback(
     (service: ServiceDTO) => {
+      if (service.id !== selectedServiceId) tapFeedback();
       setSelectedServiceId(service.id);
 
       selectionOpacity.setValue(0);
@@ -159,7 +162,7 @@ export default function BookingServiceScreen() {
         }),
       ]).start();
     },
-    [selectionOpacity, selectionTranslate],
+    [selectedServiceId, selectionOpacity, selectionTranslate],
   );
 
   const handleContinuePress = useCallback(() => {
@@ -234,42 +237,8 @@ export default function BookingServiceScreen() {
           keyboardDismissMode="on-drag"
           nestedScrollEnabled={false}
         >
-          {/* HEADER */}
-          <View style={styles.header}>
-            <Pressable
-              onPress={handleBack}
-              hitSlop={8}
-              style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
-            >
-              <BlurView intensity={70} tint={tc.dark ? "dark" : "light"} style={styles.headerButtonBlur}>
-                <Ionicons name="arrow-back" size={20} color={tc.fg(COLORS.black)} />
-              </BlurView>
-            </Pressable>
-
-            <View style={styles.headerCenter}>
-              <Text style={styles.headerEyebrow}>{t("AGENDAMENTO")}</Text>
-              <Text style={styles.headerTitle}>{t("Escolha o serviço")}</Text>
-            </View>
-
-            <View style={styles.stepBadge}>
-              <Text style={styles.stepCurrent}>1</Text>
-              <Text style={styles.stepDivider}>/</Text>
-              <Text style={styles.stepTotal}>4</Text>
-            </View>
-          </View>
-
-          {/* PROGRESSO */}
-          <View style={styles.progressContainer}>
-            <View style={styles.progressTrack}>
-              <View style={styles.progressActive} />
-            </View>
-
-            <View style={styles.progressLabels}>
-              <Text style={styles.progressActiveText}>{t("Serviço")}</Text>
-              <Text style={styles.progressText}>{t("Profissional")}</Text>
-              <Text style={styles.progressText}>{t("Data")}</Text>
-              <Text style={styles.progressText}>{t("Confirmar")}</Text>
-            </View>
+          <View style={styles.headerGutter}>
+            <BookingHeader step={1} title={t("Escolha o serviço")} onBack={handleBack} />
           </View>
 
           {/* ESPAÇO */}
@@ -288,7 +257,7 @@ export default function BookingServiceScreen() {
               )}
 
               <View style={styles.spaceInfo}>
-                <Text style={styles.spaceLabel}>{t("ESPAÇO SELECIONADO")}</Text>
+                <Text style={styles.spaceLabel}>{t("Espaço")}</Text>
 
                 <Text style={styles.spaceName} numberOfLines={1}>
                   {business.name}
@@ -543,14 +512,6 @@ function ServiceItem({
           pressed && styles.serviceCardPressed,
         ]}
       >
-        <View style={[styles.serviceNumber, selected && styles.serviceNumberSelected]}>
-          {selected ? (
-            <Ionicons name="checkmark" size={17} color={tc.fg("#FFFFFF")} />
-          ) : (
-            <Text style={styles.serviceNumberText}>{String(index + 1).padStart(2, "0")}</Text>
-          )}
-        </View>
-
         <View style={[styles.serviceIcon, selected && styles.serviceIconSelected]}>
           <Ionicons name="cut-outline" size={21} color={tc.fg(selected ? COLORS.blue : COLORS.black)} />
         </View>
@@ -605,6 +566,11 @@ function ServiceItem({
 
 const createStyles = (tc: ThemeRoles) =>
   StyleSheet.create({
+    headerGutter: {
+      paddingHorizontal: 20,
+      paddingTop: 8,
+    },
+
     container: {
       flex: 1,
       backgroundColor: tc.bg(COLORS.background),
@@ -807,9 +773,9 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     spaceLabel: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
       color: tc.fg(COLORS.muted),
     },
 
@@ -1092,16 +1058,16 @@ const createStyles = (tc: ThemeRoles) =>
 
     serviceName: {
       flexShrink: 1,
-      fontSize: 13,
-      fontWeight: "700",
+      fontSize: 17,
+      fontWeight: "600",
       color: tc.fg(COLORS.text),
     },
 
     serviceDescription: {
       marginTop: 4,
       paddingRight: 4,
-      fontSize: 11,
-      lineHeight: 15,
+      fontSize: 13,
+      lineHeight: 18,
       color: tc.fg(COLORS.muted),
     },
 
@@ -1118,8 +1084,8 @@ const createStyles = (tc: ThemeRoles) =>
 
     metaText: {
       marginLeft: 3,
-      fontSize: 11,
-      fontWeight: "600",
+      fontSize: 13,
+      fontWeight: "400",
       color: tc.fg(COLORS.muted),
     },
 
@@ -1133,8 +1099,8 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     serviceCategory: {
-      fontSize: 11,
-      fontWeight: "700",
+      fontSize: 13,
+      fontWeight: "400",
       color: tc.fg(COLORS.secondary),
     },
 
@@ -1148,8 +1114,8 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     price: {
-      fontSize: 11,
-      fontWeight: "700",
+      fontSize: 15,
+      fontWeight: "600",
       color: tc.fg(COLORS.text),
       textAlign: "right",
     },
@@ -1264,8 +1230,8 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     summaryLabel: {
-      fontSize: 11,
-      fontWeight: "700",
+      fontSize: 13,
+      fontWeight: "400",
       color: tc.fg(COLORS.muted),
     },
 
@@ -1286,7 +1252,7 @@ const createStyles = (tc: ThemeRoles) =>
       alignItems: "center",
       justifyContent: "center",
       gap: 9,
-      backgroundColor: tc.bg(COLORS.black),
+      backgroundColor: tc.bg(COLORS.blue),
     },
 
     continueButtonDisabled: {
@@ -1298,8 +1264,8 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     continueText: {
-      fontSize: 12,
-      fontWeight: "700",
+      fontSize: 17,
+      fontWeight: "600",
       color: tc.fg("#FFFFFF"),
     },
 

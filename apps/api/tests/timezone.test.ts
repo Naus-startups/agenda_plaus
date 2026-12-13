@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeAvailableSlots, isWithinBusinessHours } from "../src/shared/utils/scheduling";
+import { computeAvailableSlots, isWithinBusinessHours, resolveDayHours } from "../src/shared/utils/scheduling";
 import { weekdayOf, zonedDateKey, zonedDayStart } from "../src/shared/utils/timezone";
 
 // The server runs in UTC; the businesses live in Luanda (UTC+1). Hours and slots are read
@@ -30,6 +30,34 @@ describe("hora do espaço (APP_TIMEZONE)", () => {
     });
     expect(slots[0].toISOString()).toBe("2026-11-02T07:00:00.000Z");
     expect(slots.at(-1)!.toISOString()).toBe("2026-11-02T10:30:00.000Z");
+  });
+
+  it("domingo é o dia 0: aberto quando consta do horário, fechado quando não", () => {
+    expect(weekdayOf("2026-12-13")).toBe(0);
+
+    const everyDay = [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({ dayOfWeek, startMinute: 8 * 60, endMinute: 23 * 60 }));
+    const mondayToSaturday = everyDay.filter((entry) => entry.dayOfWeek !== 0);
+
+    const sundaySlots = (allHours: typeof everyDay) =>
+      computeAvailableSlots({
+        date: "2026-12-13",
+        timeZone: LUANDA,
+        durationMinutes: 15,
+        dayHours: resolveDayHours(allHours, weekdayOf("2026-12-13")),
+        busy: [],
+        now: new Date("2026-12-10T00:00:00Z"),
+      });
+
+    const open = sundaySlots(everyDay);
+    expect(open[0].toISOString()).toBe("2026-12-13T07:00:00.000Z");
+    expect(open.at(-1)!.toISOString()).toBe("2026-12-13T21:45:00.000Z");
+    expect(sundaySlots(mondayToSaturday)).toEqual([]);
+  });
+
+  it("sábado às 23:30 UTC já é domingo em Luanda: conta o horário de domingo", () => {
+    const instant = new Date("2026-12-12T23:30:00Z");
+    expect(instant.getUTCDay()).toBe(6);
+    expect(weekdayOf(zonedDateKey(instant, LUANDA))).toBe(0);
   });
 
   it("08:00 de Luanda está dentro do horário; 07:30 não", () => {

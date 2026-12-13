@@ -15,6 +15,8 @@ import { createAppointment } from "../../services/appointments";
 import { syncReminders } from "../../services/reminders";
 import { usePreferences } from "../../contexts/PreferencesContext";
 import { ApiRequestError } from "../../services/api-client";
+import { BookingHeader } from "@/components/BookingHeader";
+import { tapFeedback } from "@/services/haptics";
 import { useThemed, type ThemeRoles } from "@/theme/roles";
 import { useT, dateLocale } from "@/i18n";
 import { STAR_COLOR } from "@/components/SpaceCards";
@@ -338,12 +340,12 @@ export default function BookingConfirmationScreen() {
             ]}
           >
             <View style={styles.successIconOuter}>
-              <LinearGradient colors={["#34C759", "#248A3D"]} style={styles.successIcon}>
+              <View style={[styles.successIcon, { backgroundColor: "#34C759" }]}>
                 <Ionicons name="checkmark" size={42} color={tc.fg("#FFFFFF")} />
-              </LinearGradient>
+              </View>
             </View>
 
-            <Text style={styles.successEyebrow}>{t("AGENDAMENTO CONFIRMADO")}</Text>
+            <Text style={styles.successEyebrow}>{t("Agendamento confirmado")}</Text>
             <Text style={styles.successTitle}>{t("Está tudo pronto.")}</Text>
 
             <Text style={styles.successDescription}>
@@ -360,7 +362,7 @@ export default function BookingConfirmationScreen() {
             <View style={styles.successBookingCard}>
               <View style={styles.successBookingHeader}>
                 <View>
-                  <Text style={styles.successBookingLabel}>{t("SEU AGENDAMENTO")}</Text>
+                  <Text style={styles.successBookingLabel}>{t("O seu agendamento")}</Text>
                   <Text style={styles.successBookingTitle}>{business.name}</Text>
                 </View>
 
@@ -378,7 +380,7 @@ export default function BookingConfirmationScreen() {
                 </View>
 
                 <View>
-                  <Text style={styles.successInfoLabel}>{t("DATA")}</Text>
+                  <Text style={styles.successInfoLabel}>{t("Data")}</Text>
                   <Text style={styles.successInfoValue}>{formattedDate}</Text>
                 </View>
               </View>
@@ -389,7 +391,7 @@ export default function BookingConfirmationScreen() {
                 </View>
 
                 <View>
-                  <Text style={styles.successInfoLabel}>{t("HORÁRIO")}</Text>
+                  <Text style={styles.successInfoLabel}>{t("Horário")}</Text>
                   <Text style={styles.successInfoValue}>
                     {formattedTime} · {service.duration}{" "}{t("min")}
                   </Text>
@@ -402,7 +404,7 @@ export default function BookingConfirmationScreen() {
                 </View>
 
                 <View>
-                  <Text style={styles.successInfoLabel}>{t("PROFISSIONAL")}</Text>
+                  <Text style={styles.successInfoLabel}>{t("Profissional")}</Text>
                   <Text style={styles.successInfoValue}>{professional.name}</Text>
                 </View>
               </View>
@@ -435,45 +437,16 @@ export default function BookingConfirmationScreen() {
 
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-          {/* HEADER */}
-          <View style={styles.header}>
-            <Pressable onPress={handleBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-              <Ionicons name="chevron-back" size={21} color={tc.fg("#000000")} />
-            </Pressable>
-
-            <View style={styles.headerCenter}>
-              <Text style={styles.eyebrow}>{t("AGENDAMENTO")}</Text>
-              <Text style={styles.headerTitle}>{t("Confirmar")}</Text>
-            </View>
-
-            <View style={styles.stepBadge}>
-              <Text style={styles.stepText}>4/4</Text>
-            </View>
-          </View>
-
-          {/* PROGRESS */}
-          <View style={styles.progressArea}>
-            <View style={styles.progressTrack}>
-              <View style={styles.progressFill} />
-            </View>
-
-            <View style={styles.progressLabels}>
-              <Text style={styles.progressInactive}>{t("Serviço")}</Text>
-              <Text style={styles.progressInactive}>{t("Profissional")}</Text>
-              <Text style={styles.progressInactive}>{t("Data")}</Text>
-              <Text style={styles.progressActive}>{t("Confirmar")}</Text>
-            </View>
-          </View>
+          <BookingHeader step={4} title={t("Confirmar")} onBack={handleBack} />
 
           {/* HERO */}
           <View style={styles.hero}>
             <View style={styles.heroIcon}>
-              <LinearGradient colors={tc.bgs(["#2F6BFF", "#1451D6"])} style={styles.heroIconGradient}>
+              <View style={[styles.heroIconGradient, { backgroundColor: tc.bg("#1451D6") }]}>
                 <Ionicons name="checkmark-done" size={27} color={tc.fg("#FFFFFF")} />
-              </LinearGradient>
+              </View>
             </View>
 
-            <Text style={styles.heroEyebrow}>{t("QUASE TERMINADO")}</Text>
             <Text style={styles.heroTitle}>{t("Revise os detalhes")}</Text>
 
             <Text style={styles.heroDescription}>
@@ -483,25 +456,16 @@ export default function BookingConfirmationScreen() {
 
           {/* SPACE */}
           <View style={styles.spaceCard}>
-            <View style={styles.spaceImage}>
-              <LinearGradient colors={tc.bgs(["#1C1C1E", "#636366"])} style={styles.spaceImageGradient} />
-
-              <View style={styles.spaceImageContent}>
-                <Text style={styles.spaceImageBrand} numberOfLines={1}>
-                  {business.name.toUpperCase()}
-                </Text>
-              </View>
-
-              {business.ratingAvg !== null && business.ratingCount > 0 ? (
-                <View style={styles.ratingBadge}>
-                  <Ionicons name="star" size={12} color={tc.fg(STAR_COLOR)} />
-                  <Text style={styles.ratingText}>{business.ratingAvg.toFixed(1)}</Text>
-                </View>
-              ) : null}
-            </View>
-
             <View style={styles.spaceInfo}>
-              <Text style={styles.spaceLabel}>{t("ESPAÇO")}</Text>
+              <View style={styles.spaceLabelRow}>
+                <Text style={styles.spaceLabel}>{t("Espaço")}</Text>
+                {business.ratingAvg !== null && business.ratingCount > 0 ? (
+                  <View style={styles.spaceRating}>
+                    <Ionicons name="star" size={12} color={tc.fg(STAR_COLOR)} />
+                    <Text style={styles.spaceRatingText}>{business.ratingAvg.toFixed(1)}</Text>
+                  </View>
+                ) : null}
+              </View>
               <Text style={styles.spaceTitle}>{business.name}</Text>
 
               {business.address || business.category ? (
@@ -517,14 +481,7 @@ export default function BookingConfirmationScreen() {
           {/* MAIN SUMMARY */}
           <View style={styles.summaryCard}>
             <View style={styles.cardHeader}>
-              <View>
-                <Text style={styles.cardEyebrow}>{t("RESUMO")}</Text>
-                <Text style={styles.cardTitle}>{t("Seu agendamento")}</Text>
-              </View>
-
-              <View style={styles.lockIcon}>
-                <Ionicons name="lock-closed-outline" size={16} color={tc.fg("#3A3A3C")} />
-              </View>
+              <Text style={styles.cardTitle}>{t("O seu agendamento")}</Text>
             </View>
 
             <View style={styles.divider} />
@@ -535,7 +492,7 @@ export default function BookingConfirmationScreen() {
               </View>
 
               <View style={styles.detailContent}>
-                <Text style={styles.detailLabel}>{t("SERVIÇO")}</Text>
+                <Text style={styles.detailLabel}>{t("Serviço")}</Text>
                 <Text style={styles.detailValue}>{service.name}</Text>
                 <Text style={styles.detailMeta}>{service.duration}{" "}{t("minutos")}</Text>
               </View>
@@ -549,7 +506,7 @@ export default function BookingConfirmationScreen() {
               </View>
 
               <View style={styles.detailContent}>
-                <Text style={styles.detailLabel}>{t("PROFISSIONAL")}</Text>
+                <Text style={styles.detailLabel}>{t("Profissional")}</Text>
                 <Text style={styles.detailValue}>{professional.name}</Text>
 
                 {professional.specialty || professional.ratingAvg !== null ? (
@@ -571,7 +528,7 @@ export default function BookingConfirmationScreen() {
               </View>
 
               <View style={styles.detailContent}>
-                <Text style={styles.detailLabel}>{t("DATA")}</Text>
+                <Text style={styles.detailLabel}>{t("Data")}</Text>
                 <Text style={styles.detailValue}>{formattedDate}</Text>
               </View>
             </View>
@@ -582,7 +539,7 @@ export default function BookingConfirmationScreen() {
               </View>
 
               <View style={styles.detailContent}>
-                <Text style={styles.detailLabel}>{t("HORÁRIO")}</Text>
+                <Text style={styles.detailLabel}>{t("Horário")}</Text>
                 <Text style={styles.detailValue}>{formattedTime}</Text>
                 <Text style={styles.detailMeta}>{t("Duração estimada:")}{" "}{service.duration}{" "}{t("min")}</Text>
               </View>
@@ -594,7 +551,7 @@ export default function BookingConfirmationScreen() {
           {/* PRICE */}
           <View style={styles.priceCard}>
             <View>
-              <Text style={styles.priceLabel}>{t("TOTAL DO AGENDAMENTO")}</Text>
+              <Text style={styles.priceLabel}>{t("Total do agendamento")}</Text>
               <Text style={styles.priceTitle}>{formatPrice(quote?.finalPrice ?? service.price)}</Text>
             </View>
 
@@ -652,17 +609,20 @@ export default function BookingConfirmationScreen() {
         <BlurView intensity={88} tint={tc.dark ? "dark" : "light"} style={styles.bottomBar}>
           <View style={styles.bottomBarInner}>
             <View style={styles.totalPreview}>
-              <Text style={styles.totalPreviewLabel}>{t("TOTAL")}</Text>
+              <Text style={styles.totalPreviewLabel}>{t("Total")}</Text>
               <Text style={styles.totalPreviewValue}>{formatPrice(quote?.finalPrice ?? service.price)}</Text>
             </View>
 
             <Animated.View style={[styles.confirmButtonWrapper, { transform: [{ scale: buttonScale }] }]}>
               <Pressable
-                onPress={handleConfirm}
+                onPress={() => {
+                  tapFeedback();
+                  void handleConfirm();
+                }}
                 disabled={submitting}
                 style={({ pressed }) => [styles.confirmButton, pressed && styles.pressed]}
               >
-                <LinearGradient colors={tc.bgs(["#2F6BFF", "#1451D6"])} style={styles.confirmGradient}>
+                <View style={[styles.confirmGradient, { backgroundColor: tc.bg("#1451D6") }]}>
                   {submitting ? (
                     <ActivityIndicator color={tc.fg("#FFFFFF")} />
                   ) : (
@@ -672,7 +632,7 @@ export default function BookingConfirmationScreen() {
                       <Text style={styles.confirmText}>{t("Confirmar")}</Text>
                     </>
                   )}
-                </LinearGradient>
+                </View>
               </Pressable>
             </Animated.View>
           </View>
@@ -863,9 +823,9 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     heroEyebrow: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
       color: tc.fg("#8E8E93"),
       marginBottom: 5,
     },
@@ -951,10 +911,28 @@ const createStyles = (tc: ThemeRoles) =>
       padding: 15,
     },
 
+    spaceLabelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+
+    spaceRating: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+    },
+
+    spaceRatingText: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: tc.fg("#1C1C1E"),
+    },
+
     spaceLabel: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
       color: tc.fg("#8E8E93"),
       marginBottom: 4,
     },
@@ -994,9 +972,9 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     cardEyebrow: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
       color: tc.fg("#8E8E93"),
       marginBottom: 4,
     },
@@ -1054,29 +1032,29 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     detailLabel: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
-      color: tc.fg("#AEAEB2"),
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
+      color: tc.fg("#8E8E93"),
       marginBottom: 3,
     },
 
     detailValue: {
-      fontSize: 12,
-      fontWeight: "700",
+      fontSize: 17,
+      fontWeight: "600",
       color: tc.fg("#1C1C1E"),
     },
 
     detailMeta: {
-      fontSize: 11,
+      fontSize: 13,
       color: tc.fg("#8E8E93"),
-      fontWeight: "600",
+      fontWeight: "400",
       marginTop: 2,
     },
 
     detailPrice: {
-      fontSize: 12,
-      fontWeight: "700",
+      fontSize: 15,
+      fontWeight: "600",
       color: tc.fg("#000000"),
       marginLeft: 8,
     },
@@ -1093,10 +1071,10 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     priceLabel: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
-      color: tc.fg("#8E8E93"),
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
+      color: "rgba(255,255,255,0.78)",
       marginBottom: 4,
     },
 
@@ -1242,15 +1220,15 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     totalPreviewLabel: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
       color: tc.fg("#8E8E93"),
       marginBottom: 4,
     },
 
     totalPreviewValue: {
-      fontSize: 16,
+      fontSize: 17,
       fontWeight: "700",
       color: tc.fg("#000000"),
     },
@@ -1276,8 +1254,8 @@ const createStyles = (tc: ThemeRoles) =>
 
     confirmText: {
       color: tc.fg("#FFFFFF"),
-      fontSize: 12,
-      fontWeight: "700",
+      fontSize: 17,
+      fontWeight: "600",
     },
 
     pressed: {
@@ -1308,9 +1286,9 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     successEyebrow: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
       color: tc.fg("#8E8E93"),
       marginBottom: 6,
     },
@@ -1370,9 +1348,9 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     successBookingLabel: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
       color: tc.fg("#8E8E93"),
       marginBottom: 4,
     },
@@ -1424,10 +1402,10 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     successInfoLabel: {
-      fontSize: 11,
-      letterSpacing: 0.3,
-      fontWeight: "700",
-      color: tc.fg("#AEAEB2"),
+      fontSize: 13,
+      letterSpacing: -0.08,
+      fontWeight: "400",
+      color: tc.fg("#8E8E93"),
       marginBottom: 3,
     },
 

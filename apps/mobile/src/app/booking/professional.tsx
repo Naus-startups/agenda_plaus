@@ -3,13 +3,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { BlurView } from "expo-blur";
-import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import type { ProfessionalDTO, ServiceDTO } from "@slotix/types";
 import { getBusinessProfessionals, getBusinessServices } from "../../services/businesses";
+import { BookingHeader } from "@/components/BookingHeader";
+import { tapFeedback } from "@/services/haptics";
 import { useThemed, type ThemeRoles } from "@/theme/roles";
 import { useT } from "@/i18n";
 import { ProfessionalStatusBadge, useProfessionalsStatus } from "@/components/ProfessionalStatusBadge";
@@ -179,43 +180,8 @@ export default function BookingProfessionalScreen() {
     <View style={styles.container}>
       <SafeAreaView edges={["top"]} style={styles.safeArea}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} bounces>
-          {/* HEADER */}
-          <View style={styles.header}>
-            <Pressable onPress={handleBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-              <BlurView intensity={70} tint={tc.dark ? "dark" : "light"} style={styles.headerButtonBlur}>
-                <Ionicons name="arrow-back" size={20} color={tc.fg(COLORS.black)} />
-              </BlurView>
-            </Pressable>
-
-            <View style={styles.headerCenter}>
-              <Text style={styles.headerEyebrow}>{t("AGENDAMENTO")}</Text>
-              <Text style={styles.headerTitle}>{t("Escolha o profissional")}</Text>
-            </View>
-
-            <View style={styles.stepBadge}>
-              <Text style={styles.stepCurrent}>2</Text>
-              <Text style={styles.stepDivider}>/</Text>
-              <Text style={styles.stepTotal}>4</Text>
-            </View>
-          </View>
-
-          {/* PROGRESSO */}
-          <View style={styles.progressContainer}>
-            <View style={styles.progressTrack}>
-              <LinearGradient
-                colors={tc.bgs(["#1451D6", "#1451D6"])}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.progressActive}
-              />
-            </View>
-
-            <View style={styles.progressLabels}>
-              <Text style={styles.progressDone}>{t("Serviço")}</Text>
-              <Text style={styles.progressActiveText}>{t("Profissional")}</Text>
-              <Text style={styles.progressText}>{t("Data")}</Text>
-              <Text style={styles.progressText}>{t("Confirmar")}</Text>
-            </View>
+          <View style={styles.headerGutter}>
+            <BookingHeader step={2} title={t("Escolha o profissional")} onBack={handleBack} />
           </View>
 
           {/* SERVIÇO ESCOLHIDO */}
@@ -226,7 +192,7 @@ export default function BookingProfessionalScreen() {
               </View>
 
               <View style={styles.serviceSummaryInfo}>
-                <Text style={styles.serviceSummaryLabel}>{t("SERVIÇO ESCOLHIDO")}</Text>
+                <Text style={styles.serviceSummaryLabel}>{t("Serviço escolhido")}</Text>
 
                 <Text style={styles.serviceSummaryName} numberOfLines={1}>
                   {selectedService.name}
@@ -396,7 +362,10 @@ function ProfessionalRow({
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
       <Pressable
-        onPress={onPress}
+        onPress={() => {
+          tapFeedback();
+          onPress();
+        }}
         onPressIn={() => spring(0.98)}
         onPressOut={() => spring(1)}
         accessibilityRole="radio"
@@ -416,7 +385,11 @@ function ProfessionalRow({
             <Text style={styles.personName} numberOfLines={1}>
               {name}
             </Text>
-            {badge ? <Text style={styles.personBadge}>{badge}</Text> : null}
+            {badge ? (
+              <Text style={styles.personBadge} numberOfLines={1}>
+                {badge}
+              </Text>
+            ) : null}
           </View>
 
           <Text style={styles.personDetail} numberOfLines={2}>
@@ -428,7 +401,7 @@ function ProfessionalRow({
               <Ionicons name="star" size={12} color={tc.fg(COLORS.gold)} />
               <Text style={styles.personRatingText}>
                 {rating.toFixed(1)}
-                {ratingCount ? `  ·  ${ratingCount} ${t("avaliações")}` : ""}
+                {ratingCount ? `  ·  ${ratingCount} ${ratingCount === 1 ? t("avaliação") : t("avaliações")}` : ""}
               </Text>
             </View>
           ) : null}
@@ -446,6 +419,11 @@ function ProfessionalRow({
 
 const createStyles = (tc: ThemeRoles) =>
   StyleSheet.create({
+    headerGutter: {
+      paddingHorizontal: 20,
+      paddingTop: 8,
+    },
+
     container: {
       flex: 1,
       backgroundColor: tc.bg(COLORS.background),
@@ -639,9 +617,9 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     serviceSummaryLabel: {
-      fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.3,
+      fontSize: 13,
+      fontWeight: "400",
+      letterSpacing: -0.08,
       color: tc.fg(COLORS.muted),
     },
 
@@ -765,8 +743,10 @@ const createStyles = (tc: ThemeRoles) =>
 
     personNameRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
       alignItems: "center",
-      gap: 8,
+      columnGap: 8,
+      rowGap: 4,
     },
 
     personName: {
@@ -777,12 +757,13 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     personBadge: {
+      flexShrink: 0,
       overflow: "hidden",
       paddingHorizontal: 8,
       paddingVertical: 3,
       borderRadius: 999,
-      fontSize: 10,
-      fontWeight: "700",
+      fontSize: 12,
+      fontWeight: "600",
       color: tc.fg(COLORS.blue),
       backgroundColor: tc.bg(COLORS.blueSoft),
     },
@@ -801,7 +782,7 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     personRatingText: {
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: "600",
       color: tc.fg(COLORS.secondary),
     },
@@ -1095,8 +1076,8 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     summaryLabel: {
-      fontSize: 11,
-      fontWeight: "700",
+      fontSize: 13,
+      fontWeight: "400",
       color: tc.fg(COLORS.muted),
     },
 
@@ -1117,7 +1098,7 @@ const createStyles = (tc: ThemeRoles) =>
       alignItems: "center",
       justifyContent: "center",
       gap: 9,
-      backgroundColor: tc.bg(COLORS.black),
+      backgroundColor: tc.bg(COLORS.blue),
     },
 
     continueButtonDisabled: {
@@ -1129,8 +1110,8 @@ const createStyles = (tc: ThemeRoles) =>
     },
 
     continueText: {
-      fontSize: 12,
-      fontWeight: "700",
+      fontSize: 17,
+      fontWeight: "600",
       color: tc.fg("#FFFFFF"),
     },
 
