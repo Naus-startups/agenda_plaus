@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
+
+export const metadata: Metadata = pageMetadata(
+  "/termos/privacidade",
+  "Política de Privacidade",
+  "Como o agenda+ recolhe, usa e protege os dados do seu espaço e dos seus clientes, e como exercer os seus direitos.",
+);
 
 export default function PrivacidadePage() {
   return (

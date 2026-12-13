@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { NotificationsProvider } from "@/components/notifications/NotificationsProvider";
 import { ThemedToaster } from "@/components/theme/ThemedToaster";
 import { Translator } from "@/components/i18n/Translator";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 import "./globals.css";
 
@@ -20,9 +21,19 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   // Base dos endereços absolutos do ícone e da imagem de partilha (opengraph-image.png).
-  metadataBase: new URL(process.env.NEXT_APP_URL ?? "http://localhost:3001"),
-  title: "agenda+",
+  metadataBase: new URL(SITE_URL),
+  // As páginas públicas dão o seu título (lib/site.ts: pageMetadata) e ficam "Entrar | agenda+".
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   description: "Organize hoje. Avance amanhã. — sistema de agendamento para profissionais de beleza",
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "pt_PT",
+    title: SITE_NAME,
+    description: "Organize hoje. Avance amanhã. — sistema de agendamento para profissionais de beleza",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 /*

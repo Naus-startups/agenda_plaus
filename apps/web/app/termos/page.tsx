@@ -1,6 +1,14 @@
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import Link from "next/link";
 import { ArrowLeft, FileText, Mail } from "lucide-react";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
+
+export const metadata: Metadata = pageMetadata(
+  "/termos",
+  "Termos de Utilização",
+  "As regras de utilização do agenda+: conta e acesso, uso da plataforma, dados, pagamentos e responsabilidades.",
+);
 
 export default function TermosPage() {
   return (
