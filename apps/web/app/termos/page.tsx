@@ -22,7 +22,7 @@ export default function TermosPage() {
           <Link href="/" className="flex items-center gap-2.5">
             <BrandLogo size={34} />
 
-            <p className="text-xs font-medium text-[var(--muted)]">by NAUS</p>
+            <p className="text-xs font-medium text-[var(--muted)]">by NAUS Digital</p>
           </Link>
 
           <Link
@@ -124,7 +124,7 @@ export default function TermosPage() {
               </div>
 
               <p className="mb-2 text-xs font-medium text-[var(--muted)]">
-                NAUS · Agenda+
+                NAUS Digital · Agenda+
               </p>
 
               <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
@@ -166,7 +166,7 @@ export default function TermosPage() {
 
                 <p className="mt-3">
                   O Agenda+ é uma plataforma de software como serviço (SaaS)
-                  desenvolvida e disponibilizada pela NAUS para auxiliar
+                  desenvolvida e disponibilizada pela NAUS Digital para auxiliar
                   estabelecimentos na gestão de clientes, profissionais,
                   serviços, agendamentos e outras operações relacionadas à
                   atividade do estabelecimento.
@@ -248,7 +248,7 @@ export default function TermosPage() {
                 </p>
 
                 <p className="mt-3">
-                  A NAUS poderá alterar preços e condições para novos períodos
+                  A NAUS Digital poderá alterar preços e condições para novos períodos
                   de contratação, respeitando as condições aplicáveis às
                   subscrições já realizadas.
                 </p>
@@ -262,7 +262,7 @@ export default function TermosPage() {
                 <p className="mt-3">
                   A plataforma Agenda+, incluindo sua identidade visual,
                   software, interface, textos, elementos gráficos e demais
-                  componentes disponibilizados pela NAUS, é protegida pela
+                  componentes disponibilizados pela NAUS Digital, é protegida pela
                   legislação aplicável.
                 </p>
 
@@ -278,7 +278,7 @@ export default function TermosPage() {
                 </h2>
 
                 <p className="mt-3">
-                  A NAUS procura aplicar medidas técnicas e organizacionais
+                  A NAUS Digital procura aplicar medidas técnicas e organizacionais
                   adequadas para proteger a plataforma e os dados tratados
                   através dela.
                 </p>
@@ -304,7 +304,7 @@ export default function TermosPage() {
                 </p>
 
                 <p className="mt-3">
-                  Na medida permitida pela legislação aplicável, a NAUS não
+                  Na medida permitida pela legislação aplicável, a NAUS Digital não
                   será responsável por prejuízos decorrentes de utilização
                   inadequada da plataforma, informações incorretas fornecidas
                   pelo utilizador ou eventos fora do seu controlo razoável.
@@ -336,7 +336,7 @@ export default function TermosPage() {
 
                 <p className="mt-3">
                   Estes Termos poderão ser atualizados para refletir alterações
-                  na plataforma, na legislação ou nas práticas da NAUS.
+                  na plataforma, na legislação ou nas práticas da NAUS Digital.
                 </p>
 
                 <p className="mt-3">
@@ -351,7 +351,7 @@ export default function TermosPage() {
 
                 <p className="mt-3">
                   Estes Termos deverão ser interpretados de acordo com a
-                  legislação aplicável à relação entre a NAUS e o utilizador,
+                  legislação aplicável à relação entre a NAUS Digital e o utilizador,
                   sem prejuízo dos direitos que sejam garantidos
                   obrigatoriamente pela legislação aplicável.
                 </p>
@@ -369,7 +369,7 @@ export default function TermosPage() {
 
                   <p className="mt-3">
                     Para dúvidas relacionadas com estes Termos de Utilização, entre em
-                    contacto com a equipa da NAUS.
+                    contacto com a equipa da NAUS Digital.
                   </p>
 
                   <a
@@ -389,7 +389,7 @@ export default function TermosPage() {
       <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-7 text-xs text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
-            © {new Date().getFullYear()} NAUS. Todos os direitos reservados.
+            © {new Date().getFullYear()} NAUS Digital. Todos os direitos reservados.
           </p>
 
           <div className="flex gap-4">

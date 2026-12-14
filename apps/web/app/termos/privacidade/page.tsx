@@ -23,7 +23,7 @@ export default function PrivacidadePage() {
           <Link href="/" className="flex items-center gap-2.5">
             <BrandLogo size={34} />
 
-            <p className="text-xs font-medium text-[var(--muted)]">by NAUS</p>
+            <p className="text-xs font-medium text-[var(--muted)]">by NAUS Digital</p>
           </Link>
 
           <Link
@@ -122,7 +122,7 @@ export default function PrivacidadePage() {
               </div>
 
               <p className="mb-2 text-xs font-medium text-[var(--muted)]">
-                NAUS · Agenda+
+                NAUS Digital · Agenda+
               </p>
 
               <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
@@ -145,7 +145,7 @@ export default function PrivacidadePage() {
 
                 <p className="mt-3">
                   O Agenda+ é uma plataforma desenvolvida e disponibilizada pela
-                  NAUS.
+                  NAUS Digital.
                 </p>
 
                 <p className="mt-3">
@@ -238,7 +238,7 @@ export default function PrivacidadePage() {
                 <h2 className="text-lg font-semibold text-[var(--foreground)]">5. Segurança</h2>
 
                 <p className="mt-3">
-                  A NAUS adota medidas técnicas e organizacionais destinadas a
+                  A NAUS Digital adota medidas técnicas e organizacionais destinadas a
                   proteger os dados contra acesso não autorizado, perda,
                   alteração, divulgação indevida ou destruição.
                 </p>
@@ -351,7 +351,7 @@ export default function PrivacidadePage() {
                   <p className="mt-3">
                     Se tiver dúvidas, pedidos ou questões relacionadas com
                     privacidade e proteção de dados, entre em contacto com a
-                    NAUS.
+                    NAUS Digital.
                   </p>
 
                   <a
@@ -372,12 +372,12 @@ export default function PrivacidadePage() {
       <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-7 text-xs text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="mt-3">
-            © {new Date().getFullYear()} NAUS. Todos os direitos reservados.
+            © {new Date().getFullYear()} NAUS Digital. Todos os direitos reservados.
           </p>
 
           <div className="flex gap-4">
             <Link href="/termos" className="hover:text-[var(--foreground)]">
-              Termos de Uso
+              Termos de Utilização
             </Link>
 
             <Link

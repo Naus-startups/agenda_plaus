@@ -130,8 +130,8 @@ export const PAGE_LAST_MODIFIED: Record<(typeof PUBLIC_PATHS)[number], string> =
   "/app-do-cliente": "2026-12-14", // download do APK
   "/login": "2026-10-31", // 57e7950: novo ecrã de entrada (AuthShell)
   "/cadastro": "2026-10-31", // 57e7950: novo ecrã de registo (AuthShell)
-  "/termos": "2026-12-14", // d9ef868: novo email na secção "13. Contacto"
-  "/termos/privacidade": "2026-12-14", // d9ef868: novo email na secção "12. Contacto"
+  "/termos": "2026-12-14", // a empresa passa a chamar-se sempre "NAUS Digital"
+  "/termos/privacidade": "2026-12-14", // a empresa passa a chamar-se sempre "NAUS Digital"
 };
 
 /*

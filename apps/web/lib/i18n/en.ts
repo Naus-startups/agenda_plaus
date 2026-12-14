@@ -1,8 +1,6 @@
 // Português → inglês para o painel. A chave é o texto tal como aparece no ecrã; {0}, {1}…
 // são as partes que mudam (números, nomes). Um texto que falte aqui fica em português.
 export const en: Record<string, string> = {
-  "Sistema Agenda+": "Agenda+ System",
-  "Produtividade inteligente": "Smart productivity",
   "Abertura": "Opening",
   "Abril": "April",
   "Abrindo...": "Opening...",
