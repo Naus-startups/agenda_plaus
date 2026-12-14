@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Agenda+",
     short_name: "Agenda+",
-    description: "Organize hoje. Avance amanhã. — sistema de agendamento para profissionais de beleza",
+    description: "Menos complexidade. Mais possibilidades. Agendamentos, clientes, serviços e equipa para negócios que trabalham por marcação.",
     start_url: "/",
     display: "standalone",
     background_color: "#FFFFFF",

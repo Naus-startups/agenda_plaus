@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/site";
 export const metadata: Metadata = pageMetadata(
   "/cadastro",
   "Criar conta",
-  "Crie a conta do seu espaço no agenda+: marcações, clientes, equipa e pagamentos num só lugar, para salões, barbearias, spas e estúdios.",
+  "Crie a conta do seu negócio no Agenda+: agendamentos, clientes, serviços, equipa e pagamentos num único espaço.",
 );
 
 export default function CadastroLayout({ children }: { children: React.ReactNode }) {

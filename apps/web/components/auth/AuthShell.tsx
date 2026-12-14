@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BUSINESS_CATEGORIES } from "@slotix/types";
@@ -6,7 +7,7 @@ import { categoryImage } from "@/lib/category-images";
 
 /*
  * Moldura comum do login e do cadastro: o formulário à esquerda e, em ecrãs largos, um
- * painel à direita com os tipos de espaço que o agenda+ serve (as mesmas fotografias da
+ * painel à direita com os tipos de espaço que o Agenda+ serve (as mesmas fotografias da
  * app). Usa os tokens do tema, por isso segue o modo claro/escuro como o resto do painel.
  */
 export function AuthShell({
@@ -50,11 +51,13 @@ export function AuthShell({
           <ul className="mt-10 grid grid-cols-4 gap-3" aria-label="Tipos de espaço">
             {BUSINESS_CATEGORIES.map((category) => (
               <li key={category}>
-                <img
+                <Image
                   src={categoryImage(category)}
                   alt=""
+                  width={240}
+                  height={240}
+                  sizes="120px"
                   className="aspect-square w-full rounded-xl object-cover"
-                  loading="lazy"
                 />
                 <span className="mt-1.5 block truncate text-xs text-[var(--muted)]">{category}</span>
               </li>

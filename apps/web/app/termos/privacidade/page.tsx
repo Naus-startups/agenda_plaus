@@ -7,24 +7,24 @@ import { pageMetadata } from "@/lib/site";
 export const metadata: Metadata = pageMetadata(
   "/termos/privacidade",
   "Política de Privacidade",
-  "Como o agenda+ recolhe, usa e protege os dados do seu espaço e dos seus clientes, e como exercer os seus direitos.",
+  "Como o Agenda+ recolhe, usa e protege os dados do seu espaço e dos seus clientes, e como exercer os seus direitos.",
 );
 
 export default function PrivacidadePage() {
   return (
-    <main className="min-h-screen bg-[#fafafa] text-gray-900">
+    <main className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       {/* HEADER */}
-      <header className="border-b border-gray-200 bg-white">
+      <header className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
-          <Link href="/login" className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5">
             <BrandLogo size={34} />
 
-            <p className="text-xs font-medium text-gray-400">by NAUS</p>
+            <p className="text-xs font-medium text-[var(--muted)]">by NAUS</p>
           </Link>
 
           <Link
-            href="/login"
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-950"
+            href="/"
+            className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--muted)] transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-secondary)] hover:text-[var(--foreground)]"
           >
             <ArrowLeft className="h-4 w-4" />
             Voltar ao Agenda+
@@ -38,70 +38,70 @@ export default function PrivacidadePage() {
           {/* SIDEBAR */}
           <aside className="hidden lg:block">
             <div className="sticky top-8">
-              <p className="mb-3 text-xs font-medium text-gray-400">
+              <p className="mb-3 text-xs font-medium text-[var(--muted)]">
                 Neste documento
               </p>
 
-              <nav className="space-y-1 text-xs text-gray-500">
+              <nav className="space-y-1 text-xs text-[var(--muted)]">
                 <a
                   href="#responsavel"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Quem somos
                 </a>
 
                 <a
                   href="#dados"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Dados recolhidos
                 </a>
 
                 <a
                   href="#finalidade"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Finalidades
                 </a>
 
                 <a
                   href="#clientes"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Dados de clientes
                 </a>
 
                 <a
                   href="#seguranca"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Segurança
                 </a>
 
                 <a
                   href="#partilha"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Partilha
                 </a>
 
                 <a
                   href="#cookies"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Cookies
                 </a>
 
                 <a
                   href="#direitos"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Direitos
                 </a>
 
                 <a
                   href="#contacto"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Contacto
                 </a>
@@ -112,32 +112,32 @@ export default function PrivacidadePage() {
           {/* DOCUMENT */}
           <article className="min-w-0">
             {/* HERO */}
-            <div className="mb-10 border-b border-gray-200 pb-10">
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-950 text-white">
+            <div className="mb-10 border-b border-[var(--border)] pb-10">
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--foreground)] text-[var(--background)]">
                 <ShieldCheck className="h-5 w-5" />
               </div>
 
-              <p className="mb-2 text-xs font-medium text-gray-400">
+              <p className="mb-2 text-xs font-medium text-[var(--muted)]">
                 NAUS · Agenda+
               </p>
 
-              <h1 className="text-3xl font-bold tracking-tight text-gray-950 sm:text-4xl">
+              <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
                 Política de Privacidade
               </h1>
 
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-gray-500 sm:text-base">
+              <p className="mt-4 max-w-2xl text-sm leading-6 text-[var(--muted)] sm:text-base">
                 Esta Política de Privacidade explica como os dados são tratados
                 quando você utiliza o Agenda+.
               </p>
 
-              <p className="mt-4 text-xs text-gray-400">
+              <p className="mt-4 text-xs text-[var(--muted)]">
                 Última atualização: 27 de agosto de 2026
               </p>
             </div>
 
-            <div className="space-y-10 text-sm leading-7 text-gray-600">
+            <div className="space-y-10 text-sm leading-7 text-[var(--muted)]">
               <section id="responsavel">
-                <h2 className="text-lg font-semibold text-gray-950">1. Quem somos</h2>
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">1. Quem somos</h2>
 
                 <p className="mt-3">
                   O Agenda+ é uma plataforma desenvolvida e disponibilizada pela
@@ -152,14 +152,14 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="dados">
-                <h2 className="text-lg font-semibold text-gray-950">2. Dados que podemos recolher</h2>
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">2. Dados que podemos recolher</h2>
 
                 <p className="mt-3">
                   Dependendo da forma como o Agenda+ é utilizado, podemos tratar
                   diferentes categorias de informações.
                 </p>
 
-                <h3 className="mt-6 font-semibold text-gray-900">2.1. Dados de conta</h3>
+                <h3 className="mt-6 font-semibold text-[var(--foreground)]">2.1. Dados de conta</h3>
 
                 <p className="mt-3">
                   Podem incluir nome, endereço de email, número de telefone,
@@ -167,7 +167,7 @@ export default function PrivacidadePage() {
                   criar e administrar uma conta.
                 </p>
 
-                <h3 className="mt-6 font-semibold text-gray-900">2.2. Dados de utilização</h3>
+                <h3 className="mt-6 font-semibold text-[var(--foreground)]">2.2. Dados de utilização</h3>
 
                 <p className="mt-3">
                   Podemos tratar informações relacionadas à utilização da
@@ -176,7 +176,7 @@ export default function PrivacidadePage() {
                   necessárias para segurança e funcionamento do serviço.
                 </p>
 
-                <h3 className="mt-6 font-semibold text-gray-900">2.3. Dados introduzidos no sistema</h3>
+                <h3 className="mt-6 font-semibold text-[var(--foreground)]">2.3. Dados introduzidos no sistema</h3>
 
                 <p className="mt-3">
                   O estabelecimento pode inserir informações relacionadas às
@@ -187,7 +187,7 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="finalidade">
-                <h2 className="text-lg font-semibold text-gray-950">3. Como utilizamos os dados</h2>
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">3. Como utilizamos os dados</h2>
 
                 <p className="mt-3">Os dados podem ser utilizados para:</p>
 
@@ -213,7 +213,7 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="clientes">
-                <h2 className="text-lg font-semibold text-gray-950">4. Dados dos clientes dos estabelecimentos</h2>
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">4. Dados dos clientes dos estabelecimentos</h2>
 
                 <p className="mt-3">
                   Quando um estabelecimento utiliza o Agenda+ para cadastrar e
@@ -231,7 +231,7 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="seguranca">
-                <h2 className="text-lg font-semibold text-gray-950">5. Segurança</h2>
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">5. Segurança</h2>
 
                 <p className="mt-3">
                   A NAUS adota medidas técnicas e organizacionais destinadas a
@@ -248,7 +248,7 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="partilha">
-                <h2 className="text-lg font-semibold text-gray-950">6. Partilha de dados</h2>
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">6. Partilha de dados</h2>
 
                 <p className="mt-3">
                   Os dados poderão ser tratados por fornecedores que prestem
@@ -272,7 +272,7 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="cookies">
-                <h2 className="text-lg font-semibold text-gray-950">7. Cookies e tecnologias semelhantes</h2>
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">7. Cookies e tecnologias semelhantes</h2>
 
                 <p className="mt-3">
                   O Agenda+ pode utilizar cookies ou tecnologias semelhantes para
@@ -287,7 +287,7 @@ export default function PrivacidadePage() {
               </section>
 
               <section>
-                <h2 className="text-lg font-semibold text-gray-950">8. Retenção dos dados</h2>
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">8. Retenção dos dados</h2>
 
                 <p className="mt-3">
                   Os dados serão mantidos pelo período necessário para cumprir
@@ -298,7 +298,7 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="direitos">
-                <h2 className="text-lg font-semibold text-gray-950">9. Direitos dos titulares</h2>
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">9. Direitos dos titulares</h2>
 
                 <p className="mt-3">
                   Dependendo da legislação aplicável, os titulares dos dados
@@ -315,7 +315,7 @@ export default function PrivacidadePage() {
               </section>
 
               <section>
-                <h2 className="text-lg font-semibold text-gray-950">10. Dados de menores</h2>
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">10. Dados de menores</h2>
 
                 <p className="mt-3">
                   O Agenda+ não foi concebido especificamente para recolher dados
@@ -325,7 +325,7 @@ export default function PrivacidadePage() {
               </section>
 
               <section>
-                <h2 className="text-lg font-semibold text-gray-950">11. Alterações desta Política</h2>
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">11. Alterações desta Política</h2>
 
                 <p className="mt-3">
                   Esta Política poderá ser atualizada periodicamente para
@@ -337,12 +337,12 @@ export default function PrivacidadePage() {
               </section>
 
               <section id="contacto">
-                <div className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-7">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-950 text-white">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--foreground)] text-[var(--background)]">
                     <Mail className="h-[18px] w-[18px]" />
                   </div>
 
-                  <h2 className="mt-4 text-lg font-semibold text-gray-950">12. Contacto</h2>
+                  <h2 className="mt-4 text-lg font-semibold text-[var(--foreground)]">12. Contacto</h2>
 
                   <p className="mt-3">
                     Se tiver dúvidas, pedidos ou questões relacionadas com
@@ -352,7 +352,7 @@ export default function PrivacidadePage() {
 
                   <a
                     href="mailto:naus.contacto@gmail.com"
-                    className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-gray-950 underline underline-offset-4"
+                    className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[var(--foreground)] underline underline-offset-4"
                   >
                     <Mail className="h-[18px] w-[18px]" />
                     naus.contacto@gmail.com
@@ -365,20 +365,20 @@ export default function PrivacidadePage() {
       </div>
 
       {/* FOOTER */}
-      <footer className="border-t border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-7 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-7 text-xs text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="mt-3">
             © {new Date().getFullYear()} NAUS. Todos os direitos reservados.
           </p>
 
           <div className="flex gap-4">
-            <Link href="/termos" className="hover:text-gray-950">
+            <Link href="/termos" className="hover:text-[var(--foreground)]">
               Termos de Uso
             </Link>
 
             <Link
               href="/termos/privacidade"
-              className="text-gray-600 hover:text-gray-950"
+              className="text-[var(--muted)] hover:text-[var(--foreground)]"
             >
               Política de Privacidade
             </Link>

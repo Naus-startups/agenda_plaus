@@ -48,8 +48,10 @@ export function BrandLogo({
           Agenda<span className={`ml-[0.16em] ${plusClassName}`}>+</span>
         </span>
         {tagline ? (
-          <span className="mt-1.5 text-[10px] font-medium tracking-[0.01em] opacity-60">
-            organize hoje. avance amanhã.
+          // Em duas linhas: numa só, o slogan não cabe ao lado do ícone na barra lateral (264 px).
+          <span className="mt-1.5 flex flex-col gap-0.5 text-[10px] font-medium leading-none tracking-[0.01em] opacity-60">
+            <span>menos complexidade.</span>
+            <span>mais possibilidades.</span>
           </span>
         ) : null}
       </span>

@@ -12,11 +12,19 @@ export const SITE_URL = (
 ).replace(/\/$/, "");
 
 // As páginas que os motores de busca devem indexar (vão para o sitemap.xml).
-export const PUBLIC_PATHS = ["/login", "/cadastro", "/termos", "/termos/privacidade"] as const;
+export const PUBLIC_PATHS = ["/", "/login", "/cadastro", "/termos", "/termos/privacidade"] as const;
 
-// O painel privado (a mesma lista do proxy.ts) e a API: fora do robots.txt.
+/*
+ * Uma regra por área, para o robots.txt e os cabeçalhos não se contradizerem:
+ * - API_PATH: bloqueada no robots.txt (nem se rastreia). Não leva noindex, que o Google
+ *   nunca chegaria a ler.
+ * - PRIVATE_PATHS (o painel, a mesma lista do proxy.ts): o Google pode pedi-las, e é assim
+ *   que lê o "X-Robots-Tag: noindex" (next.config.ts). Sem sessão só recebe o redirect para
+ *   o /login, por isso nunca vê dados.
+ */
+export const API_PATH = "/api/";
+
 export const PRIVATE_PATHS = [
-  "/api/",
   "/dashboard",
   "/appointments",
   "/clientes",
@@ -29,7 +37,12 @@ export const PRIVATE_PATHS = [
   "/services",
 ] as const;
 
-export const SITE_NAME = "agenda+";
+// A identidade verbal num só sítio: o nome escreve-se sempre "Agenda+".
+export const SITE_NAME = "Agenda+";
+export const SITE_TAGLINE = "Menos complexidade. Mais possibilidades.";
+export const SITE_TITLE = "Agenda+ — Gestão Inteligente de Negócios e Agendamentos";
+export const SITE_DESCRIPTION =
+  "Simplifique a gestão do seu negócio com o Agenda+. Uma plataforma inteligente para gerir agendamentos, clientes, serviços e operações num único espaço.";
 
 /*
  * Título, descrição, endereço canónico e cartões de partilha (WhatsApp, Facebook, X) de uma
@@ -40,12 +53,14 @@ const SHARE_IMAGE = {
   url: "/opengraph-image.png",
   width: 1200,
   height: 630,
-  alt: "Agenda+ — organize hoje. avance amanhã.",
+  alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
 };
 
 export function pageMetadata(path: (typeof PUBLIC_PATHS)[number], title: string, description: string) {
+  // A página inicial já leva a marca no título; as outras ficam "Entrar | Agenda+".
+  const fullTitle = path === "/" ? title : `${title} | ${SITE_NAME}`;
   return {
-    title,
+    title: path === "/" ? { absolute: title } : title,
     description,
     alternates: { canonical: path },
     openGraph: {
@@ -53,15 +68,48 @@ export function pageMetadata(path: (typeof PUBLIC_PATHS)[number], title: string,
       siteName: SITE_NAME,
       locale: "pt_PT",
       url: path,
-      title: `${title} | ${SITE_NAME}`,
+      title: fullTitle,
       description,
       images: [SHARE_IMAGE],
     },
     twitter: {
       card: "summary_large_image" as const,
-      title: `${title} | ${SITE_NAME}`,
+      title: fullTitle,
       description,
       images: [SHARE_IMAGE],
     },
   };
+}
+
+/*
+ * Dados estruturados (Schema.org, JSON-LD): dizem ao Google quem publica o site e o que é o
+ * Agenda+. Só o que é verdade hoje: sem preços, avaliações nem lojas de apps.
+ */
+export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+
+export const SITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": ORGANIZATION_ID,
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: `${SITE_URL}/icon-512.png`,
+      slogan: SITE_TAGLINE,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      inLanguage: "pt-AO",
+      publisher: { "@id": ORGANIZATION_ID },
+    },
+  ],
+};
+
+// JSON.stringify não escapa "<": sem isto, um "</script>" no texto fecharia a tag.
+export function jsonLd(data: object): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }

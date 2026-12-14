@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PRIVATE_PATHS } from "./lib/site";
 
 const nextConfig: NextConfig = {
   // @slotix/types is consumed as TypeScript source and now also exports runtime values
@@ -31,6 +32,12 @@ const nextConfig: NextConfig = {
             : []),
         ],
       },
+      // O painel nunca vai para os resultados de pesquisa. Não está no robots.txt de propósito:
+      // o Google só lê este noindex se puder pedir a página (lib/site.ts: PRIVATE_PATHS).
+      ...PRIVATE_PATHS.map((path) => ({
+        source: `${path}/:path*`,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
     ];
   },
 };

@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/site";
 export const metadata: Metadata = pageMetadata(
   "/login",
   "Entrar",
-  "Entre no agenda+ e gira a agenda, os clientes, a equipa e os pagamentos do seu salão, barbearia ou estúdio.",
+  "Entre no Agenda+ para gerir os agendamentos, os clientes, a equipa e os pagamentos do seu negócio.",
 );
 
 export default function LoginLayout({ children }: { children: React.ReactNode }) {

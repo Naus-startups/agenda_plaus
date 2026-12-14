@@ -7,23 +7,23 @@ import { pageMetadata } from "@/lib/site";
 export const metadata: Metadata = pageMetadata(
   "/termos",
   "Termos de Utilização",
-  "As regras de utilização do agenda+: conta e acesso, uso da plataforma, dados, pagamentos e responsabilidades.",
+  "As regras de utilização do Agenda+: conta e acesso, uso da plataforma, dados, pagamentos e responsabilidades.",
 );
 
 export default function TermosPage() {
   return (
-    <main className="min-h-screen bg-[#fafafa] text-gray-900">
-      <header className="border-b border-gray-200 bg-white">
+    <main className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+      <header className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
-          <Link href="/login" className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5">
             <BrandLogo size={34} />
 
-            <p className="text-xs font-medium text-gray-400">by NAUS</p>
+            <p className="text-xs font-medium text-[var(--muted)]">by NAUS</p>
           </Link>
 
           <Link
-            href="/login"
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-950"
+            href="/"
+            className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--muted)] transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-secondary)] hover:text-[var(--foreground)]"
           >
             <ArrowLeft className="h-4 w-4" />
             Voltar ao Agenda+
@@ -35,77 +35,77 @@ export default function TermosPage() {
         <div className="grid gap-10 lg:grid-cols-[220px_1fr]">
           <aside className="hidden lg:block">
             <div className="sticky top-8">
-              <p className="mb-3 text-xs font-medium text-gray-400">
+              <p className="mb-3 text-xs font-medium text-[var(--muted)]">
                 Neste documento
               </p>
 
-              <nav className="space-y-1 text-xs text-gray-500">
+              <nav className="space-y-1 text-xs text-[var(--muted)]">
                 <a
                   href="#aceitacao"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Aceitação dos termos
                 </a>
 
                 <a
                   href="#slotix"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Sobre o Agenda+
                 </a>
 
                 <a
                   href="#conta"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Conta e acesso
                 </a>
 
                 <a
                   href="#utilizacao"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Utilização
                 </a>
 
                 <a
                   href="#dados"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Dados
                 </a>
 
                 <a
                   href="#pagamentos"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Pagamentos
                 </a>
 
                 <a
                   href="#propriedade"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Propriedade intelectual
                 </a>
 
                 <a
                   href="#seguranca"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Segurança
                 </a>
 
                 <a
                   href="#encerramento"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Encerramento
                 </a>
 
                 <a
                   href="#contacto"
-                  className="block rounded-md px-2 py-1.5 hover:bg-gray-100 hover:text-gray-900"
+                  className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Contacto
                 </a>
@@ -114,32 +114,32 @@ export default function TermosPage() {
           </aside>
 
           <article className="min-w-0">
-            <div className="mb-10 border-b border-gray-200 pb-10">
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-950 text-white">
+            <div className="mb-10 border-b border-[var(--border)] pb-10">
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--foreground)] text-[var(--background)]">
                 <FileText className="h-5 w-5" />
               </div>
 
-              <p className="mb-2 text-xs font-medium text-gray-400">
+              <p className="mb-2 text-xs font-medium text-[var(--muted)]">
                 NAUS · Agenda+
               </p>
 
-              <h1 className="text-3xl font-bold tracking-tight text-gray-950 sm:text-4xl">
+              <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
                 Termos de Uso
               </h1>
 
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-gray-500 sm:text-base">
+              <p className="mt-4 max-w-2xl text-sm leading-6 text-[var(--muted)] sm:text-base">
                 Estes Termos de Uso estabelecem as condições aplicáveis à
                 utilização da plataforma Agenda+.
               </p>
 
-              <p className="mt-4 text-xs text-gray-400">
+              <p className="mt-4 text-xs text-[var(--muted)]">
                 Última atualização: 27 de agosto de 2026
               </p>
             </div>
 
-            <div className="space-y-10 text-sm leading-7 text-gray-600">
+            <div className="space-y-10 text-sm leading-7 text-[var(--muted)]">
               <section id="aceitacao">
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   1. Aceitação dos Termos
                 </h2>
 
@@ -156,7 +156,7 @@ export default function TermosPage() {
               </section>
 
               <section id="slotix">
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   2. Sobre o Agenda+
                 </h2>
 
@@ -175,7 +175,7 @@ export default function TermosPage() {
               </section>
 
               <section id="conta">
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   3. Conta e acesso
                 </h2>
 
@@ -197,7 +197,7 @@ export default function TermosPage() {
               </section>
 
               <section id="utilizacao">
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   4. Utilização da plataforma
                 </h2>
 
@@ -214,7 +214,7 @@ export default function TermosPage() {
               </section>
 
               <section id="dados">
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   5. Dados inseridos pelo utilizador
                 </h2>
 
@@ -232,7 +232,7 @@ export default function TermosPage() {
               </section>
 
               <section id="pagamentos">
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   6. Pagamentos e subscrições
                 </h2>
 
@@ -251,7 +251,7 @@ export default function TermosPage() {
               </section>
 
               <section id="propriedade">
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   7. Propriedade intelectual
                 </h2>
 
@@ -269,7 +269,7 @@ export default function TermosPage() {
               </section>
 
               <section id="seguranca">
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   8. Segurança e disponibilidade
                 </h2>
 
@@ -288,7 +288,7 @@ export default function TermosPage() {
               </section>
 
               <section>
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   9. Limitação de responsabilidade
                 </h2>
 
@@ -308,7 +308,7 @@ export default function TermosPage() {
               </section>
 
               <section id="encerramento">
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   10. Suspensão e encerramento
                 </h2>
 
@@ -326,7 +326,7 @@ export default function TermosPage() {
               </section>
 
               <section>
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   11. Alterações destes Termos
                 </h2>
 
@@ -341,7 +341,7 @@ export default function TermosPage() {
               </section>
 
               <section>
-                <h2 className="text-lg font-semibold text-gray-950">
+                <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   12. Lei aplicável
                 </h2>
 
@@ -354,12 +354,12 @@ export default function TermosPage() {
               </section>
 
               <section id="contacto">
-                <div className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-7">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-950 text-white">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--foreground)] text-[var(--background)]">
                     <Mail className="h-[18px] w-[18px]" />
                   </div>
 
-                  <h2 className="mt-4 text-lg font-semibold text-gray-950">
+                  <h2 className="mt-4 text-lg font-semibold text-[var(--foreground)]">
                     13. Contacto
                   </h2>
 
@@ -370,7 +370,7 @@ export default function TermosPage() {
 
                   <a
                     href="mailto:naus.contacto@gmail.com"
-                    className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-gray-950 underline underline-offset-4"
+                    className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[var(--foreground)] underline underline-offset-4"
                   >
                     <Mail className="h-[18px] w-[18px]" />
                     naus.contacto@gmail.com
@@ -382,18 +382,18 @@ export default function TermosPage() {
         </div>
       </div>
 
-      <footer className="border-t border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-7 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-7 text-xs text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
             © {new Date().getFullYear()} NAUS. Todos os direitos reservados.
           </p>
 
           <div className="flex gap-4">
-            <Link href="/termos" className="text-gray-600 hover:text-gray-950">
+            <Link href="/termos" className="text-[var(--muted)] hover:text-[var(--foreground)]">
               Termos de Uso
             </Link>
 
-            <Link href="/termos/privacidade" className="hover:text-gray-950">
+            <Link href="/termos/privacidade" className="hover:text-[var(--foreground)]">
               Política de Privacidade
             </Link>
           </div>
