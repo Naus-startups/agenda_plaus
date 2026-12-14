@@ -15,6 +15,7 @@ import {
   SITE_TAGLINE,
   SITE_TITLE,
   SITE_URL,
+  VISIBLE_FEATURES,
   faqEntities,
   pageJsonLd,
   pageMetadata,
@@ -33,29 +34,6 @@ import {
 export const metadata: Metadata = pageMetadata("/", SITE_TITLE, SITE_DESCRIPTION);
 
 const PAGE_JSON_LD = pageJsonLd("/", SITE_TITLE, SITE_DESCRIPTION);
-
-/*
- * A app do cliente já se instala pelo APK (secção "A app do cliente" e botão na barra), mas
- * ainda não está nas lojas. Enquanto for false, a página não fala da fidelização (pontos e
- * recompensas de quem tem conta na app) nem da galeria (mostrada na página do espaço na app).
- */
-const CLIENT_APP_LAUNCHED = false;
-
-const FEATURES: { title: string; text: string; needsClientApp?: boolean }[] = [
-  {
-    title: "Agenda",
-    text: "O dia num relance: o próximo atendimento, o que está confirmado e o que ainda aguarda resposta.",
-  },
-  { title: "Clientes", text: "Todos os clientes num só lugar, com os contactos e as visitas de cada um." },
-  { title: "Serviços", text: "O catálogo do espaço, com o preço e a duração de cada serviço." },
-  { title: "Equipa", text: "Os profissionais do espaço e o que cada um pode ver e fazer." },
-  { title: "Pagamentos", text: "Cada pagamento ligado à sua marcação, com recibo pronto a partilhar." },
-  { title: "Financeiro", text: "A receita do mês, comparada com a do mês anterior." },
-  { title: "Fidelização", needsClientApp: true, text: "Pontos, recompensas e promoções para quem volta." },
-  { title: "Galeria", needsClientApp: true, text: "As fotografias do seu trabalho, na página do seu espaço." },
-];
-
-const VISIBLE_FEATURES = FEATURES.filter((feature) => CLIENT_APP_LAUNCHED || !feature.needsClientApp);
 
 /*
  * Perguntas frequentes: as respostas que um motor de busca ou um assistente pode citar. Só

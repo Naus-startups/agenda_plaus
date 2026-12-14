@@ -72,6 +72,31 @@ export const ANDROID_APK_URL =
   process.env.NEXT_PUBLIC_ANDROID_APK_URL ||
   "https://expo.dev/artifacts/eas/LKtkm_79XY1rDy9WbNZJT_olt72pXdP7xW2890GO2kU.apk";
 
+/*
+ * As funcionalidades do painel, para a secção "Funcionalidades" da página inicial e para o
+ * featureList do JSON-LD. A app do cliente já se instala pelo APK (secção "A app do cliente" e
+ * botão na barra), mas ainda não está nas lojas. Enquanto CLIENT_APP_LAUNCHED for false, o site
+ * não fala da fidelização (pontos e recompensas de quem tem conta na app) nem da galeria
+ * (mostrada na página do espaço na app).
+ */
+const CLIENT_APP_LAUNCHED = false;
+
+const FEATURES: { title: string; text: string; needsClientApp?: boolean }[] = [
+  {
+    title: "Agenda",
+    text: "O dia num relance: o próximo atendimento, o que está confirmado e o que ainda aguarda resposta.",
+  },
+  { title: "Clientes", text: "Todos os clientes num só lugar, com os contactos e as visitas de cada um." },
+  { title: "Serviços", text: "O catálogo do espaço, com o preço e a duração de cada serviço." },
+  { title: "Equipa", text: "Os profissionais do espaço e o que cada um pode ver e fazer." },
+  { title: "Pagamentos", text: "Cada pagamento ligado à sua marcação, com recibo pronto a partilhar." },
+  { title: "Financeiro", text: "A receita do mês, comparada com a do mês anterior." },
+  { title: "Fidelização", needsClientApp: true, text: "Pontos, recompensas e promoções para quem volta." },
+  { title: "Galeria", needsClientApp: true, text: "As fotografias do seu trabalho, na página do seu espaço." },
+];
+
+export const VISIBLE_FEATURES = FEATURES.filter((feature) => CLIENT_APP_LAUNCHED || !feature.needsClientApp);
+
 export const SITE_DESCRIPTION =
   "Agenda+, gestão inteligente de agendamentos para salões, barbearias, spas e estética em Angola: agenda, clientes, equipa e pagamentos num só lugar.";
 
@@ -135,13 +160,19 @@ export const PAGE_LAST_MODIFIED: Record<(typeof PUBLIC_PATHS)[number], string> =
 };
 
 /*
- * Dados estruturados (Schema.org, JSON-LD): a NAUS Digital (Organization) faz e publica o
- * Agenda+ (SoftwareApplication) e o site. Só o que é verdade hoje: sem preços, ofertas,
- * avaliações, lojas de apps nem perfis sociais por confirmar.
+ * Dados estruturados (Schema.org, JSON-LD): a NAUS Digital (Organization) cria e publica o
+ * Agenda+ (SoftwareApplication) e o site, e é dona da marca Agenda+ (Brand, com o slogan e o
+ * ícone: o slogan não cabe no SoftwareApplication, que não tem essa propriedade). A ligação vai
+ * nos dois sentidos: o produto aponta para a empresa (creator, publisher, provider) e a empresa
+ * para a marca (brand). Só o que é verdade hoje: sem preços, ofertas, avaliações, morada, NIF,
+ * logótipo da empresa, lojas de apps nem perfis sociais por confirmar.
  */
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const BRAND_ID = `${SITE_URL}/#brand`;
 export const SOFTWARE_ID = `${SITE_URL}/#software`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;
+
+const ICON_URL = `${SITE_URL}/icon-512.png`;
 
 export const SITE_JSON_LD = {
   "@context": "https://schema.org",
@@ -151,6 +182,21 @@ export const SITE_JSON_LD = {
       "@id": ORGANIZATION_ID,
       name: COMPANY_NAME,
       email: COMPANY_EMAIL,
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        email: COMPANY_EMAIL,
+        availableLanguage: "pt",
+      },
+      areaServed: { "@type": "Country", name: "Angola" },
+      brand: { "@id": BRAND_ID },
+    },
+    {
+      "@type": "Brand",
+      "@id": BRAND_ID,
+      name: SITE_NAME,
+      slogan: SITE_TAGLINE,
+      logo: ICON_URL,
     },
     {
       "@type": "SoftwareApplication",
@@ -158,13 +204,15 @@ export const SITE_JSON_LD = {
       name: SITE_NAME,
       url: SITE_URL,
       description: PRODUCT_DESCRIPTION,
-      image: `${SITE_URL}/icon-512.png`,
+      image: ICON_URL,
       // O painel no browser; a app do cliente (Android) instala-se pelo APK, fora das lojas.
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       inLanguage: "pt-AO",
       countriesSupported: "AO",
       audience: { "@type": "BusinessAudience", audienceType: SITE_AUDIENCE },
+      featureList: VISIBLE_FEATURES.map(({ title, text }) => `${title} — ${text}`),
+      creator: { "@id": ORGANIZATION_ID },
       publisher: { "@id": ORGANIZATION_ID },
       provider: { "@id": ORGANIZATION_ID },
     },
