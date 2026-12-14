@@ -1,5 +1,15 @@
-// Endereço público do site (sem "/" no fim): base dos metadados, do robots.txt e do sitemap.xml.
-export const SITE_URL = (process.env.NEXT_APP_URL ?? "http://localhost:3001").replace(/\/$/, "");
+// Domínio oficial: o que o Google indexa e o que vai no sitemap.xml.
+const OFFICIAL_SITE_URL = "https://www.agendaplus.online";
+
+/*
+ * Endereço público do site (sem "/" no fim): base dos metadados, do robots.txt e do sitemap.xml.
+ * Separado do NEXT_APP_URL de propósito: esse fixa o redirect do login com Google e ainda aponta
+ * para o domínio da Vercel; usá-lo aqui punha URLs desse domínio no sitemap ("URL não permitida").
+ */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.NODE_ENV === "production" ? OFFICIAL_SITE_URL : "http://localhost:3001")
+).replace(/\/$/, "");
 
 // As páginas que os motores de busca devem indexar (vão para o sitemap.xml).
 export const PUBLIC_PATHS = ["/login", "/cadastro", "/termos", "/termos/privacidade"] as const;
