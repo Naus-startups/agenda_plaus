@@ -170,12 +170,12 @@ export default function Home() {
             <a
               href={ANDROID_APK_URL}
               download
-              aria-label="Baixar a app Agenda+ para Android (APK)"
+              aria-label="Baixar a app Agenda+ para clientes, para Android (APK)"
               className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--l-hairline)] px-3 transition-colors hover:bg-[var(--l-alt)] active:scale-[0.97] ${focusRing}`}
             >
               <Download aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
               <span>
-                Baixar<span className="hidden sm:inline"> para Android</span>
+                App<span className="hidden sm:inline"> para clientes</span>
               </span>
             </a>
             <Link
@@ -203,7 +203,7 @@ export default function Home() {
                 Criar conta
               </Link>
               <TextLink href={ANDROID_APK_URL} download>
-                Baixar para Android
+                Baixar a app para clientes (Android)
               </TextLink>
             </div>
           </div>
@@ -286,7 +286,7 @@ export default function Home() {
               Comece hoje.
             </h2>
             <p className="mx-auto mt-5 max-w-[520px] text-[19px] leading-[1.45] text-pretty text-[var(--l-muted)] sm:text-[21px]">
-              Crie a conta do seu espaço no {SITE_NAME}, ou instale a app no seu telemóvel Android.
+              Crie a conta do seu espaço no {SITE_NAME}. Os seus clientes marcam pela app Agenda+ para Android.
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
               <Link href="/cadastro" className={primaryButton}>
@@ -294,7 +294,7 @@ export default function Home() {
               </Link>
               <a href={ANDROID_APK_URL} download className={secondaryButton}>
                 <Download aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
-                Baixar para Android
+                App para clientes
               </a>
             </div>
             <p className="mt-6 text-[14px] text-[var(--l-muted)]">
@@ -319,7 +319,7 @@ export default function Home() {
                 <FooterLink href="#funcionalidades">Funcionalidades</FooterLink>
                 <FooterLink href="#para-quem">Para quem</FooterLink>
                 <FooterLink href={ANDROID_APK_URL} download>
-                  Baixar para Android
+                  App para clientes (Android)
                 </FooterLink>
               </FooterColumn>
               <FooterColumn title="Conta">

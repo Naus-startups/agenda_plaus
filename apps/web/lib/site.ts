@@ -42,11 +42,14 @@ export const SITE_NAME = "Agenda+";
 export const SITE_TAGLINE = "Menos complexidade. Mais possibilidades.";
 export const SITE_TITLE = "Agenda+ — Gestão Inteligente de Negócios e Agendamentos";
 /*
- * O instalador Android (APK) da app Agenda+. Por omissão é o ficheiro em
- * public/downloads/agenda-plus.apk; com NEXT_PUBLIC_ANDROID_APK_URL pode apontar para fora
- * (ex.: o link de uma build do EAS ou de um release no GitHub), sem mexer no código.
+ * O instalador Android (APK) da app Agenda+ dos clientes (onde marcam), não do painel.
+ * Por omissão é o artefacto da build "preview" do EAS (2fc4a030…, 03/12/2026): com ~103 MB não
+ * cabe no repositório (o GitHub recusa ficheiros acima de 100 MB). Numa build nova, trocar este
+ * link ou definir NEXT_PUBLIC_ANDROID_APK_URL na Vercel.
  */
-export const ANDROID_APK_URL = process.env.NEXT_PUBLIC_ANDROID_APK_URL || "/downloads/agenda-plus.apk";
+export const ANDROID_APK_URL =
+  process.env.NEXT_PUBLIC_ANDROID_APK_URL ||
+  "https://expo.dev/artifacts/eas/LKtkm_79XY1rDy9WbNZJT_olt72pXdP7xW2890GO2kU.apk";
 
 export const SITE_DESCRIPTION =
   "Simplifique a gestão do seu negócio com o Agenda+. Uma plataforma inteligente para gerir agendamentos, clientes, serviços e operações num único espaço.";
