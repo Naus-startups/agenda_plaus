@@ -41,9 +41,9 @@ const PAGE_JSON_LD = {
 };
 
 /*
- * A app Agenda+ (a dos clientes) ainda não está nas lojas. Enquanto for false, a página não fala
- * do que só funciona através dela: a fidelização (pontos e recompensas de quem tem conta na app)
- * e a galeria (mostrada na página do espaço na app). No dia do lançamento basta passar a true.
+ * A app do cliente já se instala pelo APK (secção "A app do cliente"), mas ainda não está nas
+ * lojas. Enquanto for false, a página não fala da fidelização (pontos e recompensas de quem tem
+ * conta na app) nem da galeria (mostrada na página do espaço na app).
  */
 const CLIENT_APP_LAUNCHED = false;
 
@@ -69,6 +69,17 @@ const SAMPLE_DAY = [
   { time: "10:30", client: "Carla S.", service: "Nails · 1 h", confirmed: true },
   { time: "12:00", client: "Joana P.", service: "Pestanas e sobrancelhas · 45 min", confirmed: false },
   { time: "14:30", client: "Rui T.", service: "Corte e barba · 40 min", confirmed: true },
+];
+
+// Largura e margens laterais de todas as secções: ocupa o ecrã sem as linhas ficarem longas.
+const container = "mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12";
+
+// Os passos do cliente na app, do início à marcação na agenda do espaço.
+const CLIENT_APP_STEPS = [
+  "Encontra o seu espaço",
+  "Escolhe o serviço e o profissional",
+  "Escolhe o dia e a hora",
+  "A marcação chega à sua agenda",
 ];
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--l-link)]";
@@ -143,7 +154,7 @@ export default function Home() {
 
       {/* Barra translúcida: o conteúdo passa por baixo, desfocado. */}
       <header className="sticky top-0 z-40 bg-[color-mix(in_srgb,var(--l-bg)_80%,transparent)] backdrop-blur-xl backdrop-saturate-150">
-        <nav aria-label="Principal" className="mx-auto flex h-12 max-w-[1024px] items-center justify-between gap-3 px-4 sm:px-6">
+        <nav aria-label="Principal" className={`${container} flex h-12 items-center justify-between gap-3`}>
           <Link href="/" aria-label={SITE_NAME} className={`rounded-md ${focusRing}`}>
             <BrandLogo size={24} plusClassName="text-[var(--l-link)]" />
           </Link>
@@ -170,12 +181,12 @@ export default function Home() {
             <a
               href={ANDROID_APK_URL}
               download
-              aria-label="Baixar a app Agenda+ para clientes, para Android (APK)"
+              aria-label="Baixar a app do cliente Agenda+ para Android (APK)"
               className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--l-hairline)] px-3 transition-colors hover:bg-[var(--l-alt)] active:scale-[0.97] ${focusRing}`}
             >
               <Download aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
               <span>
-                App<span className="hidden sm:inline"> para clientes</span>
+                App<span className="hidden sm:inline"> do cliente</span>
               </span>
             </a>
             <Link
@@ -189,27 +200,32 @@ export default function Home() {
       </header>
 
       <main className="flex-1">
-        {/* ABERTURA */}
-        <section className="overflow-hidden px-4 pb-20 pt-16 text-center sm:px-6 sm:pb-28 sm:pt-24">
-          <div className="fade-up mx-auto max-w-[880px]">
-            <h1 className="text-[clamp(40px,8vw,80px)] font-semibold leading-[1.05] tracking-[-0.035em] text-balance">
-              {SITE_TAGLINE}
-            </h1>
-            <p className="mx-auto mt-6 max-w-[640px] text-[19px] leading-[1.45] text-pretty text-[var(--l-muted)] sm:text-[21px]">
-              A agenda, os clientes, a equipa e os pagamentos do seu espaço, num só lugar.
-            </p>
-            <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-6">
-              <Link href="/cadastro" className={primaryButton}>
-                Criar conta
-              </Link>
-              <TextLink href={ANDROID_APK_URL} download>
-                Baixar a app para clientes (Android)
-              </TextLink>
+        {/* ABERTURA: texto à esquerda e a agenda à direita em ecrãs largos; empilhado no telemóvel. */}
+        <section className="overflow-hidden pb-20 pt-14 sm:pb-28 sm:pt-20 lg:pt-24">
+          <div className={`${container} grid items-center gap-14 lg:grid-cols-[1.15fr_1fr] lg:gap-16`}>
+            <div className="fade-up text-center lg:text-left">
+              {/* Uma frase por linha; o texto inteiro continua no SITE_TAGLINE (metadados, logótipo). */}
+              <h1 className="text-[clamp(40px,7vw,72px)] font-semibold leading-[1.05] tracking-[-0.035em] lg:text-[52px] xl:text-[60px]">
+                {SITE_TAGLINE.split(". ").map((sentence, index, all) => (
+                  <span key={sentence} className="block">
+                    {index < all.length - 1 ? `${sentence}.` : sentence}
+                  </span>
+                ))}
+              </h1>
+              <p className="mx-auto mt-6 max-w-[560px] text-[19px] leading-[1.45] text-pretty text-[var(--l-muted)] sm:text-[21px] lg:mx-0">
+                A agenda, os clientes, a equipa e os pagamentos do seu espaço, num só lugar.
+              </p>
+              <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-6 lg:justify-start">
+                <Link href="/cadastro" className={primaryButton}>
+                  Criar conta
+                </Link>
+                <TextLink href="#app-do-cliente">Conheça a app do cliente</TextLink>
+              </div>
             </div>
-          </div>
 
-          <div className="fade-up mt-16 [animation-delay:120ms] sm:mt-20">
-            <DayPreview />
+            <div className="fade-up [animation-delay:120ms]">
+              <DayPreview />
+            </div>
           </div>
         </section>
 
@@ -217,9 +233,9 @@ export default function Home() {
         <section
           id="funcionalidades"
           aria-labelledby="funcionalidades-titulo"
-          className="scroll-mt-12 bg-black px-4 py-24 text-white sm:px-6 sm:py-32 dark:bg-[#161617]"
+          className="scroll-mt-12 bg-black py-24 text-white sm:py-32 dark:bg-[#161617]"
         >
-          <div className="mx-auto max-w-[1024px]">
+          <div className={container}>
             <h2
               id="funcionalidades-titulo"
               className="max-w-[720px] text-[40px] font-semibold leading-[1.08] tracking-[-0.03em] text-balance sm:text-[56px]"
@@ -241,13 +257,59 @@ export default function Home() {
           </div>
         </section>
 
+        {/* A APP DO CLIENTE: o APK é a app dos clientes do espaço, não o painel do negócio. */}
+        <section
+          id="app-do-cliente"
+          aria-labelledby="app-do-cliente-titulo"
+          className="scroll-mt-12 bg-[var(--l-alt)] py-24 sm:py-32"
+        >
+          <div className={`${container} grid items-center gap-14 lg:grid-cols-2 lg:gap-20`}>
+            <div>
+              <h2
+                id="app-do-cliente-titulo"
+                className="text-[40px] font-semibold leading-[1.08] tracking-[-0.03em] text-balance sm:text-[56px]"
+              >
+                A app do cliente.
+              </h2>
+              <p className="mt-5 max-w-[520px] text-[19px] leading-[1.45] text-pretty text-[var(--l-muted)] sm:text-[21px]">
+                É a app que os seus clientes instalam no telemóvel para marcar no seu espaço, sem
+                telefonemas nem mensagens. A gestão do negócio continua aqui, no painel.
+              </p>
+              <div className="mt-9">
+                <a href={ANDROID_APK_URL} download className={primaryButton}>
+                  <Download aria-hidden="true" className="mr-2 h-4 w-4" strokeWidth={2} />
+                  Baixar a app do cliente
+                </a>
+                <p className="mt-4 max-w-[440px] text-[14px] leading-[1.45] text-[var(--l-muted)]">
+                  Para Android (ficheiro APK). Ao instalar, o telemóvel pode pedir para permitir apps
+                  desta origem.
+                </p>
+              </div>
+            </div>
+
+            <ol className="overflow-hidden rounded-[22px] bg-[var(--l-bg)] dark:bg-[#1c1c1e]">
+              {CLIENT_APP_STEPS.map((step, index) => (
+                <li
+                  key={step}
+                  className="flex items-center gap-5 border-b border-[var(--l-hairline)]/60 px-6 py-5 last:border-b-0 sm:px-8 sm:py-6"
+                >
+                  <span className="w-6 shrink-0 text-[21px] font-semibold tabular-nums text-[var(--l-muted)]">
+                    {index + 1}
+                  </span>
+                  <span className="text-[19px] font-medium">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
         {/* PARA QUEM */}
         <section
           id="para-quem"
           aria-labelledby="para-quem-titulo"
-          className="scroll-mt-12 px-4 py-24 sm:px-6 sm:py-32"
+          className="scroll-mt-12 py-24 sm:py-32"
         >
-          <div className="mx-auto max-w-[1024px]">
+          <div className={container}>
             <h2
               id="para-quem-titulo"
               className="max-w-[720px] text-[40px] font-semibold leading-[1.08] tracking-[-0.03em] text-balance sm:text-[56px]"
@@ -258,7 +320,7 @@ export default function Home() {
               Barbearias, salões, estúdios de nails, spas e muitos outros espaços onde cada hora conta.
             </p>
 
-            <ul className="mt-14 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+            <ul className="mt-14 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-6">
               {BUSINESS_CATEGORIES.map((category) => (
                 <li key={category} className="group">
                   <div className="overflow-hidden rounded-[18px] bg-[var(--l-alt)]">
@@ -267,7 +329,7 @@ export default function Home() {
                       alt=""
                       width={400}
                       height={400}
-                      sizes="(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw"
+                      sizes="(min-width: 1024px) 200px, (min-width: 640px) 33vw, 50vw"
                       className="aspect-square w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     />
                   </div>
@@ -279,14 +341,14 @@ export default function Home() {
         </section>
 
         {/* FECHO */}
-        <section className="bg-[var(--l-alt)] px-4 py-24 text-center sm:px-6 sm:py-32">
+        <section className="bg-[var(--l-alt)] px-5 py-24 text-center sm:px-8 sm:py-32">
           <div className="mx-auto max-w-[720px]">
             <BrandIcon size={64} className="mx-auto" />
             <h2 className="mt-8 text-[40px] font-semibold leading-[1.08] tracking-[-0.03em] text-balance sm:text-[56px]">
               Comece hoje.
             </h2>
             <p className="mx-auto mt-5 max-w-[520px] text-[19px] leading-[1.45] text-pretty text-[var(--l-muted)] sm:text-[21px]">
-              Crie a conta do seu espaço no {SITE_NAME}. Os seus clientes marcam pela app Agenda+ para Android.
+              Crie a conta do seu espaço no {SITE_NAME} e partilhe a app do cliente com quem marca consigo.
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
               <Link href="/cadastro" className={primaryButton}>
@@ -294,7 +356,7 @@ export default function Home() {
               </Link>
               <a href={ANDROID_APK_URL} download className={secondaryButton}>
                 <Download aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
-                App para clientes
+                App do cliente
               </a>
             </div>
             <p className="mt-6 text-[14px] text-[var(--l-muted)]">
@@ -307,35 +369,38 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="bg-[var(--l-alt)] px-4 text-[12px] text-[var(--l-muted)] sm:px-6">
-        <div className="mx-auto max-w-[1024px] border-t border-[var(--l-hairline)] pb-8 pt-10">
-          <div className="flex flex-col gap-10 sm:flex-row sm:justify-between">
-            <div>
-              <BrandLogo size={32} tagline plusClassName="text-[var(--l-link)]" className="text-[var(--l-text)]" />
+      <footer className="bg-[var(--l-alt)] text-[12px] text-[var(--l-muted)]">
+        <div className={container}>
+          <div className="border-t border-[var(--l-hairline)] pb-8 pt-10">
+            <div className="flex flex-col gap-10 sm:flex-row sm:justify-between">
+              <div>
+                <BrandLogo size={32} tagline plusClassName="text-[var(--l-link)]" className="text-[var(--l-text)]" />
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-14 gap-y-8 sm:grid-cols-3">
+                <FooterColumn title="Produto">
+                  <FooterLink href="#funcionalidades">Funcionalidades</FooterLink>
+                  <FooterLink href="#para-quem">Para quem</FooterLink>
+                  <FooterLink href="#app-do-cliente">App do cliente</FooterLink>
+                  <FooterLink href={ANDROID_APK_URL} download>
+                    Baixar a app do cliente (Android)
+                  </FooterLink>
+                </FooterColumn>
+                <FooterColumn title="Conta">
+                  <FooterLink href="/cadastro">Criar conta</FooterLink>
+                  <FooterLink href="/login">Entrar</FooterLink>
+                </FooterColumn>
+                <FooterColumn title="Legal">
+                  <FooterLink href="/termos">Termos de utilização</FooterLink>
+                  <FooterLink href="/termos/privacidade">Política de privacidade</FooterLink>
+                </FooterColumn>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-14 gap-y-8 sm:grid-cols-3">
-              <FooterColumn title="Produto">
-                <FooterLink href="#funcionalidades">Funcionalidades</FooterLink>
-                <FooterLink href="#para-quem">Para quem</FooterLink>
-                <FooterLink href={ANDROID_APK_URL} download>
-                  App para clientes (Android)
-                </FooterLink>
-              </FooterColumn>
-              <FooterColumn title="Conta">
-                <FooterLink href="/cadastro">Criar conta</FooterLink>
-                <FooterLink href="/login">Entrar</FooterLink>
-              </FooterColumn>
-              <FooterColumn title="Legal">
-                <FooterLink href="/termos">Termos de utilização</FooterLink>
-                <FooterLink href="/termos/privacidade">Política de privacidade</FooterLink>
-              </FooterColumn>
-            </div>
+            <p className="mt-10 border-t border-[var(--l-hairline)] pt-5">
+              Copyright © {new Date().getFullYear()} Naus. Todos os direitos reservados.
+            </p>
           </div>
-
-          <p className="mt-10 border-t border-[var(--l-hairline)] pt-5">
-            Copyright © {new Date().getFullYear()} Naus. Todos os direitos reservados.
-          </p>
         </div>
       </footer>
     </div>
