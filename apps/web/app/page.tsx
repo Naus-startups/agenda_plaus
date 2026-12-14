@@ -99,10 +99,10 @@ const FAQ_JSON_LD = {
 
 // Ilustração da agenda do dia (não é uma captura): nomes de exemplo, estados reais do painel.
 const SAMPLE_DAY = [
-  { time: "09:00", client: "Ana M.", service: "Tranças · 3 h", confirmed: true },
-  { time: "10:30", client: "Carla S.", service: "Nails · 1 h", confirmed: true },
-  { time: "12:00", client: "Joana P.", service: "Pestanas e sobrancelhas · 45 min", confirmed: false },
-  { time: "14:30", client: "Rui T.", service: "Corte e barba · 40 min", confirmed: true },
+  { time: "09:00", client: "Faustino", service: "Corte e barba · 40 min", confirmed: true },
+  { time: "10:30", client: "Clay", service: "Massagem · 1 h", confirmed: true },
+  { time: "12:00", client: "Simão", service: "Tatuagem · 2 h", confirmed: false },
+  { time: "14:30", client: "Monteiro", service: "Corte de cabelo · 30 min", confirmed: true },
 ];
 
 // Os passos do cliente na app, do início à marcação na agenda do espaço.
@@ -112,6 +112,112 @@ const CLIENT_APP_STEPS = [
   "Escolhe o dia e a hora",
   "A marcação chega à sua agenda",
 ];
+
+// Ilustração do passo "Data e horário" da marcação na app (booking/date.tsx), com o azul da app.
+const SAMPLE_DAYS = [
+  { day: "Seg", number: 15 },
+  { day: "Ter", number: 16, selected: true },
+  { day: "Qua", number: 17 },
+  { day: "Qui", number: 18 },
+  { day: "Sex", number: 19 },
+];
+const SAMPLE_TIMES = ["09:00", "10:30", "11:15", "13:00", "14:30", "16:00"];
+const SAMPLE_TIME = "10:30";
+const BOOKING_STEP_LABELS = ["Serviço", "Profissional", "Data", "Confirmar"];
+
+function ClientAppPreview() {
+  return (
+    <div
+      role="img"
+      aria-label="Ilustração da app do cliente do Agenda+: o passo de escolher o dia e a hora de uma marcação."
+      className="mx-auto w-full max-w-[300px] rounded-[48px] bg-[#1d1d1f] p-[10px] shadow-[0_30px_60px_-20px_rgb(0_0_0/0.35)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.12)]"
+    >
+      <div className="relative overflow-hidden rounded-[38px] bg-[#F5F5F2] text-black dark:bg-black dark:text-white">
+        {/* Barra de estado, com a ilha ao centro */}
+        <div className="flex items-center justify-between px-7 pb-1 pt-3 text-[12px] font-semibold">
+          <span>9:41</span>
+          <span aria-hidden="true" className="h-[22px] w-[76px] rounded-full bg-black" />
+          <span className="tracking-tight">5G</span>
+        </div>
+
+        <div className="px-4 pb-4">
+          {/* Topo da marcação: voltar, título e os quatro passos */}
+          <div className="flex items-center pt-2">
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[18px] leading-none dark:bg-[#1c1c1e]"
+            >
+              ‹
+            </span>
+            <p className="flex-1 pr-8 text-center text-[15px] font-semibold">Data e horário</p>
+          </div>
+          <div className="mt-3 grid grid-cols-4 gap-1.5">
+            {BOOKING_STEP_LABELS.map((label, index) => (
+              <div key={label}>
+                <span className={`block h-1 rounded-full ${index < 3 ? "bg-[#1451D6]" : "bg-black/10 dark:bg-white/15"}`} />
+                <span
+                  className={`mt-1 block truncate text-[9px] ${index === 2 ? "font-semibold text-[#1451D6]" : "text-black/45 dark:text-white/50"}`}
+                >
+                  {label}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* O serviço escolhido */}
+          <div className="mt-4 rounded-2xl bg-white px-3.5 py-3 dark:bg-[#1c1c1e]">
+            <p className="text-[10px] text-black/45 dark:text-white/50">Serviço</p>
+            <p className="mt-0.5 text-[14px] font-semibold">Tranças</p>
+            <p className="text-[11px] text-black/55 dark:text-white/60">180 min · 25 000 Kz</p>
+          </div>
+
+          <p className="mt-4 text-[13px] font-semibold">Escolha o melhor dia</p>
+          <div className="mt-2 grid grid-cols-5 gap-1.5">
+            {SAMPLE_DAYS.map(({ day, number, selected }) => (
+              <div
+                key={number}
+                className={`rounded-xl py-2 text-center ${selected ? "bg-[#1451D6] text-white" : "bg-white dark:bg-[#1c1c1e]"}`}
+              >
+                <span className={`block text-[9px] ${selected ? "" : "text-black/45 dark:text-white/50"}`}>{day}</span>
+                <span className="block text-[15px] font-semibold tabular-nums">{number}</span>
+                <span className={`block text-[9px] ${selected ? "" : "text-black/45 dark:text-white/50"}`}>dez</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 flex items-baseline justify-between">
+            <p className="text-[13px] font-semibold">Quando prefere?</p>
+            <p className="text-[10px] text-black/45 dark:text-white/50">Luanda</p>
+          </div>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            {SAMPLE_TIMES.map((time) => (
+              <span
+                key={time}
+                className={`rounded-xl py-2 text-center text-[13px] font-medium tabular-nums ${
+                  time === SAMPLE_TIME ? "bg-[#1451D6] text-white" : "bg-white dark:bg-[#1c1c1e]"
+                }`}
+              >
+                {time}
+              </span>
+            ))}
+          </div>
+
+          {/* O resumo e o botão de continuar, no fundo do ecrã */}
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-white px-3.5 py-3 dark:bg-[#1c1c1e]">
+            <div className="min-w-0">
+              <p className="text-[10px] text-black/45 dark:text-white/50">O seu agendamento</p>
+              <p className="truncate text-[13px] font-semibold">Ter, 16 dez · {SAMPLE_TIME}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-[#1451D6] px-4 py-2 text-[12px] font-semibold text-white">
+              Continuar
+            </span>
+          </div>
+          <span aria-hidden="true" className="mx-auto mt-4 block h-1 w-28 rounded-full bg-black/80 dark:bg-white/80" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function DayPreview() {
   return (
@@ -234,12 +340,28 @@ export default function Home() {
               id="app-do-cliente-titulo"
               className="text-[40px] font-semibold leading-[1.08] tracking-[-0.03em] text-balance sm:text-[56px]"
             >
-              A app do cliente.
+              A app do cliente. Já a funcionar.
             </h2>
             <p className="mt-5 max-w-[520px] text-[19px] leading-[1.45] text-pretty text-[var(--l-muted)] sm:text-[21px]">
-              É a app que os seus clientes vão instalar no telemóvel para marcar no seu espaço, sem
-              telefonemas nem mensagens. A gestão do negócio continua aqui, no painel.
+              Os seus clientes instalam-na no telemóvel e marcam no seu espaço em poucos toques, sem
+              telefonemas nem mensagens. Cada marcação chega à sua agenda a aguardar confirmação, e a
+              gestão do negócio continua aqui, no painel.
             </p>
+
+            <ol className="mt-8 max-w-[520px] border-t border-[var(--l-hairline)]">
+              {CLIENT_APP_STEPS.map((step, index) => (
+                <li
+                  key={step}
+                  className="flex items-center gap-4 border-b border-[var(--l-hairline)] py-3.5"
+                >
+                  <span className="w-5 shrink-0 text-[17px] font-semibold tabular-nums text-[var(--l-muted)]">
+                    {index + 1}
+                  </span>
+                  <span className="text-[17px] font-medium">{step}</span>
+                </li>
+              ))}
+            </ol>
+
             <div className="mt-9">
               <ApkDownload />
               <p className="mt-6">
@@ -248,19 +370,7 @@ export default function Home() {
             </div>
           </div>
 
-          <ol className="overflow-hidden rounded-[22px] bg-[var(--l-bg)] dark:bg-[#1c1c1e]">
-            {CLIENT_APP_STEPS.map((step, index) => (
-              <li
-                key={step}
-                className="flex items-center gap-5 border-b border-[var(--l-hairline)]/60 px-6 py-5 last:border-b-0 sm:px-8 sm:py-6"
-              >
-                <span className="w-6 shrink-0 text-[21px] font-semibold tabular-nums text-[var(--l-muted)]">
-                  {index + 1}
-                </span>
-                <span className="text-[19px] font-medium">{step}</span>
-              </li>
-            ))}
-          </ol>
+          <ClientAppPreview />
         </div>
       </section>
 
