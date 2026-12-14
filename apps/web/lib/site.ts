@@ -12,7 +12,15 @@ export const SITE_URL = (
 ).replace(/\/$/, "");
 
 // As páginas que os motores de busca devem indexar (vão para o sitemap.xml).
-export const PUBLIC_PATHS = ["/", "/login", "/cadastro", "/termos", "/termos/privacidade"] as const;
+export const PUBLIC_PATHS = [
+  "/",
+  "/perguntas-frequentes",
+  "/app-do-cliente",
+  "/login",
+  "/cadastro",
+  "/termos",
+  "/termos/privacidade",
+] as const;
 
 /*
  * Uma regra por área, para o robots.txt e os cabeçalhos não se contradizerem:
@@ -117,6 +125,8 @@ export function absoluteUrl(path: (typeof PUBLIC_PATHS)[number]) {
  */
 export const PAGE_LAST_MODIFIED: Record<(typeof PUBLIC_PATHS)[number], string> = {
   "/": "2026-12-14", // definição do produto e perguntas frequentes
+  "/perguntas-frequentes": "2026-12-14", // página criada
+  "/app-do-cliente": "2026-12-14", // página criada
   "/login": "2026-10-31", // 57e7950: novo ecrã de entrada (AuthShell)
   "/cadastro": "2026-10-31", // 57e7950: novo ecrã de registo (AuthShell)
   "/termos": "2026-12-14", // d9ef868: novo email na secção "13. Contacto"
@@ -179,8 +189,14 @@ const BREADCRUMB_NAMES: Partial<Record<(typeof PUBLIC_PATHS)[number], string>> =
  * WebPage de uma página pública, ligado ao site e ao Agenda+ pelos @id do SITE_JSON_LD (que o
  * layout põe em todas as páginas). Fora da inicial leva também o BreadcrumbList, um nível por
  * segmento do endereço: /termos/privacidade → Início › Termos de Utilização › Política de Privacidade.
+ * `extra` acrescenta ao WebPage (ex.: @type FAQPage e mainEntity na página de perguntas).
  */
-export function pageJsonLd(path: (typeof PUBLIC_PATHS)[number], name: string, description: string) {
+export function pageJsonLd(
+  path: (typeof PUBLIC_PATHS)[number],
+  name: string,
+  description: string,
+  extra: Record<string, unknown> = {},
+) {
   const url = absoluteUrl(path);
   const pageId = `${path === "/" ? `${SITE_URL}/` : url}#webpage`;
   const breadcrumbId = `${url}#breadcrumb`;
@@ -196,6 +212,7 @@ export function pageJsonLd(path: (typeof PUBLIC_PATHS)[number], name: string, de
     isPartOf: { "@id": WEBSITE_ID },
     about: { "@id": SOFTWARE_ID },
     ...(path === "/" ? {} : { breadcrumb: { "@id": breadcrumbId } }),
+    ...extra,
   };
 
   if (path === "/") return { "@context": "https://schema.org", ...webPage };
@@ -219,6 +236,21 @@ export function pageJsonLd(path: (typeof PUBLIC_PATHS)[number], name: string, de
       },
     ],
   };
+}
+
+/*
+ * Uma pergunta frequente: a resposta é texto simples porque vai igual para o FAQPage do
+ * JSON-LD; a ligação, se houver, fica à parte e só aparece na página.
+ */
+export type FaqItem = { question: string; answer: string; link?: { href: string; label: string } };
+
+// As perguntas no formato do Schema.org (mainEntity de um FAQPage).
+export function faqEntities(items: FaqItem[]) {
+  return items.map(({ question, answer }) => ({
+    "@type": "Question",
+    name: question,
+    acceptedAnswer: { "@type": "Answer", text: answer },
+  }));
 }
 
 // JSON.stringify não escapa "<": sem isto, um "</script>" no texto fecharia a tag.
