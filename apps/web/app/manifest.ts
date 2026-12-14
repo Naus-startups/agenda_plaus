@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
+import { PRODUCT_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
 // O painel instalado no ecrã inicial (Android/desktop) usa o ícone e as cores da marca.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Agenda+",
-    short_name: "Agenda+",
-    description: "Menos complexidade. Mais possibilidades. Agendamentos, clientes, serviços e equipa para negócios que trabalham por marcação.",
+    name: SITE_NAME,
+    short_name: SITE_NAME,
+    description: PRODUCT_DESCRIPTION,
     start_url: "/",
     display: "standalone",
     background_color: "#FFFFFF",

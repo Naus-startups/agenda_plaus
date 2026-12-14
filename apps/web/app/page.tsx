@@ -8,12 +8,13 @@ import { BrandIcon, BrandLogo } from "@/components/brand/BrandLogo";
 import { categoryImage } from "@/lib/category-images";
 import {
   ANDROID_APK_URL,
+  COMPANY_NAME,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_TAGLINE,
   SITE_TITLE,
-  SITE_URL,
   jsonLd,
+  pageJsonLd,
   pageMetadata,
 } from "@/lib/site";
 
@@ -28,17 +29,7 @@ import {
  */
 export const metadata: Metadata = pageMetadata("/", SITE_TITLE, SITE_DESCRIPTION);
 
-const PAGE_JSON_LD = {
-  "@context": "https://schema.org",
-  "@type": "WebPage",
-  "@id": `${SITE_URL}/#webpage`,
-  url: SITE_URL,
-  name: SITE_TITLE,
-  description: SITE_DESCRIPTION,
-  inLanguage: "pt-AO",
-  isPartOf: { "@id": `${SITE_URL}/#website` },
-  about: { "@id": `${SITE_URL}/#organization` },
-};
+const PAGE_JSON_LD = pageJsonLd("/", SITE_TITLE, SITE_DESCRIPTION);
 
 /*
  * A app do cliente já se instala pelo APK (secção "A app do cliente"), mas ainda não está nas
@@ -398,7 +389,7 @@ export default function Home() {
             </div>
 
             <p className="mt-10 border-t border-[var(--l-hairline)] pt-5">
-              Copyright © {new Date().getFullYear()} Naus. Todos os direitos reservados.
+              Copyright © {new Date().getFullYear()} {COMPANY_NAME}. Todos os direitos reservados.
             </p>
           </div>
         </div>

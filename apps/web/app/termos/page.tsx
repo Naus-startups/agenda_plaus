@@ -2,17 +2,21 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import Link from "next/link";
 import { ArrowLeft, FileText, Mail } from "lucide-react";
 import type { Metadata } from "next";
-import { pageMetadata } from "@/lib/site";
+import { jsonLd, pageJsonLd, pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = pageMetadata(
-  "/termos",
-  "Termos de Utilização",
-  "As regras de utilização do Agenda+: conta e acesso, uso da plataforma, dados, pagamentos e responsabilidades.",
-);
+const TITLE = "Termos de Utilização";
+const DESCRIPTION =
+  "As regras de utilização do Agenda+: conta e acesso, uso da plataforma, dados, pagamentos e responsabilidades.";
+
+export const metadata: Metadata = pageMetadata("/termos", TITLE, DESCRIPTION);
+
+// A página e o caminho até ela (Schema.org); o texto legal não muda.
+const PAGE_JSON_LD = pageJsonLd("/termos", TITLE, DESCRIPTION);
 
 export default function TermosPage() {
   return (
     <main className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(PAGE_JSON_LD) }} />
       <header className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">

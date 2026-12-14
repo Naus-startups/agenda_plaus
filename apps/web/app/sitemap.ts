@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { PUBLIC_PATHS, SITE_URL } from "@/lib/site";
+import { PAGE_LAST_MODIFIED, PUBLIC_PATHS, absoluteUrl } from "@/lib/site";
 
 const PRIORITY: Record<(typeof PUBLIC_PATHS)[number], number> = {
   "/": 1,
@@ -11,8 +11,9 @@ const PRIORITY: Record<(typeof PUBLIC_PATHS)[number], number> = {
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return PUBLIC_PATHS.map((path) => ({
-    // A página inicial é o próprio domínio, sem "/" no fim (é o canónico que ela declara).
-    url: path === "/" ? SITE_URL : `${SITE_URL}${path}`,
+    // O mesmo endereço que a página declara como canónico (a inicial sem "/" no fim).
+    url: absoluteUrl(path),
+    lastModified: PAGE_LAST_MODIFIED[path],
     changeFrequency: path.startsWith("/termos") ? "yearly" : "monthly",
     priority: PRIORITY[path],
   }));

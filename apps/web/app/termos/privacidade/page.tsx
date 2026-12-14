@@ -2,17 +2,21 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
-import { pageMetadata } from "@/lib/site";
+import { jsonLd, pageJsonLd, pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = pageMetadata(
-  "/termos/privacidade",
-  "Política de Privacidade",
-  "Como o Agenda+ recolhe, usa e protege os dados do seu espaço e dos seus clientes, e como exercer os seus direitos.",
-);
+const TITLE = "Política de Privacidade";
+const DESCRIPTION =
+  "Como o Agenda+ recolhe, usa e protege os dados do seu espaço e dos seus clientes, e como exercer os seus direitos.";
+
+export const metadata: Metadata = pageMetadata("/termos/privacidade", TITLE, DESCRIPTION);
+
+// A página e o caminho até ela (Schema.org); o texto legal não muda.
+const PAGE_JSON_LD = pageJsonLd("/termos/privacidade", TITLE, DESCRIPTION);
 
 export default function PrivacidadePage() {
   return (
     <main className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(PAGE_JSON_LD) }} />
       {/* HEADER */}
       <header className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">

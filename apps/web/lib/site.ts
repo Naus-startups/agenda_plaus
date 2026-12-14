@@ -41,6 +41,18 @@ export const PRIVATE_PATHS = [
 export const SITE_NAME = "Agenda+";
 export const SITE_TAGLINE = "Menos complexidade. Mais possibilidades.";
 export const SITE_TITLE = "Agenda+ — Gestão Inteligente de Negócios e Agendamentos";
+
+// A empresa que faz e publica o Agenda+. Escreve-se sempre "NAUS Digital".
+export const COMPANY_NAME = "NAUS Digital";
+export const COMPANY_EMAIL = "naus.digital.ao@gmail.com";
+
+// O posicionamento oficial e a descrição única do produto (Schema.org, manifest).
+export const SITE_POSITIONING = "Gestão inteligente de agendamentos para negócios que querem crescer.";
+export const SITE_AUDIENCE =
+  "Salões de beleza, barbearias, spas, estúdios de estética, tatuagem e outros negócios que trabalham por marcação.";
+export const PRODUCT_DESCRIPTION =
+  "O Agenda+ é gestão inteligente de agendamentos para negócios que querem crescer: a agenda, os clientes, os serviços, a equipa e os pagamentos do espaço num só lugar. Feito para salões de beleza, barbearias, spas, estúdios de estética, tatuagem e outros negócios que trabalham por marcação em Angola.";
+
 /*
  * O instalador Android (APK) da app Agenda+ dos clientes (onde marcam), não do painel.
  * Por omissão é o artefacto da build "preview" do EAS (2fc4a030…, 03/12/2026): com ~103 MB não
@@ -91,11 +103,32 @@ export function pageMetadata(path: (typeof PUBLIC_PATHS)[number], title: string,
   };
 }
 
+// Endereço absoluto e canónico de uma página pública: a inicial é o próprio domínio, sem "/".
+export function absoluteUrl(path: (typeof PUBLIC_PATHS)[number]) {
+  return path === "/" ? SITE_URL : `${SITE_URL}${path}`;
+}
+
 /*
- * Dados estruturados (Schema.org, JSON-LD): dizem ao Google quem publica o site e o que é o
- * Agenda+. Só o que é verdade hoje: sem preços, avaliações nem lojas de apps.
+ * Última alteração relevante de cada página (sitemap.xml e dateModified do JSON-LD): a data do
+ * commit que mudou o texto do conteúdo principal. Estilos, links de navegação, o rodapé do
+ * copyright e os metadados não contam. Não é a data do deploy: atualizar à mão.
+ */
+export const PAGE_LAST_MODIFIED: Record<(typeof PUBLIC_PATHS)[number], string> = {
+  "/": "2026-12-14", // 24094a7: secção "A app do cliente"
+  "/login": "2026-10-31", // 57e7950: novo ecrã de entrada (AuthShell)
+  "/cadastro": "2026-10-31", // 57e7950: novo ecrã de registo (AuthShell)
+  "/termos": "2026-12-14", // d9ef868: novo email na secção "13. Contacto"
+  "/termos/privacidade": "2026-12-14", // d9ef868: novo email na secção "12. Contacto"
+};
+
+/*
+ * Dados estruturados (Schema.org, JSON-LD): a NAUS Digital (Organization) faz e publica o
+ * Agenda+ (SoftwareApplication) e o site. Só o que é verdade hoje: sem preços, ofertas,
+ * avaliações, lojas de apps nem perfis sociais por confirmar.
  */
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const SOFTWARE_ID = `${SITE_URL}/#software`;
+export const WEBSITE_ID = `${SITE_URL}/#website`;
 
 export const SITE_JSON_LD = {
   "@context": "https://schema.org",
@@ -103,21 +136,88 @@ export const SITE_JSON_LD = {
     {
       "@type": "Organization",
       "@id": ORGANIZATION_ID,
+      name: COMPANY_NAME,
+      email: COMPANY_EMAIL,
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": SOFTWARE_ID,
       name: SITE_NAME,
       url: SITE_URL,
-      logo: `${SITE_URL}/icon-512.png`,
-      slogan: SITE_TAGLINE,
+      description: PRODUCT_DESCRIPTION,
+      image: `${SITE_URL}/icon-512.png`,
+      // Só o painel no browser: a app do cliente (Android) ainda é uma build interna, fora das lojas.
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      inLanguage: "pt-AO",
+      countriesSupported: "AO",
+      audience: { "@type": "BusinessAudience", audienceType: SITE_AUDIENCE },
+      publisher: { "@id": ORGANIZATION_ID },
+      provider: { "@id": ORGANIZATION_ID },
     },
     {
       "@type": "WebSite",
-      "@id": `${SITE_URL}/#website`,
+      "@id": WEBSITE_ID,
       name: SITE_NAME,
       url: SITE_URL,
       inLanguage: "pt-AO",
       publisher: { "@id": ORGANIZATION_ID },
+      about: { "@id": SOFTWARE_ID },
     },
   ],
 };
+
+// Nome de cada nível no BreadcrumbList; a última posição usa o nome da própria página.
+const BREADCRUMB_NAMES: Partial<Record<(typeof PUBLIC_PATHS)[number], string>> = {
+  "/": "Início",
+  "/termos": "Termos de Utilização",
+};
+
+/*
+ * WebPage de uma página pública, ligado ao site e ao Agenda+ pelos @id do SITE_JSON_LD (que o
+ * layout põe em todas as páginas). Fora da inicial leva também o BreadcrumbList, um nível por
+ * segmento do endereço: /termos/privacidade → Início › Termos de Utilização › Política de Privacidade.
+ */
+export function pageJsonLd(path: (typeof PUBLIC_PATHS)[number], name: string, description: string) {
+  const url = absoluteUrl(path);
+  const pageId = `${path === "/" ? `${SITE_URL}/` : url}#webpage`;
+  const breadcrumbId = `${url}#breadcrumb`;
+
+  const webPage = {
+    "@type": "WebPage",
+    "@id": pageId,
+    url,
+    name,
+    description,
+    inLanguage: "pt-AO",
+    dateModified: PAGE_LAST_MODIFIED[path],
+    isPartOf: { "@id": WEBSITE_ID },
+    about: { "@id": SOFTWARE_ID },
+    ...(path === "/" ? {} : { breadcrumb: { "@id": breadcrumbId } }),
+  };
+
+  if (path === "/") return { "@context": "https://schema.org", ...webPage };
+
+  const segments = path.split("/").filter(Boolean);
+  const trail = ["/", ...segments.map((_, i) => `/${segments.slice(0, i + 1).join("/")}`)] as (typeof PUBLIC_PATHS)[number][];
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPage,
+      {
+        "@type": "BreadcrumbList",
+        "@id": breadcrumbId,
+        itemListElement: trail.map((crumb, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: crumb === path ? name : BREADCRUMB_NAMES[crumb],
+          item: absoluteUrl(crumb),
+        })),
+      },
+    ],
+  };
+}
 
 // JSON.stringify não escapa "<": sem isto, um "</script>" no texto fecharia a tag.
 export function jsonLd(data: object): string {
