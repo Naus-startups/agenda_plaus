@@ -47,7 +47,7 @@ export const PRIVATE_PATHS = [
 
 // A identidade verbal num só sítio: o nome escreve-se sempre "Agenda+".
 export const SITE_NAME = "Agenda+";
-export const SITE_TAGLINE = "Organize hoje. Avance amanhã.";
+export const SITE_TAGLINE = "Menos complexidade. Mais possibilidades.";
 export const SITE_TITLE = "Agenda+ — Gestão inteligente de agendamentos para negócios";
 
 // A empresa que faz e publica o Agenda+. Escreve-se sempre "NAUS Digital".
@@ -66,8 +66,7 @@ export const PRODUCT_DESCRIPTION =
  * Por omissão é o artefacto da build "preview" do EAS (2fc4a030…, 03/12/2026): com ~103 MB não
  * cabe no repositório (o GitHub recusa ficheiros acima de 100 MB). Numa build nova, trocar este
  * link ou definir NEXT_PUBLIC_ANDROID_APK_URL na Vercel.
- * Hoje nenhuma página o mostra: é uma build interna de testes. Voltar a ligá-lo quando a app
- * estiver nas lojas (secção "A app do cliente" da página inicial).
+ * Aparece na barra das páginas públicas, na secção "A app do cliente" e em /app-do-cliente.
  */
 export const ANDROID_APK_URL =
   process.env.NEXT_PUBLIC_ANDROID_APK_URL ||
@@ -80,12 +79,14 @@ export const SITE_DESCRIPTION =
  * Título, descrição, endereço canónico e cartões de partilha (WhatsApp, Facebook, X) de uma
  * página pública. O openGraph de uma página substitui o do layout por inteiro, incluindo a
  * imagem do app/opengraph-image.png, por isso vai tudo aqui, imagem incluída.
+ * O alt descreve o que a imagem mostra, slogan antigo incluído (igual ao opengraph-image.alt.txt):
+ * ao trocar a imagem pelo SITE_TAGLINE, voltar a usá-lo aqui.
  */
 const SHARE_IMAGE = {
   url: "/opengraph-image.png",
   width: 1200,
   height: 630,
-  alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
+  alt: `${SITE_NAME} — Organize hoje. Avance amanhã.`,
 };
 
 export function pageMetadata(path: (typeof PUBLIC_PATHS)[number], title: string, description: string) {
@@ -126,7 +127,7 @@ export function absoluteUrl(path: (typeof PUBLIC_PATHS)[number]) {
 export const PAGE_LAST_MODIFIED: Record<(typeof PUBLIC_PATHS)[number], string> = {
   "/": "2026-12-14", // definição do produto e perguntas frequentes
   "/perguntas-frequentes": "2026-12-14", // página criada
-  "/app-do-cliente": "2026-12-14", // página criada
+  "/app-do-cliente": "2026-12-14", // download do APK
   "/login": "2026-10-31", // 57e7950: novo ecrã de entrada (AuthShell)
   "/cadastro": "2026-10-31", // 57e7950: novo ecrã de registo (AuthShell)
   "/termos": "2026-12-14", // d9ef868: novo email na secção "13. Contacto"
@@ -158,7 +159,7 @@ export const SITE_JSON_LD = {
       url: SITE_URL,
       description: PRODUCT_DESCRIPTION,
       image: `${SITE_URL}/icon-512.png`,
-      // Só o painel no browser: a app do cliente (Android) ainda é uma build interna, fora das lojas.
+      // O painel no browser; a app do cliente (Android) instala-se pelo APK, fora das lojas.
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       inLanguage: "pt-AO",

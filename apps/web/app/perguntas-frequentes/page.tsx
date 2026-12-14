@@ -14,7 +14,7 @@ import { COMPANY_EMAIL, COMPANY_NAME, SITE_NAME, faqEntities, pageJsonLd, pageMe
 /*
  * Todas as perguntas frequentes, por tema, com respostas mais completas do que as da página
  * inicial. Só factos confirmados no código: sem preços, planos, períodos gratuitos, métodos de
- * pagamento nem datas da app do cliente (ainda em testes). Ao mudar o produto, rever as respostas.
+ * pagamento nem lojas de apps (a app do cliente instala-se pelo APK). Ao mudar o produto, rever as respostas.
  */
 const TITLE = "Perguntas frequentes";
 const DESCRIPTION =
@@ -112,8 +112,8 @@ const TOPICS: { id: string; title: string; items: FaqItem[] }[] = [
       {
         question: "Os clientes já podem marcar sozinhos pelo telemóvel?",
         answer:
-          "Ainda não de forma pública. A app do cliente, onde cada cliente escolhe o espaço, o serviço, o profissional, o dia e a hora, está em fase de testes para Android e ainda não está disponível nas lojas. Enquanto isso, as marcações registam-se no painel.",
-        link: { href: "/app-do-cliente", label: "Saber mais sobre a app do cliente" },
+          "Sim. Na app do cliente, para Android, cada cliente escolhe o espaço, o serviço, o profissional, o dia e a hora, e a marcação chega à agenda do espaço a aguardar confirmação. A app baixa-se aqui no site, como ficheiro APK.",
+        link: { href: "/app-do-cliente", label: "Baixar a app do cliente" },
       },
     ],
   },

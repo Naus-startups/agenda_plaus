@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Download } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
-import { COMPANY_NAME, SITE_NAME, jsonLd, type FaqItem } from "@/lib/site";
+import { ANDROID_APK_URL, COMPANY_NAME, SITE_NAME, jsonLd, type FaqItem } from "@/lib/site";
 
 /*
  * As peças das páginas públicas (início, perguntas frequentes, app do cliente): a mesma barra,
@@ -22,9 +22,24 @@ export const primaryButton = `inline-flex min-h-11 items-center justify-center r
 export const sectionTitle = "max-w-[720px] text-[40px] font-semibold leading-[1.08] tracking-[-0.03em] text-balance sm:text-[56px]";
 export const sectionLead = "mt-5 max-w-[560px] text-[19px] leading-[1.45] text-pretty text-[var(--l-muted)] sm:text-[21px]";
 
-// Selo da app do cliente enquanto é uma build interna (sem link para o APK).
-export const testingBadge =
-  "inline-flex min-h-8 items-center rounded-full border border-[var(--l-hairline)] px-3.5 text-[14px] font-medium";
+/*
+ * O download do APK da app do cliente (a app onde os clientes do espaço marcam, não o painel),
+ * com a nota de instalação por baixo. Usado na secção da página inicial e em /app-do-cliente.
+ */
+export function ApkDownload() {
+  return (
+    <div>
+      <a href={ANDROID_APK_URL} download className={primaryButton}>
+        <Download aria-hidden="true" className="mr-2 h-4 w-4" strokeWidth={2} />
+        Baixar a app do cliente
+      </a>
+      <p className="mt-4 max-w-[440px] text-[14px] leading-[1.45] text-[var(--l-muted)]">
+        Para Android (ficheiro APK). É a app que os clientes instalam para marcar no espaço. Ao
+        instalar, o telemóvel pode pedir para permitir apps desta origem.
+      </p>
+    </div>
+  );
+}
 
 export function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -63,7 +78,7 @@ export function LandingShell({ jsonLdBlocks, children }: { jsonLdBlocks: object[
             <Link href="/#funcionalidades" className={`${navLink} md:inline`}>
               Funcionalidades
             </Link>
-            <Link href="/#para-quem" className={`${navLink} md:inline`}>
+            <Link href="/#para-quem" className={`${navLink} lg:inline`}>
               Para quem
             </Link>
             <Link href="/perguntas-frequentes" className={`${navLink} lg:inline`}>
@@ -72,6 +87,20 @@ export function LandingShell({ jsonLdBlocks, children }: { jsonLdBlocks: object[
             <Link href="/login" className={`${navLink} min-[400px]:inline`}>
               Entrar
             </Link>
+            {/* O APK da app dos clientes (onde marcam), não do painel: o texto tem de o dizer. */}
+            <a
+              href={ANDROID_APK_URL}
+              download
+              aria-label="Baixar a app do cliente Agenda+ para Android (APK), para os clientes marcarem"
+              title="App para os seus clientes marcarem no seu espaço — Android (APK)"
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--l-hairline)] px-3 transition-colors hover:bg-[var(--l-alt)] active:scale-[0.97] ${focusRing}`}
+            >
+              <Download aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
+              <span>
+                Baixar app<span className="hidden sm:inline"> do cliente</span>
+                <span className="hidden xl:inline"> (Android)</span>
+              </span>
+            </a>
             <Link
               href="/cadastro"
               className={`inline-flex h-8 items-center rounded-full bg-[#0071e3] px-3.5 text-white transition-colors hover:bg-[#0077ed] active:scale-[0.97] ${focusRing}`}

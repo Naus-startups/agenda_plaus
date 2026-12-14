@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  ApkDownload,
   LandingShell,
   PageIntro,
   TextLink,
@@ -8,18 +9,17 @@ import {
   primaryButton,
   sectionLead,
   sectionTitle,
-  testingBadge,
 } from "@/components/landing/Landing";
 import { SITE_NAME, pageJsonLd, pageMetadata } from "@/lib/site";
 
 /*
- * A app de marcações dos clientes (apps/mobile), explicada a partir do que a versão de testes
- * já faz. Ainda é uma build interna, fora das lojas: sem link para o APK, sem datas e sem o que
- * está escondido enquanto não for lançada (fidelização, galeria, avaliações).
+ * A app de marcações dos clientes (apps/mobile), explicada a partir do que já faz, com o
+ * download do APK para Android. Sem o que está escondido enquanto não estiver nas lojas
+ * (fidelização, galeria, avaliações).
  */
 const TITLE = "App do cliente";
 const DESCRIPTION =
-  "A app de marcações do Agenda+ para os clientes dos espaços: como funciona e em que ponto está. A versão para Android está em fase de testes.";
+  "A app de marcações do Agenda+ para os clientes dos espaços: como funciona e como baixar a versão para Android (APK).";
 
 export const metadata: Metadata = pageMetadata("/app-do-cliente", TITLE, DESCRIPTION);
 
@@ -73,13 +73,8 @@ export default function AppDoClientePage() {
         title={TITLE}
         lead={`A app de marcações do ${SITE_NAME} para os clientes de cada espaço: encontram o espaço, escolhem o serviço, o profissional, o dia e a hora, e marcam sem telefonemas nem mensagens.`}
       >
-        {/* Ainda é uma build interna: sem link de instalação nem datas. */}
         <div className="mt-10">
-          <p className={testingBadge}>Em fase de testes</p>
-          <p className="mt-4 max-w-[560px] text-[15px] leading-[1.5] text-[var(--l-muted)]">
-            A versão para Android está em fase de testes e ainda não está disponível nas lojas. Esta página
-            descreve o que a versão de testes já faz.
-          </p>
+          <ApkDownload />
         </div>
       </PageIntro>
 

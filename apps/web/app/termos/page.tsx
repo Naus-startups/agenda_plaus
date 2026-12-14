@@ -52,7 +52,7 @@ export default function TermosPage() {
                 </a>
 
                 <a
-                  href="#slotix"
+                  href="#sobre"
                   className="block rounded-md px-2 py-1.5 hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
                 >
                   Sobre o Agenda+
@@ -128,11 +128,11 @@ export default function TermosPage() {
               </p>
 
               <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
-                Termos de Uso
+                Termos de Utilização
               </h1>
 
               <p className="mt-4 max-w-2xl text-sm leading-6 text-[var(--muted)] sm:text-base">
-                Estes Termos de Uso estabelecem as condições aplicáveis à
+                Estes Termos de Utilização estabelecem as condições aplicáveis à
                 utilização da plataforma Agenda+.
               </p>
 
@@ -149,7 +149,7 @@ export default function TermosPage() {
 
                 <p className="mt-3">
                   Ao criar uma conta, acessar ou utilizar o Agenda+, você declara
-                  que leu, compreendeu e concorda com estes Termos de Uso e com
+                  que leu, compreendeu e concorda com estes Termos de Utilização e com
                   a Política de Privacidade.
                 </p>
 
@@ -159,7 +159,7 @@ export default function TermosPage() {
                 </p>
               </section>
 
-              <section id="slotix">
+              <section id="sobre">
                 <h2 className="text-lg font-semibold text-[var(--foreground)]">
                   2. Sobre o Agenda+
                 </h2>
@@ -368,7 +368,7 @@ export default function TermosPage() {
                   </h2>
 
                   <p className="mt-3">
-                    Para dúvidas relacionadas com estes Termos de Uso, entre em
+                    Para dúvidas relacionadas com estes Termos de Utilização, entre em
                     contacto com a equipa da NAUS.
                   </p>
 
@@ -394,7 +394,7 @@ export default function TermosPage() {
 
           <div className="flex gap-4">
             <Link href="/termos" className="text-[var(--muted)] hover:text-[var(--foreground)]">
-              Termos de Uso
+              Termos de Utilização
             </Link>
 
             <Link href="/termos/privacidade" className="hover:text-[var(--foreground)]">

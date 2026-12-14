@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BUSINESS_CATEGORIES } from "@slotix/types";
 import { BrandIcon } from "@/components/brand/BrandLogo";
-import { FaqList, LandingShell, TextLink, container, focusRing, primaryButton, testingBadge } from "@/components/landing/Landing";
+import { ApkDownload, FaqList, LandingShell, TextLink, container, focusRing, primaryButton } from "@/components/landing/Landing";
 import { categoryImage } from "@/lib/category-images";
 import { joinPt } from "@/lib/utils";
 import {
@@ -35,10 +35,9 @@ export const metadata: Metadata = pageMetadata("/", SITE_TITLE, SITE_DESCRIPTION
 const PAGE_JSON_LD = pageJsonLd("/", SITE_TITLE, SITE_DESCRIPTION);
 
 /*
- * A app do cliente ainda está em testes (build interna, fora das lojas): a secção "A app do
- * cliente" apresenta-a como tal, sem link para o APK. Enquanto for false, a página também não
- * fala da fidelização (pontos e recompensas de quem tem conta na app) nem da galeria (mostrada
- * na página do espaço na app).
+ * A app do cliente já se instala pelo APK (secção "A app do cliente" e botão na barra), mas
+ * ainda não está nas lojas. Enquanto for false, a página não fala da fidelização (pontos e
+ * recompensas de quem tem conta na app) nem da galeria (mostrada na página do espaço na app).
  */
 const CLIENT_APP_LAUNCHED = false;
 
@@ -89,9 +88,8 @@ const FAQS: FaqItem[] = [
   },
   {
     question: "Como é que os clientes fazem marcações?",
-    // A app do cliente é uma build interna: não dizer que está disponível ao público.
     answer:
-      "O espaço regista no painel as marcações que recebe por telefone, por mensagem ou ao balcão. A app do cliente, onde cada cliente escolhe o serviço, o profissional, o dia e a hora, está em fase de testes para Android e ainda não está nas lojas; as marcações feitas por ela chegam à agenda a aguardar a confirmação do espaço.",
+      "Pela app do cliente, para Android, que se baixa aqui no site (ficheiro APK): cada cliente escolhe o serviço, o profissional, o dia e a hora, e a marcação chega à agenda do espaço a aguardar confirmação. As marcações feitas por telefone, por mensagem ou ao balcão registam-se no painel.",
     link: { href: "/app-do-cliente", label: "Saber mais sobre a app do cliente" },
   },
   {
@@ -181,8 +179,15 @@ export default function Home() {
       <section className="overflow-hidden pb-20 pt-14 sm:pb-28 sm:pt-20 lg:pt-24">
         <div className={`${container} grid items-center gap-14 lg:grid-cols-[1.15fr_1fr] lg:gap-16`}>
           <div className="fade-up text-center lg:text-left">
-            {/* Uma frase por linha; o texto inteiro continua no SITE_TAGLINE (metadados, logótipo). */}
+            {/*
+              O nome do produto por cima do slogan, como nas páginas de produto da Apple: o título
+              diz de quem é a frase, e quem lê só o <h1> (motores de busca, assistentes) fica com
+              "Agenda+ Menos complexidade. Mais possibilidades.". Uma frase do slogan por linha.
+            */}
             <h1 className="text-[clamp(40px,7vw,72px)] font-semibold leading-[1.05] tracking-[-0.035em] lg:text-[52px] xl:text-[60px]">
+              <span className="mb-3 block text-[21px] leading-[1.2] tracking-[-0.01em] sm:mb-4 sm:text-[24px]">
+                {SITE_NAME}
+              </span>
               {SITE_TAGLINE.split(". ").map((sentence, index, all) => (
                 <span key={sentence} className="block">
                   {index < all.length - 1 ? `${sentence}.` : sentence}
@@ -239,7 +244,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* A APP DO CLIENTE: a app dos clientes do espaço (não o painel), ainda em testes. */}
+      {/* A APP DO CLIENTE: o APK é a app dos clientes do espaço, não o painel do negócio. */}
       <section
         id="app-do-cliente"
         aria-labelledby="app-do-cliente-titulo"
@@ -257,13 +262,8 @@ export default function Home() {
               É a app que os seus clientes vão instalar no telemóvel para marcar no seu espaço, sem
               telefonemas nem mensagens. A gestão do negócio continua aqui, no painel.
             </p>
-            {/* Sem link para o APK: é uma build interna. Voltar a pôr o download quando estiver nas lojas. */}
             <div className="mt-9">
-              <p className={testingBadge}>Em fase de testes</p>
-              <p className="mt-4 max-w-[440px] text-[14px] leading-[1.45] text-[var(--l-muted)]">
-                A versão para Android está em testes e ainda não está nas lojas. Até lá, o espaço
-                regista as marcações no painel.
-              </p>
+              <ApkDownload />
               <p className="mt-6">
                 <TextLink href="/app-do-cliente">Saber mais sobre a app do cliente</TextLink>
               </p>
