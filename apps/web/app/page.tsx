@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronRight, Download } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { BUSINESS_CATEGORIES } from "@slotix/types";
 import { BrandIcon, BrandLogo } from "@/components/brand/BrandLogo";
 import { categoryImage } from "@/lib/category-images";
 import {
-  ANDROID_APK_URL,
+  COMPANY_EMAIL,
   COMPANY_NAME,
+  PRODUCT_DESCRIPTION,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_TAGLINE,
   SITE_TITLE,
+  SITE_URL,
   jsonLd,
   pageJsonLd,
   pageMetadata,
@@ -32,9 +34,10 @@ export const metadata: Metadata = pageMetadata("/", SITE_TITLE, SITE_DESCRIPTION
 const PAGE_JSON_LD = pageJsonLd("/", SITE_TITLE, SITE_DESCRIPTION);
 
 /*
- * A app do cliente já se instala pelo APK (secção "A app do cliente"), mas ainda não está nas
- * lojas. Enquanto for false, a página não fala da fidelização (pontos e recompensas de quem tem
- * conta na app) nem da galeria (mostrada na página do espaço na app).
+ * A app do cliente ainda está em testes (build interna, fora das lojas): a secção "A app do
+ * cliente" apresenta-a como tal, sem link para o APK. Enquanto for false, a página também não
+ * fala da fidelização (pontos e recompensas de quem tem conta na app) nem da galeria (mostrada
+ * na página do espaço na app).
  */
 const CLIENT_APP_LAUNCHED = false;
 
@@ -53,6 +56,77 @@ const FEATURES: { title: string; text: string; needsClientApp?: boolean }[] = [
 ];
 
 const VISIBLE_FEATURES = FEATURES.filter((feature) => CLIENT_APP_LAUNCHED || !feature.needsClientApp);
+
+// "a, b e c", como se escreve uma enumeração em português.
+function joinPt(items: string[]) {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} e ${items[items.length - 1]}`;
+}
+
+/*
+ * Perguntas frequentes: as respostas que um motor de busca ou um assistente pode citar. Só
+ * factos confirmados no produto (sem preços, métodos de pagamento nem lojas de apps). O mesmo
+ * texto vai para o FAQPage do JSON-LD, por isso a resposta é texto simples e a ligação fica à parte.
+ */
+const FAQS: { question: string; answer: string; link?: { href: string; label: string } }[] = [
+  {
+    question: `O que é o ${SITE_NAME}?`,
+    answer: PRODUCT_DESCRIPTION,
+    link: { href: "#funcionalidades", label: "Ver as funcionalidades" },
+  },
+  {
+    question: "Para que tipos de negócios serve?",
+    // As mesmas categorias de BUSINESS_CATEGORIES (secção "Para quem").
+    answer:
+      "Para negócios que trabalham por marcação: barbearias, salões de beleza, estúdios de nails, spas, estética, tranças, maquilhagem, pestanas e sobrancelhas, depilação, massagens, tatuagem e piercing, e pet shops.",
+    link: { href: "#para-quem", label: "Ver para quem é" },
+  },
+  {
+    question: "Como funciona a plataforma?",
+    answer:
+      "Cria a conta do seu espaço e regista os serviços, com o preço e a duração de cada um, a equipa e o horário de funcionamento. A partir daí, cada marcação entra na agenda e acompanha-se até ao fim: confirmada, concluída e paga, com recibo.",
+    link: { href: "/cadastro", label: "Criar conta" },
+  },
+  {
+    question: `O ${SITE_NAME} funciona em Angola?`,
+    // Valores em AOA (Intl, "Kz") nos serviços, pagamentos e financeiro; APP_TIMEZONE é Africa/Luanda.
+    answer: `Sim. O ${SITE_NAME} está preparado para negócios em Angola e suporta valores em kwanzas (Kz/AOA), além de utilizar o fuso horário de Luanda. A localização do espaço marca-se no mapa, com as províncias de Angola.`,
+  },
+  {
+    question: "Como é que os clientes fazem marcações?",
+    // A app do cliente é uma build interna: não dizer que está disponível ao público.
+    answer:
+      "O espaço regista no painel as marcações que recebe por telefone, por mensagem ou ao balcão. A app do cliente, onde cada cliente escolhe o serviço, o profissional, o dia e a hora, está em fase de testes para Android e ainda não está nas lojas; as marcações feitas por ela chegam à agenda a aguardar a confirmação do espaço.",
+  },
+  {
+    question: "Que funcionalidades estão disponíveis?",
+    answer: `O painel reúne ${joinPt(VISIBLE_FEATURES.map((feature) => feature.title.toLowerCase()))}. Cada pagamento fica ligado à sua marcação, com recibo, e o financeiro compara a receita do mês com a do mês anterior.`,
+    link: { href: "#funcionalidades", label: "Ver as funcionalidades" },
+  },
+  {
+    question: "É preciso instalar algum programa para gerir o negócio?",
+    answer: "Não. O painel abre no navegador, no computador ou no telemóvel: basta entrar com a conta do seu espaço.",
+    link: { href: "/login", label: "Entrar" },
+  },
+  {
+    question: `Quem desenvolve e é responsável pelo ${SITE_NAME}?`,
+    answer: `O ${SITE_NAME} é desenvolvido pela ${COMPANY_NAME}, a empresa responsável pela plataforma. Para qualquer dúvida, escreva para ${COMPANY_EMAIL}.`,
+    link: { href: "/termos", label: "Termos de utilização" },
+  },
+];
+
+// As mesmas perguntas e respostas da secção visível, ligadas à página inicial pelo @id.
+const FAQ_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "@id": `${SITE_URL}/#faq`,
+  inLanguage: "pt-AO",
+  isPartOf: { "@id": `${SITE_URL}/#webpage` },
+  mainEntity: FAQS.map(({ question, answer }) => ({
+    "@type": "Question",
+    name: question,
+    acceptedAnswer: { "@type": "Answer", text: answer },
+  })),
+};
 
 // Ilustração da agenda do dia (não é uma captura): nomes de exemplo, estados reais do painel.
 const SAMPLE_DAY = [
@@ -78,23 +152,14 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 // Botão principal: o azul só aparece aqui e nos links, como nas páginas da Apple.
 const primaryButton = `inline-flex min-h-11 items-center justify-center rounded-full bg-[#0071e3] px-6 text-[17px] font-normal text-white transition-[background-color,transform] duration-150 hover:bg-[#0077ed] active:scale-[0.97] ${focusRing}`;
 
-const secondaryButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#0071e3] px-6 text-[17px] font-normal text-[var(--l-link)] transition-[background-color,color,transform] duration-150 hover:bg-[#0071e3] hover:text-white active:scale-[0.97] ${focusRing}`;
-
-function TextLink({ href, children, download }: { href: string; children: ReactNode; download?: boolean }) {
-  const className = `group inline-flex items-center gap-0.5 text-[17px] text-[var(--l-link)] hover:underline underline-offset-4 ${focusRing} rounded-sm`;
-  const content = (
-    <>
+function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className={`group inline-flex items-center gap-0.5 text-[17px] text-[var(--l-link)] hover:underline underline-offset-4 ${focusRing} rounded-sm`}
+    >
       {children}
       <ChevronRight aria-hidden="true" className="h-4 w-4" strokeWidth={2.25} />
-    </>
-  );
-  return download ? (
-    <a href={href} download className={className}>
-      {content}
-    </a>
-  ) : (
-    <Link href={href} className={className}>
-      {content}
     </Link>
   );
 }
@@ -142,6 +207,7 @@ export default function Home() {
     // escolheu inglês no login via-a meio traduzida. Tirar quando as traduções existirem.
     <div data-no-translate className="landing flex min-h-screen flex-col antialiased">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(PAGE_JSON_LD) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(FAQ_JSON_LD) }} />
 
       {/* Barra translúcida: o conteúdo passa por baixo, desfocado. */}
       <header className="sticky top-0 z-40 bg-[color-mix(in_srgb,var(--l-bg)_80%,transparent)] backdrop-blur-xl backdrop-saturate-150">
@@ -163,23 +229,18 @@ export default function Home() {
             >
               Para quem
             </a>
+            <a
+              href="#perguntas-frequentes"
+              className={`hidden rounded-md px-3 py-2 opacity-80 transition-opacity hover:opacity-100 lg:inline ${focusRing}`}
+            >
+              Perguntas frequentes
+            </a>
             <Link
               href="/login"
               className={`hidden rounded-md px-3 py-2 opacity-80 transition-opacity hover:opacity-100 min-[400px]:inline ${focusRing}`}
             >
               Entrar
             </Link>
-            <a
-              href={ANDROID_APK_URL}
-              download
-              aria-label="Baixar a app do cliente Agenda+ para Android (APK)"
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--l-hairline)] px-3 transition-colors hover:bg-[var(--l-alt)] active:scale-[0.97] ${focusRing}`}
-            >
-              <Download aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2} />
-              <span>
-                App<span className="hidden sm:inline"> do cliente</span>
-              </span>
-            </a>
             <Link
               href="/cadastro"
               className={`inline-flex h-8 items-center rounded-full bg-[#0071e3] px-3.5 text-white transition-colors hover:bg-[#0077ed] active:scale-[0.97] ${focusRing}`}
@@ -203,8 +264,10 @@ export default function Home() {
                   </span>
                 ))}
               </h1>
+              {/* A definição do produto (o posicionamento oficial, SITE_POSITIONING) logo à entrada. */}
               <p className="mx-auto mt-6 max-w-[560px] text-[19px] leading-[1.45] text-pretty text-[var(--l-muted)] sm:text-[21px] lg:mx-0">
-                A agenda, os clientes, a equipa e os pagamentos do seu espaço, num só lugar.
+                O {SITE_NAME} é uma plataforma de gestão inteligente de agendamentos para negócios que
+                querem crescer: a agenda, os clientes, a equipa e os pagamentos do seu espaço, num só lugar.
               </p>
               <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-6 lg:justify-start">
                 <Link href="/cadastro" className={primaryButton}>
@@ -212,6 +275,9 @@ export default function Home() {
                 </Link>
                 <TextLink href="#app-do-cliente">Conheça a app do cliente</TextLink>
               </div>
+              <p className="mt-8 text-[14px] text-[var(--l-muted)]">
+                Um produto {COMPANY_NAME}, para negócios em Angola.
+              </p>
             </div>
 
             <div className="fade-up [animation-delay:120ms]">
@@ -248,7 +314,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* A APP DO CLIENTE: o APK é a app dos clientes do espaço, não o painel do negócio. */}
+        {/* A APP DO CLIENTE: a app dos clientes do espaço (não o painel), ainda em testes. */}
         <section
           id="app-do-cliente"
           aria-labelledby="app-do-cliente-titulo"
@@ -263,17 +329,17 @@ export default function Home() {
                 A app do cliente.
               </h2>
               <p className="mt-5 max-w-[520px] text-[19px] leading-[1.45] text-pretty text-[var(--l-muted)] sm:text-[21px]">
-                É a app que os seus clientes instalam no telemóvel para marcar no seu espaço, sem
+                É a app que os seus clientes vão instalar no telemóvel para marcar no seu espaço, sem
                 telefonemas nem mensagens. A gestão do negócio continua aqui, no painel.
               </p>
+              {/* Sem link para o APK: é uma build interna. Voltar a pôr o download quando estiver nas lojas. */}
               <div className="mt-9">
-                <a href={ANDROID_APK_URL} download className={primaryButton}>
-                  <Download aria-hidden="true" className="mr-2 h-4 w-4" strokeWidth={2} />
-                  Baixar a app do cliente
-                </a>
+                <p className="inline-flex min-h-8 items-center rounded-full border border-[var(--l-hairline)] px-3.5 text-[14px] font-medium">
+                  Em fase de testes
+                </p>
                 <p className="mt-4 max-w-[440px] text-[14px] leading-[1.45] text-[var(--l-muted)]">
-                  Para Android (ficheiro APK). Ao instalar, o telemóvel pode pedir para permitir apps
-                  desta origem.
+                  A versão para Android está em testes e ainda não está nas lojas. Até lá, o espaço
+                  regista as marcações no painel.
                 </p>
               </div>
             </div>
@@ -331,6 +397,56 @@ export default function Home() {
           </div>
         </section>
 
+        {/*
+          PERGUNTAS FREQUENTES — <details> nativo: abre e fecha sem JavaScript, e as respostas
+          estão sempre no HTML para quem o lê (motores de busca e assistentes).
+        */}
+        <section
+          id="perguntas-frequentes"
+          aria-labelledby="perguntas-frequentes-titulo"
+          className="scroll-mt-12 pb-24 sm:pb-32"
+        >
+          <div className={container}>
+            <div className="border-t border-[var(--l-hairline)] pt-20 sm:pt-24">
+              <h2
+                id="perguntas-frequentes-titulo"
+                className="max-w-[720px] text-[40px] font-semibold leading-[1.08] tracking-[-0.03em] text-balance sm:text-[56px]"
+              >
+                Perguntas frequentes.
+              </h2>
+
+              <div className="mt-12 max-w-[880px] border-t border-[var(--l-hairline)] sm:mt-14">
+                {FAQS.map(({ question, answer, link }) => (
+                  <details key={question} className="group border-b border-[var(--l-hairline)]">
+                    <summary
+                      className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-6 rounded-sm py-5 [&::-webkit-details-marker]:hidden ${focusRing}`}
+                    >
+                      <h3 className="text-[19px] font-semibold leading-[1.3] tracking-[-0.01em] sm:text-[21px]">
+                        {question}
+                      </h3>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className="h-5 w-5 shrink-0 text-[var(--l-muted)] transition-transform duration-200 group-open:rotate-180"
+                        strokeWidth={2}
+                      />
+                    </summary>
+                    <div className="pb-6 pr-10">
+                      <p className="max-w-[680px] text-[17px] leading-[1.47] text-pretty text-[var(--l-muted)]">
+                        {answer}
+                      </p>
+                      {link ? (
+                        <p className="mt-3">
+                          <TextLink href={link.href}>{link.label}</TextLink>
+                        </p>
+                      ) : null}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* FECHO */}
         <section className="bg-[var(--l-alt)] px-5 py-24 text-center sm:px-8 sm:py-32">
           <div className="mx-auto max-w-[720px]">
@@ -339,16 +455,12 @@ export default function Home() {
               Comece hoje.
             </h2>
             <p className="mx-auto mt-5 max-w-[520px] text-[19px] leading-[1.45] text-pretty text-[var(--l-muted)] sm:text-[21px]">
-              Crie a conta do seu espaço no {SITE_NAME} e partilhe a app do cliente com quem marca consigo.
+              Crie a conta do seu espaço no {SITE_NAME} e comece a organizar a agenda hoje.
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
               <Link href="/cadastro" className={primaryButton}>
                 Criar conta
               </Link>
-              <a href={ANDROID_APK_URL} download className={secondaryButton}>
-                <Download aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
-                App do cliente
-              </a>
             </div>
             <p className="mt-6 text-[14px] text-[var(--l-muted)]">
               Já tem conta?{" "}
@@ -373,9 +485,7 @@ export default function Home() {
                   <FooterLink href="#funcionalidades">Funcionalidades</FooterLink>
                   <FooterLink href="#para-quem">Para quem</FooterLink>
                   <FooterLink href="#app-do-cliente">App do cliente</FooterLink>
-                  <FooterLink href={ANDROID_APK_URL} download>
-                    Baixar a app do cliente (Android)
-                  </FooterLink>
+                  <FooterLink href="#perguntas-frequentes">Perguntas frequentes</FooterLink>
                 </FooterColumn>
                 <FooterColumn title="Conta">
                   <FooterLink href="/cadastro">Criar conta</FooterLink>
@@ -407,12 +517,12 @@ function FooterColumn({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-function FooterLink({ href, children, download }: { href: string; children: ReactNode; download?: boolean }) {
+function FooterLink({ href, children }: { href: string; children: ReactNode }) {
   const className = `hover:text-[var(--l-text)] hover:underline underline-offset-2 ${focusRing} rounded-sm`;
   return (
     <li>
-      {href.startsWith("#") || download ? (
-        <a href={href} download={download} className={className}>
+      {href.startsWith("#") ? (
+        <a href={href} className={className}>
           {children}
         </a>
       ) : (

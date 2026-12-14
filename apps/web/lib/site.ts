@@ -40,7 +40,7 @@ export const PRIVATE_PATHS = [
 // A identidade verbal num só sítio: o nome escreve-se sempre "Agenda+".
 export const SITE_NAME = "Agenda+";
 export const SITE_TAGLINE = "Menos complexidade. Mais possibilidades.";
-export const SITE_TITLE = "Agenda+ — Gestão Inteligente de Negócios e Agendamentos";
+export const SITE_TITLE = "Agenda+ — Gestão inteligente de agendamentos para negócios";
 
 // A empresa que faz e publica o Agenda+. Escreve-se sempre "NAUS Digital".
 export const COMPANY_NAME = "NAUS Digital";
@@ -51,20 +51,22 @@ export const SITE_POSITIONING = "Gestão inteligente de agendamentos para negóc
 export const SITE_AUDIENCE =
   "Salões de beleza, barbearias, spas, estúdios de estética, tatuagem e outros negócios que trabalham por marcação.";
 export const PRODUCT_DESCRIPTION =
-  "O Agenda+ é gestão inteligente de agendamentos para negócios que querem crescer: a agenda, os clientes, os serviços, a equipa e os pagamentos do espaço num só lugar. Feito para salões de beleza, barbearias, spas, estúdios de estética, tatuagem e outros negócios que trabalham por marcação em Angola.";
+  "O Agenda+ é uma plataforma de gestão inteligente de agendamentos para negócios que querem crescer: a agenda, os clientes, os serviços, a equipa e os pagamentos do espaço num só lugar. Serve salões de beleza, barbearias, spas, estúdios de estética, tatuagem e outros negócios que trabalham por marcação em Angola.";
 
 /*
  * O instalador Android (APK) da app Agenda+ dos clientes (onde marcam), não do painel.
  * Por omissão é o artefacto da build "preview" do EAS (2fc4a030…, 03/12/2026): com ~103 MB não
  * cabe no repositório (o GitHub recusa ficheiros acima de 100 MB). Numa build nova, trocar este
  * link ou definir NEXT_PUBLIC_ANDROID_APK_URL na Vercel.
+ * Hoje nenhuma página o mostra: é uma build interna de testes. Voltar a ligá-lo quando a app
+ * estiver nas lojas (secção "A app do cliente" da página inicial).
  */
 export const ANDROID_APK_URL =
   process.env.NEXT_PUBLIC_ANDROID_APK_URL ||
   "https://expo.dev/artifacts/eas/LKtkm_79XY1rDy9WbNZJT_olt72pXdP7xW2890GO2kU.apk";
 
 export const SITE_DESCRIPTION =
-  "Simplifique a gestão do seu negócio com o Agenda+. Uma plataforma inteligente para gerir agendamentos, clientes, serviços e operações num único espaço.";
+  "Agenda+, gestão inteligente de agendamentos para salões, barbearias, spas e estética em Angola: agenda, clientes, equipa e pagamentos num só lugar.";
 
 /*
  * Título, descrição, endereço canónico e cartões de partilha (WhatsApp, Facebook, X) de uma
@@ -114,7 +116,7 @@ export function absoluteUrl(path: (typeof PUBLIC_PATHS)[number]) {
  * copyright e os metadados não contam. Não é a data do deploy: atualizar à mão.
  */
 export const PAGE_LAST_MODIFIED: Record<(typeof PUBLIC_PATHS)[number], string> = {
-  "/": "2026-12-14", // 24094a7: secção "A app do cliente"
+  "/": "2026-12-14", // definição do produto e perguntas frequentes
   "/login": "2026-10-31", // 57e7950: novo ecrã de entrada (AuthShell)
   "/cadastro": "2026-10-31", // 57e7950: novo ecrã de registo (AuthShell)
   "/termos": "2026-12-14", // d9ef868: novo email na secção "13. Contacto"
