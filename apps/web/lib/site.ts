@@ -103,15 +103,15 @@ export const SITE_DESCRIPTION =
 /*
  * Título, descrição, endereço canónico e cartões de partilha (WhatsApp, Facebook, X) de uma
  * página pública. O openGraph de uma página substitui o do layout por inteiro, incluindo a
- * imagem do app/opengraph-image.png, por isso vai tudo aqui, imagem incluída.
- * O alt descreve o que a imagem mostra, slogan antigo incluído (igual ao opengraph-image.alt.txt):
- * ao trocar a imagem pelo SITE_TAGLINE, voltar a usá-lo aqui.
+ * imagem gerada pelo app/opengraph-image.tsx, por isso vai tudo aqui, imagem incluída (o mesmo
+ * endereço, tamanho, tipo e alt que esse ficheiro exporta).
  */
 const SHARE_IMAGE = {
-  url: "/opengraph-image.png",
+  url: "/opengraph-image",
+  type: "image/png",
   width: 1200,
   height: 630,
-  alt: `${SITE_NAME} — Organize hoje. Avance amanhã.`,
+  alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
 };
 
 export function pageMetadata(path: (typeof PUBLIC_PATHS)[number], title: string, description: string) {
