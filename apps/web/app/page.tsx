@@ -15,6 +15,7 @@ import {
   SITE_TAGLINE,
   SITE_TITLE,
   SITE_URL,
+  PRICE_FAQ,
   VISIBLE_FEATURES,
   faqEntities,
   pageJsonLd,
@@ -37,8 +38,9 @@ const PAGE_JSON_LD = pageJsonLd("/", SITE_TITLE, SITE_DESCRIPTION);
 
 /*
  * Perguntas frequentes: as respostas que um motor de busca ou um assistente pode citar. Só
- * factos confirmados no produto (sem preços, métodos de pagamento nem lojas de apps). A lista
- * completa, com respostas mais desenvolvidas, está em /perguntas-frequentes.
+ * factos confirmados no produto (o painel é gratuito; sem planos pagos, métodos de pagamento
+ * nem lojas de apps). A lista completa, com respostas mais desenvolvidas, está em
+ * /perguntas-frequentes. A resposta do preço é a mesma nas duas páginas (PRICE_FAQ).
  */
 const FAQS: FaqItem[] = [
   {
@@ -59,6 +61,7 @@ const FAQS: FaqItem[] = [
       "Cria a conta do seu espaço e regista os serviços, com o preço e a duração de cada um, a equipa e o horário de funcionamento. A partir daí, cada marcação entra na agenda e acompanha-se até ao fim: confirmada, concluída e paga, com recibo.",
     link: { href: "/cadastro", label: "Criar conta" },
   },
+  PRICE_FAQ,
   {
     question: `O ${SITE_NAME} funciona em Angola?`,
     // Valores em AOA (Intl, "Kz") nos serviços, pagamentos e financeiro; APP_TIMEZONE é Africa/Luanda.
@@ -289,8 +292,10 @@ export default function Home() {
               </Link>
               <TextLink href="#app-do-cliente">Conheça a app do cliente</TextLink>
             </div>
+            {/* O preço junto ao "Criar conta": o painel para negócios é gratuito (não falar da app do cliente). */}
             <p className="mt-8 text-[14px] text-[var(--l-muted)]">
-              Um produto {COMPANY_NAME}, para negócios em Angola.
+              <strong className="font-semibold text-[var(--l-text)]">O painel de gestão {SITE_NAME} é gratuito para negócios.</strong> Um produto{" "}
+              {COMPANY_NAME}, feito em Angola.
             </p>
           </div>
 

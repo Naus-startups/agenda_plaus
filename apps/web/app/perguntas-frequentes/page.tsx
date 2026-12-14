@@ -9,16 +9,17 @@ import {
   focusRing,
   primaryButton,
 } from "@/components/landing/Landing";
-import { COMPANY_EMAIL, COMPANY_NAME, SITE_NAME, faqEntities, pageJsonLd, pageMetadata, type FaqItem } from "@/lib/site";
+import { COMPANY_EMAIL, COMPANY_NAME, PRICE_FAQ, SITE_NAME, faqEntities, pageJsonLd, pageMetadata, type FaqItem } from "@/lib/site";
 
 /*
  * Todas as perguntas frequentes, por tema, com respostas mais completas do que as da página
- * inicial. Só factos confirmados no código: sem preços, planos, períodos gratuitos, métodos de
- * pagamento nem lojas de apps (a app do cliente instala-se pelo APK). Ao mudar o produto, rever as respostas.
+ * inicial. Só factos confirmados no código: o painel é gratuito (PRICE_FAQ, igual à da página
+ * inicial); sem planos pagos, métodos de pagamento nem lojas de apps (a app do cliente
+ * instala-se pelo APK). Ao mudar o produto, rever as respostas.
  */
 const TITLE = "Perguntas frequentes";
 const DESCRIPTION =
-  "Respostas sobre o Agenda+: o que é, para que negócios serve, funcionalidades, acesso ao painel, marcações, Angola e a NAUS Digital.";
+  "Respostas sobre o Agenda+: o que é, quanto custa, para que negócios serve, funcionalidades, acesso ao painel, marcações, Angola e a NAUS Digital.";
 
 export const metadata: Metadata = pageMetadata("/perguntas-frequentes", TITLE, DESCRIPTION);
 
@@ -38,6 +39,7 @@ const TOPICS: { id: string; title: string; items: FaqItem[] }[] = [
           "Qualquer negócio que trabalhe por marcação. Ao criar a conta, o espaço escolhe o seu tipo: barbearia, salão, nails, spa, estética, tranças, maquilhagem, pestanas e sobrancelhas, depilação, massagens, tatuagem e piercing, ou pet shop.",
         link: { href: "/#para-quem", label: "Ver para quem é" },
       },
+      PRICE_FAQ,
     ],
   },
   {

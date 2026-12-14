@@ -164,8 +164,10 @@ export const PAGE_LAST_MODIFIED: Record<(typeof PUBLIC_PATHS)[number], string> =
  * Agenda+ (SoftwareApplication) e o site, e é dona da marca Agenda+ (Brand, com o slogan e o
  * ícone: o slogan não cabe no SoftwareApplication, que não tem essa propriedade). A ligação vai
  * nos dois sentidos: o produto aponta para a empresa (creator, publisher, provider) e a empresa
- * para a marca (brand). Só o que é verdade hoje: sem preços, ofertas, avaliações, morada, NIF,
- * logótipo da empresa, lojas de apps nem perfis sociais por confirmar.
+ * para a marca (brand). O SoftwareApplication é o painel no browser, e a oferta gratuita
+ * (offers, preço 0) é a desse painel, não a da app do cliente. Só o que é verdade hoje: sem
+ * planos pagos, avaliações, morada, NIF, logótipo da empresa, lojas de apps nem perfis sociais
+ * por confirmar.
  */
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 export const BRAND_ID = `${SITE_URL}/#brand`;
@@ -212,6 +214,7 @@ export const SITE_JSON_LD = {
       countriesSupported: "AO",
       audience: { "@type": "BusinessAudience", audienceType: SITE_AUDIENCE },
       featureList: VISIBLE_FEATURES.map(({ title, text }) => `${title} — ${text}`),
+      offers: { "@type": "Offer", price: 0, priceCurrency: "AOA" },
       creator: { "@id": ORGANIZATION_ID },
       publisher: { "@id": ORGANIZATION_ID },
       provider: { "@id": ORGANIZATION_ID },
@@ -292,6 +295,14 @@ export function pageJsonLd(
  * JSON-LD; a ligação, se houver, fica à parte e só aparece na página.
  */
 export type FaqItem = { question: string; answer: string; link?: { href: string; label: string } };
+
+// O preço, igual na página inicial e em /perguntas-frequentes. Fala do painel para negócios,
+// não da app do cliente.
+export const PRICE_FAQ: FaqItem = {
+  question: `Quanto custa o ${SITE_NAME}?`,
+  answer: `O ${SITE_NAME} é gratuito. Os negócios podem criar a sua conta e utilizar o painel de gestão sem pagar.`,
+  link: { href: "/cadastro", label: "Criar conta" },
+};
 
 // As perguntas no formato do Schema.org (mainEntity de um FAQPage).
 export function faqEntities(items: FaqItem[]) {
