@@ -50,8 +50,8 @@ export function BrandLogo({
         {tagline ? (
           // Em duas linhas: numa só, o slogan não cabe ao lado do ícone na barra lateral (264 px).
           <span className="mt-1.5 flex flex-col gap-0.5 text-[10px] font-medium leading-none tracking-[0.01em] opacity-60">
-            <span>menos complexidade.</span>
-            <span>mais possibilidades.</span>
+            <span>organize hoje.</span>
+            <span>avance amanhã.</span>
           </span>
         ) : null}
       </span>
