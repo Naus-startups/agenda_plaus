@@ -351,11 +351,11 @@ export default function PrivacidadePage() {
                   </p>
 
                   <a
-                    href="mailto:naus.contacto@gmail.com"
+                    href="mailto:naus.digital.ao@gmail.com"
                     className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[var(--foreground)] underline underline-offset-4"
                   >
                     <Mail className="h-[18px] w-[18px]" />
-                    naus.contacto@gmail.com
+                    naus.digital.ao@gmail.com
                   </a>
                 </div>
               </section>
