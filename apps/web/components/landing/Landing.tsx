@@ -84,10 +84,7 @@ export function LandingShell({ jsonLdBlocks, children }: { jsonLdBlocks: object[
             <Link href="/perguntas-frequentes" className={`${navLink} lg:inline`}>
               Perguntas frequentes
             </Link>
-            <Link href="/login" className={`${navLink} min-[400px]:inline`}>
-              Entrar
-            </Link>
-            {/* O APK da app dos clientes (onde marcam), não do painel: o texto tem de o dizer. */}
+            {/* Ordem: baixar a app, entrar e criar conta. O APK da app dos clientes (onde marcam), não do painel: o texto tem de o dizer. */}
             <a
               href={ANDROID_APK_URL}
               download
@@ -101,6 +98,9 @@ export function LandingShell({ jsonLdBlocks, children }: { jsonLdBlocks: object[
                 <span className="hidden xl:inline"> (Android)</span>
               </span>
             </a>
+            <Link href="/login" className={`${navLink} min-[400px]:inline`}>
+              Entrar
+            </Link>
             <Link
               href="/cadastro"
               className={`inline-flex h-8 items-center rounded-full bg-[#0071e3] px-3.5 text-white transition-colors hover:bg-[#0077ed] active:scale-[0.97] ${focusRing}`}
