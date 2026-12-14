@@ -41,6 +41,13 @@ export const PRIVATE_PATHS = [
 export const SITE_NAME = "Agenda+";
 export const SITE_TAGLINE = "Menos complexidade. Mais possibilidades.";
 export const SITE_TITLE = "Agenda+ — Gestão Inteligente de Negócios e Agendamentos";
+/*
+ * O instalador Android (APK) da app Agenda+. Por omissão é o ficheiro em
+ * public/downloads/agenda-plus.apk; com NEXT_PUBLIC_ANDROID_APK_URL pode apontar para fora
+ * (ex.: o link de uma build do EAS ou de um release no GitHub), sem mexer no código.
+ */
+export const ANDROID_APK_URL = process.env.NEXT_PUBLIC_ANDROID_APK_URL || "/downloads/agenda-plus.apk";
+
 export const SITE_DESCRIPTION =
   "Simplifique a gestão do seu negócio com o Agenda+. Uma plataforma inteligente para gerir agendamentos, clientes, serviços e operações num único espaço.";
 
