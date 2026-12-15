@@ -269,7 +269,7 @@ export default function Home() {
             {/*
               O nome do produto por cima do slogan, como nas páginas de produto da Apple: o título
               diz de quem é a frase, e quem lê só o <h1> (motores de busca, assistentes) fica com
-              "Agenda+ Menos complexidade. Mais possibilidades.". Uma frase do slogan por linha.
+              "Agenda+ Organize hoje. Avance amanhã.". Uma frase do slogan por linha.
             */}
             <h1 className="text-[clamp(40px,7vw,72px)] font-semibold leading-[1.05] tracking-[-0.035em] lg:text-[52px] xl:text-[60px]">
               <span className="mb-3 block text-[21px] leading-[1.2] tracking-[-0.01em] sm:mb-4 sm:text-[24px]">

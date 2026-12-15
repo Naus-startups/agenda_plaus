@@ -47,7 +47,7 @@ export const PRIVATE_PATHS = [
 
 // A identidade verbal num só sítio: o nome escreve-se sempre "Agenda+".
 export const SITE_NAME = "Agenda+";
-export const SITE_TAGLINE = "Menos complexidade. Mais possibilidades.";
+export const SITE_TAGLINE = "Organize hoje. Avance amanhã.";
 export const SITE_TITLE = "Agenda+ — Gestão inteligente de agendamentos para negócios";
 
 // A empresa que faz e publica o Agenda+. Escreve-se sempre "NAUS Digital".
