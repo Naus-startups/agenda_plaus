@@ -88,7 +88,7 @@ const FEATURES: { title: string; text: string; needsClientApp?: boolean }[] = [
   },
   { title: "Clientes", text: "Todos os clientes num só lugar, com os contactos e as visitas de cada um." },
   { title: "Serviços", text: "O catálogo do espaço, com o preço e a duração de cada serviço." },
-  { title: "Equipa", text: "Os profissionais do espaço e o que cada um pode ver e fazer." },
+  { title: "Equipa", text: "Uma conta para cada profissional do espaço, com o acesso gerido pelo dono." },
   { title: "Pagamentos", text: "Cada pagamento ligado à sua marcação, com recibo pronto a partilhar." },
   { title: "Financeiro", text: "A receita do mês, comparada com a do mês anterior." },
   { title: "Fidelização", needsClientApp: true, text: "Pontos, recompensas e promoções para quem volta." },
@@ -151,7 +151,7 @@ export function absoluteUrl(path: (typeof PUBLIC_PATHS)[number]) {
  */
 export const PAGE_LAST_MODIFIED: Record<(typeof PUBLIC_PATHS)[number], string> = {
   "/": "2026-12-14", // definição do produto e perguntas frequentes
-  "/perguntas-frequentes": "2026-12-14", // página criada
+  "/perguntas-frequentes": "2026-12-14", // novos temas: pagamentos, app do cliente, equipa, dados e conta
   "/app-do-cliente": "2026-12-14", // download do APK
   "/login": "2026-10-31", // 57e7950: novo ecrã de entrada (AuthShell)
   "/cadastro": "2026-10-31", // 57e7950: novo ecrã de registo (AuthShell)
@@ -302,6 +302,17 @@ export const PRICE_FAQ: FaqItem = {
   question: `Quanto custa o ${SITE_NAME}?`,
   answer: `O ${SITE_NAME} é gratuito. Os negócios podem criar a sua conta e utilizar o painel de gestão sem pagar.`,
   link: { href: "/cadastro", label: "Criar conta" },
+};
+
+// Os pagamentos, igual na página inicial e em /perguntas-frequentes. O espaço regista o que
+// recebeu (ReceivePayment.tsx, paymentsService.receivePayment): a marcação tem de estar
+// confirmada e ser do dia; transferência e Multicaixa Express exigem o comprovativo, e o mesmo
+// ficheiro não serve para dois pagamentos. Não dizer quem envia o comprovativo ao espaço.
+export const PAYMENTS_FAQ: FaqItem = {
+  question: "Como se registam os pagamentos e os recibos?",
+  answer:
+    "No painel, no dia da marcação: depois de a marcação estar confirmada, o espaço regista o pagamento recebido em dinheiro, cartão, transferência ou Multicaixa Express, e a marcação fica concluída. Na transferência e no Multicaixa Express é obrigatório anexar o comprovativo, em imagem ou PDF, e o mesmo comprovativo não pode ser usado em dois pagamentos. Cada pagamento fica ligado à sua marcação, com um recibo pronto a imprimir ou a guardar em PDF.",
+  link: { href: "/perguntas-frequentes#pagamentos", label: "Mais sobre pagamentos" },
 };
 
 // As perguntas no formato do Schema.org (mainEntity de um FAQPage).

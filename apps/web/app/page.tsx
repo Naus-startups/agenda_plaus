@@ -15,6 +15,7 @@ import {
   SITE_TAGLINE,
   SITE_TITLE,
   SITE_URL,
+  PAYMENTS_FAQ,
   PRICE_FAQ,
   VISIBLE_FEATURES,
   faqEntities,
@@ -38,9 +39,9 @@ const PAGE_JSON_LD = pageJsonLd("/", SITE_TITLE, SITE_DESCRIPTION);
 
 /*
  * Perguntas frequentes: as respostas que um motor de busca ou um assistente pode citar. Só
- * factos confirmados no produto (o painel é gratuito; sem planos pagos, métodos de pagamento
- * nem lojas de apps). A lista completa, com respostas mais desenvolvidas, está em
- * /perguntas-frequentes. A resposta do preço é a mesma nas duas páginas (PRICE_FAQ).
+ * factos confirmados no produto (o painel é gratuito; sem planos pagos nem lojas de apps). A
+ * lista completa, com respostas mais desenvolvidas, está em /perguntas-frequentes. As respostas
+ * do preço e dos pagamentos são as mesmas nas duas páginas (PRICE_FAQ, PAYMENTS_FAQ).
  */
 const FAQS: FaqItem[] = [
   {
@@ -78,6 +79,7 @@ const FAQS: FaqItem[] = [
     answer: `O painel reúne ${joinPt(VISIBLE_FEATURES.map((feature) => feature.title.toLowerCase()))}. Cada pagamento fica ligado à sua marcação, com recibo, e o financeiro compara a receita do mês com a do mês anterior.`,
     link: { href: "#funcionalidades", label: "Ver as funcionalidades" },
   },
+  PAYMENTS_FAQ,
   {
     question: "É preciso instalar algum programa para gerir o negócio?",
     answer: "Não. O painel abre no navegador, no computador ou no telemóvel: basta entrar com a conta do seu espaço.",

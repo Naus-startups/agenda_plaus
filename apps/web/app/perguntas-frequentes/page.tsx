@@ -9,17 +9,19 @@ import {
   focusRing,
   primaryButton,
 } from "@/components/landing/Landing";
-import { COMPANY_EMAIL, COMPANY_NAME, PRICE_FAQ, SITE_NAME, faqEntities, pageJsonLd, pageMetadata, type FaqItem } from "@/lib/site";
+import { COMPANY_EMAIL, COMPANY_NAME, PAYMENTS_FAQ, PRICE_FAQ, SITE_NAME, faqEntities, pageJsonLd, pageMetadata, type FaqItem } from "@/lib/site";
 
 /*
  * Todas as perguntas frequentes, por tema, com respostas mais completas do que as da página
- * inicial. Só factos confirmados no código: o painel é gratuito (PRICE_FAQ, igual à da página
- * inicial); sem planos pagos, métodos de pagamento nem lojas de apps (a app do cliente
- * instala-se pelo APK). Ao mudar o produto, rever as respostas.
+ * inicial. Só factos confirmados no código: o painel é gratuito (PRICE_FAQ) e os pagamentos
+ * registam-se como em PAYMENTS_FAQ, as duas iguais às da página inicial; sem planos pagos nem
+ * lojas de apps (a app do cliente instala-se pelo APK). Não prometer que as notificações
+ * chegam sempre, nem permissões por profissional (há dois perfis: dono e profissional), nem
+ * dizer que a app do cliente é gratuita. Ao mudar o produto, rever as respostas.
  */
 const TITLE = "Perguntas frequentes";
 const DESCRIPTION =
-  "Respostas sobre o Agenda+: o que é, quanto custa, para que negócios serve, funcionalidades, acesso ao painel, marcações, Angola e a NAUS Digital.";
+  "Respostas sobre o Agenda+: o que é, quanto custa, funcionalidades, pagamentos, marcações e faltas, a app do cliente, a equipa, os dados e a conta, Angola e a NAUS Digital.";
 
 export const metadata: Metadata = pageMetadata("/perguntas-frequentes", TITLE, DESCRIPTION);
 
@@ -49,23 +51,27 @@ const TOPICS: { id: string; title: string; items: FaqItem[] }[] = [
       {
         question: "O que se pode fazer no painel?",
         answer:
-          "Na agenda, ver o dia num relance: o próximo atendimento, o que está confirmado e o que aguarda resposta. Em clientes, guardar os contactos e as visitas de cada um. Em serviços, manter o catálogo com o preço e a duração de cada serviço. Em equipa, gerir os profissionais e o que cada um pode ver e fazer. Em pagamentos, ligar cada pagamento à sua marcação, com recibo. No financeiro, acompanhar a receita do mês.",
+          "Na agenda, ver o dia num relance: o próximo atendimento, o que está confirmado e o que aguarda resposta. Em clientes, guardar os contactos e as visitas de cada um. Em serviços, manter o catálogo com o preço e a duração de cada serviço. Em equipa, dar uma conta a cada profissional e gerir o acesso. Em pagamentos, ligar cada pagamento à sua marcação, com recibo. No financeiro, acompanhar a receita do mês.",
         link: { href: "/#funcionalidades", label: "Ver as funcionalidades" },
       },
-      {
-        question: "Como funciona a gestão da equipa?",
-        answer:
-          "Cada profissional tem a sua própria conta para entrar no painel. O dono do espaço pode marcar um profissional como ausente no dia e desativar uma conta, que deixa então de poder entrar.",
-      },
-      {
-        question: "Como se registam os pagamentos e os recibos?",
-        answer:
-          "Cada pagamento fica ligado à marcação a que diz respeito. Pode anexar o comprovativo enviado pelo cliente e o recibo fica pronto a imprimir ou a guardar em PDF.",
-      },
+    ],
+  },
+  {
+    id: "pagamentos",
+    title: "Pagamentos e financeiro",
+    items: [
+      { ...PAYMENTS_FAQ, link: undefined },
       {
         question: "O que mostra a área financeira?",
+        // /api/financeiro: o relatório do mês é só do dono; o profissional vê apenas os números de hoje.
         answer:
-          "A receita do mês e a de hoje, os pagamentos recebidos e o ticket médio, a comparação com o mês anterior, os serviços e os profissionais mais rentáveis e a divisão por método de pagamento. A lista de transações pode ser exportada.",
+          "A receita do mês e a de hoje, os pagamentos recebidos e o ticket médio, a comparação com o mês anterior, os serviços e os profissionais mais rentáveis e a divisão por método de pagamento. O relatório do mês é visível apenas para o dono do espaço.",
+      },
+      {
+        question: "É possível exportar os pagamentos?",
+        // downloadPaymentsCsv (components/financeiro/finance-utils.ts): os pagamentos recebidos no mês escolhido.
+        answer:
+          "Sim. Na área financeira, o dono do espaço escolhe o mês e exporta os pagamentos recebidos nesse mês num ficheiro CSV, que abre no Excel. Cada linha tem a data, a hora, o cliente, o serviço, o profissional, o método de pagamento e o valor em kwanzas.",
       },
     ],
   },
@@ -99,7 +105,7 @@ const TOPICS: { id: string; title: string; items: FaqItem[] }[] = [
   },
   {
     id: "marcacoes",
-    title: "Marcações",
+    title: "Marcações e faltas",
     items: [
       {
         question: "Como se regista uma marcação?",
@@ -112,10 +118,76 @@ const TOPICS: { id: string; title: string; items: FaqItem[] }[] = [
           "Pendente, enquanto aguarda a confirmação do espaço; confirmado; concluído, depois do atendimento; cancelado, pelo cliente ou pelo espaço; e não compareceu, quando o cliente faltou sem cancelar.",
       },
       {
+        question: "O que acontece se o cliente faltar?",
+        // markMissedAppointments (apps/api/.../appointmentReminders.ts): pendente ou confirmada, sem pagamento, 24 h depois.
+        answer:
+          "O espaço pode marcar a marcação como não compareceu no painel. Se ninguém o fizer, 24 horas depois da hora marcada uma marcação que continue pendente ou confirmada e sem pagamento passa automaticamente a não compareceu. Uma falta não conta como cancelamento.",
+      },
+    ],
+  },
+  {
+    id: "app-do-cliente",
+    title: "App do cliente",
+    items: [
+      {
         question: "Os clientes já podem marcar sozinhos pelo telemóvel?",
         answer:
-          "Sim. Na app do cliente, para Android, cada cliente escolhe o espaço, o serviço, o profissional, o dia e a hora, e a marcação chega à agenda do espaço a aguardar confirmação. A app baixa-se aqui no site, como ficheiro APK.",
+          "Sim. Na app do cliente, cada cliente escolhe o espaço, o serviço, o profissional, o dia e a hora, e a marcação chega à agenda do espaço a aguardar confirmação.",
+        link: { href: "/app-do-cliente", label: "Saber mais sobre a app do cliente" },
+      },
+      {
+        question: "Em que telemóveis funciona a app do cliente?",
+        answer:
+          "Atualmente, a app do cliente distribuída ao público é para Android. Instala-se pelo ficheiro APK que se baixa aqui no site.",
         link: { href: "/app-do-cliente", label: "Baixar a app do cliente" },
+      },
+      {
+        question: "É preciso ter conta para usar a app do cliente?",
+        answer:
+          "Sim. Para marcar e acompanhar as marcações na app, o cliente cria uma conta ou entra com a que já tem. Os clientes que marcam por telefone, por mensagem ou ao balcão não precisam de conta: o espaço regista-os no painel.",
+      },
+      {
+        question: "Os clientes recebem lembretes e notificações das marcações?",
+        // Lembretes: apps/mobile/src/services/reminders.ts (no telemóvel, 24 h e 1 h antes). Push: pushNotifications.ts.
+        answer:
+          "Na app do cliente há lembretes que se podem ligar ou desligar: um 24 horas antes e outro uma hora antes de cada marcação. São avisos agendados no próprio telemóvel e precisam da autorização de notificações. A app recebe também notificações push sobre as marcações, como a confirmação pelo espaço, que ficam ainda na lista de notificações da app. A entrega depende do telemóvel, das suas definições e da ligação à internet, por isso não é garantida.",
+      },
+    ],
+  },
+  {
+    id: "equipa",
+    title: "Equipa e permissões",
+    items: [
+      {
+        question: "Como funciona a gestão da equipa?",
+        // professionalsService.invite / resetPassword: a conta nasce com uma palavra-passe temporária.
+        answer:
+          "O dono do espaço convida cada profissional, que fica com a sua própria conta para entrar no painel, com uma palavra-passe temporária. O dono pode gerar uma nova palavra-passe, marcar um profissional como ausente no dia e desativar uma conta, que deixa então de poder entrar.",
+      },
+      {
+        question: "O que pode fazer cada membro da equipa?",
+        // Sidebar (ownerOnly) e os authorize("OWNER") das rotas da API. Não há permissões por profissional.
+        answer:
+          "Há dois perfis: o dono do espaço e os profissionais. Os profissionais trabalham na agenda e com os clientes: registam marcações, confirmam, concluem, marcam faltas e registam pagamentos. A equipa, o relatório financeiro do mês, o catálogo de serviços e as definições do espaço ficam a cargo do dono. As permissões são as mesmas para todos os profissionais e não se configuram uma a uma.",
+      },
+    ],
+  },
+  {
+    id: "dados-e-conta",
+    title: "Dados e conta",
+    items: [
+      {
+        question: "Quem é responsável pelos dados registados no painel?",
+        // Termos, secção 5, e Política de privacidade, secção 4 (#clientes).
+        answer:
+          "O espaço. Como indicam os Termos de utilização e a Política de privacidade, quem regista no painel dados de clientes, profissionais e marcações é responsável por eles e por ter a autorização ou outra base legal para os tratar, bem como por dar aos seus clientes as informações que a lei exige.",
+        link: { href: "/termos/privacidade#clientes", label: "Política de privacidade" },
+      },
+      {
+        question: "Posso eliminar a conta do espaço?",
+        // DeleteAccountCard: só o dono, com confirmação; usersService.deleteAccount.
+        answer:
+          "Sim. O dono do espaço elimina a conta nas configurações do painel, depois de confirmar. A eliminação apaga de vez a conta e o espaço, com os serviços, a equipa, os clientes, as marcações e os pagamentos, e o espaço deixa de aparecer na app do cliente. Não é possível desfazer: se precisar dos pagamentos, exporte-os antes em CSV. Na app, cada cliente pode também apagar a sua própria conta.",
       },
     ],
   },
