@@ -5,6 +5,7 @@ const PRIORITY: Record<(typeof PUBLIC_PATHS)[number], number> = {
   "/": 1,
   "/perguntas-frequentes": 0.8,
   "/app-do-cliente": 0.7,
+  "/sobre": 0.6,
   "/login": 0.8,
   "/cadastro": 0.8,
   "/termos": 0.3,

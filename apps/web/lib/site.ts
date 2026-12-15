@@ -16,6 +16,7 @@ export const PUBLIC_PATHS = [
   "/",
   "/perguntas-frequentes",
   "/app-do-cliente",
+  "/sobre",
   "/login",
   "/cadastro",
   "/termos",
@@ -153,6 +154,7 @@ export const PAGE_LAST_MODIFIED: Record<(typeof PUBLIC_PATHS)[number], string> =
   "/": "2026-12-14", // definição do produto e perguntas frequentes
   "/perguntas-frequentes": "2026-12-14", // novos temas: pagamentos, app do cliente, equipa, dados e conta
   "/app-do-cliente": "2026-12-14", // download do APK
+  "/sobre": "2026-12-15", // nova página institucional da NAUS Digital
   "/login": "2026-10-31", // 57e7950: novo ecrã de entrada (AuthShell)
   "/cadastro": "2026-10-31", // 57e7950: novo ecrã de registo (AuthShell)
   "/termos": "2026-12-14", // a empresa passa a chamar-se sempre "NAUS Digital"

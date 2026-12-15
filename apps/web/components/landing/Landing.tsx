@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronDown, ChevronRight, Download } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
-import { ANDROID_APK_URL, COMPANY_NAME, SITE_NAME, jsonLd, type FaqItem } from "@/lib/site";
+import { ANDROID_APK_URL, COMPANY_EMAIL, COMPANY_NAME, SITE_NAME, jsonLd, type FaqItem } from "@/lib/site";
 
 /*
  * As peças das páginas públicas (início, perguntas frequentes, app do cliente): a mesma barra,
@@ -121,7 +121,7 @@ export function LandingShell({ jsonLdBlocks, children }: { jsonLdBlocks: object[
                 <BrandLogo size={32} tagline plusClassName="text-[var(--l-link)]" className="text-[var(--l-text)]" />
               </div>
 
-              <div className="grid grid-cols-2 gap-x-14 gap-y-8 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-x-14 gap-y-8 lg:grid-cols-4">
                 <FooterColumn title="Produto">
                   <FooterLink href="/#funcionalidades">Funcionalidades</FooterLink>
                   <FooterLink href="/#para-quem">Para quem</FooterLink>
@@ -131,6 +131,10 @@ export function LandingShell({ jsonLdBlocks, children }: { jsonLdBlocks: object[
                 <FooterColumn title="Conta">
                   <FooterLink href="/cadastro">Criar conta</FooterLink>
                   <FooterLink href="/login">Entrar</FooterLink>
+                </FooterColumn>
+                <FooterColumn title="Empresa">
+                  <FooterLink href="/sobre">Sobre a {COMPANY_NAME}</FooterLink>
+                  <FooterLink href={`mailto:${COMPANY_EMAIL}`}>Contacto</FooterLink>
                 </FooterColumn>
                 <FooterColumn title="Legal">
                   <FooterLink href="/termos">Termos de utilização</FooterLink>
