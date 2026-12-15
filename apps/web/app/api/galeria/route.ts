@@ -1,13 +1,14 @@
 import type { GalleryImageDTO } from "@slotix/types";
-import { requireAuth, requireOwner } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { apiCall, errorJson, errorResponse } from "@/lib/dashboard-api";
 import { listGallery, syncBusinessImage, toPageImage } from "./gallery";
 
 // The images live in the API (Supabase Storage + the gallery table), so whatever is
 // uploaded here is exactly what the mobile app shows on the space's page.
+// Só o dono vê a página da galeria. A app lê as fotos à API (GET /gallery), não por aqui.
 export async function GET() {
   try {
-    const user = await requireAuth();
+    const user = await requireOwner();
     const images = await listGallery(user.businessId);
 
     return Response.json({ success: true, images: images.map(toPageImage) });

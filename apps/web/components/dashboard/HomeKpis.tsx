@@ -7,6 +7,7 @@ import { formatPrice } from "./home-utils";
 
 type Props = {
   loading: boolean;
+  isOwner: boolean;
   revenueToday: number;
   paidToday: number;
   expectedToday: number;
@@ -26,7 +27,8 @@ export function HomeKpis(props: Props) {
     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Kpi
         index={0}
-        href="/financeiro"
+        // O profissional não abre o relatório financeiro: vai para os pagamentos.
+        href={props.isOwner ? "/financeiro" : "/pagamentos"}
         title="Receita de hoje"
         icon={WalletCards}
         value={props.revenueToday}

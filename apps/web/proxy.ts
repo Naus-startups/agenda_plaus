@@ -27,6 +27,13 @@ const DASHBOARD_PREFIXES = [
 // Com sessão, estas vão direto para o painel (ex.: o login guardado nos favoritos).
 const GUEST_ONLY = ["/", "/login"];
 
+/*
+ * Só do dono: o profissional que as abra (mesmo pelo endereço) volta ao painel. É uma
+ * verificação rápida, pelo perfil do token, que aqui não se valida; a verdadeira está no
+ * layout de app/(dashboard)/(owner) e nas rotas /api destas páginas (requireOwner).
+ */
+const OWNER_ONLY = ["/equipe", "/galeria", "/financeiro"];
+
 function matches(pathname: string, prefixes: string[]) {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
@@ -79,6 +86,8 @@ export async function proxy(request: NextRequest) {
   if (!session && matches(pathname, DASHBOARD_PREFIXES)) {
     response = NextResponse.redirect(new URL("/login", request.url));
   } else if (isStaff && matches(pathname, GUEST_ONLY)) {
+    response = NextResponse.redirect(new URL("/dashboard", request.url));
+  } else if (role === "EMPLOYEE" && matches(pathname, OWNER_ONLY)) {
     response = NextResponse.redirect(new URL("/dashboard", request.url));
   } else {
     response = NextResponse.next({ request: { headers: request.headers } });

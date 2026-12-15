@@ -10,6 +10,8 @@ import type { Appointment } from "@/types/appointment";
 
 export type HomeData = {
   userName: string;
+  // O relatório financeiro é só do dono; enquanto não se sabe, conta como profissional.
+  isOwner: boolean;
   appointments: Appointment[];
   clientCount: number;
   activeServices: number;
@@ -19,6 +21,7 @@ export type HomeData = {
 
 const EMPTY: HomeData = {
   userName: "",
+  isOwner: false,
   appointments: [],
   clientCount: 0,
   activeServices: 0,
@@ -68,7 +71,10 @@ async function fetchHome(): Promise<HomeResult> {
 
   const data = { ...EMPTY };
 
-  if (me.status === "fulfilled") data.userName = me.value?.user?.name ?? "";
+  if (me.status === "fulfilled") {
+    data.userName = me.value?.user?.name ?? "";
+    data.isOwner = me.value?.user?.role === "OWNER";
+  }
 
   if (appointments.status === "fulfilled") {
     data.appointments = listFrom(appointments.value, "appointments") as Appointment[];

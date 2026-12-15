@@ -78,6 +78,7 @@ export default function DashboardPage() {
 
       <HomeKpis
         loading={loading}
+        isOwner={data.isOwner}
         revenueToday={data.revenueToday}
         paidToday={data.paidToday}
         expectedToday={derived.expectedToday}
