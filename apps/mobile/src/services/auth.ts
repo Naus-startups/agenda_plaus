@@ -2,24 +2,36 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
-import type { LoginRequest, LoginResponse, RegisterRequest } from "@slotix/types";
-import { ApiRequestError, apiFetch, setSession } from "./api-client";
+import type { LoginRequest, LoginResponse, RegisterRequest, RegisterResponse } from "@slotix/types";
+import { ApiRequestError, apiFetch, markNewAccount, setSession } from "./api-client";
+import { rememberUnverified, setPendingVerification } from "./email-verification";
 
-export async function login(input: LoginRequest): Promise<LoginResponse> {
-  const result = await apiFetch<LoginResponse>("/auth/login", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-  await setSession(result);
-  return result;
+// Todos os inícios de sessão passam por aqui: a sessão que a API deu fica guardada; se ela a
+// recusou por o e-mail não estar verificado, fica guardado de que verificação se trata.
+async function signIn(path: string, body: object): Promise<LoginResponse> {
+  try {
+    const result = await apiFetch<LoginResponse>(path, { method: "POST", body: JSON.stringify(body) });
+    await setSession(result);
+    await setPendingVerification(null);
+    return result;
+  } catch (error) {
+    await rememberUnverified(error);
+    throw error;
+  }
 }
 
-export async function register(input: RegisterRequest): Promise<LoginResponse> {
-  const result = await apiFetch<LoginResponse>("/auth/register", {
+export function login(input: LoginRequest): Promise<LoginResponse> {
+  return signIn("/auth/login", input);
+}
+
+// O registo não devolve sessão: só se entra depois de confirmar o e-mail.
+export async function register(input: RegisterRequest): Promise<RegisterResponse> {
+  const result = await apiFetch<RegisterResponse>("/auth/register", {
     method: "POST",
     body: JSON.stringify(input),
   });
-  await setSession(result);
+  await setPendingVerification(result.verificationToken);
+  await markNewAccount();
   return result;
 }
 
@@ -55,12 +67,7 @@ async function browserSignIn(provider: "google" | "apple", mode: SocialMode): Pr
   const handoff = typeof params.handoff === "string" ? params.handoff : null;
   if (!handoff) throw new ApiRequestError("GOOGLE_EXCHANGE_FAILED", "GOOGLE_EXCHANGE_FAILED", 400);
 
-  const result = await apiFetch<LoginResponse>(`/auth/${provider}/mobile/exchange`, {
-    method: "POST",
-    body: JSON.stringify({ handoff, verifier }),
-  });
-  await setSession(result);
-  return result;
+  return signIn(`/auth/${provider}/mobile/exchange`, { handoff, verifier });
 }
 
 export function signInWithGoogle(mode: SocialMode): Promise<LoginResponse | null> {
@@ -94,10 +101,5 @@ export async function signInWithApple(mode: SocialMode): Promise<LoginResponse |
   // A Apple só diz o nome da primeira vez que a pessoa autoriza a app.
   const name = credential.fullName ? AppleAuthentication.formatFullName(credential.fullName).trim() : "";
 
-  const result = await apiFetch<LoginResponse>("/auth/apple", {
-    method: "POST",
-    body: JSON.stringify({ identityToken: credential.identityToken, mode, ...(name ? { name } : {}) }),
-  });
-  await setSession(result);
-  return result;
+  return signIn("/auth/apple", { identityToken: credential.identityToken, mode, ...(name ? { name } : {}) });
 }

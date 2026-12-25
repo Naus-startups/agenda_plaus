@@ -9,6 +9,8 @@ import { sendError } from "../utils/apiResponse";
 // rate limit hit. See shared/securityLog.ts.
 function recordRefusal(req: Request, err: AppError): void {
   const path = req.originalUrl.split("?")[0];
+  // Someone with the right password who hasn't confirmed their address isn't probing.
+  if (err.code === "EMAIL_NOT_VERIFIED") return;
   let event: SecurityEvent | null = null;
   if (err.statusCode === 429) event = "rate_limited";
   else if (err.statusCode === 403) event = "access_denied";
@@ -29,7 +31,7 @@ function recordRefusal(req: Request, err: AppError): void {
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof AppError) {
     recordRefusal(req, err);
-    sendError(res, err.code, err.message, err.statusCode);
+    sendError(res, err.code, err.message, err.statusCode, err.details);
     return;
   }
 

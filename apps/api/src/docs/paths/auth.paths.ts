@@ -1,23 +1,30 @@
-import { loginSchema, refreshSchema, registerSchema } from "@slotix/validation";
+import { loginSchema, refreshSchema } from "@slotix/validation";
 import { z } from "zod";
 import {
   appleAuthSchema,
+  changeUnverifiedEmailSchema,
+  confirmEmailSchema,
   googleAuthSchema,
   googleMobileExchangeSchema,
   googleMobileStartSchema,
   googleUrlQuerySchema,
+  pendingVerificationSchema,
+  registerSchema,
+  resendVerificationSchema,
 } from "../../modules/auth/auth.schema";
 import { commonErrors, registry, successResponse, bearerAuth, authErrors } from "../registry";
-import { authTokensSchema, loginResponseSchema, userSchema } from "../schemas";
+import { authTokensSchema, loginResponseSchema, registerResponseSchema, userSchema } from "../schemas";
 
 registry.registerPath({
   method: "post",
   path: "/auth/register",
   tags: ["Auth"],
   summary: "Criar conta (cliente)",
+  description:
+    "A conta fica por verificar e sem sessão: a API envia um e-mail com o link de confirmação. Com `company` e `category` (registo no painel), o espaço é criado quando o e-mail for confirmado.",
   request: { body: { content: { "application/json": { schema: registerSchema } } } },
   responses: {
-    201: successResponse(loginResponseSchema, "Conta criada, sessão iniciada"),
+    201: successResponse(registerResponseSchema, "Conta criada, e-mail por verificar"),
     ...commonErrors,
   },
 });
@@ -32,6 +39,63 @@ registry.registerPath({
     200: successResponse(loginResponseSchema, "Autenticado"),
     ...commonErrors,
     401: authErrors[401],
+    403: { description: "E-mail por verificar (EMAIL_NOT_VERIFIED, com `error.details.verificationToken`)" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/email-verification/confirm",
+  tags: ["Auth"],
+  summary: "Confirmar o e-mail com o token do link recebido",
+  request: { body: { content: { "application/json": { schema: confirmEmailSchema } } } },
+  responses: {
+    200: successResponse(z.object({ emailVerified: z.literal(true), role: z.string() })),
+    400: { description: "VERIFICATION_TOKEN_INVALID, VERIFICATION_TOKEN_USED ou VERIFICATION_TOKEN_EXPIRED" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/email-verification/status",
+  tags: ["Auth"],
+  summary: "Estado real de uma verificação pendente",
+  request: { body: { content: { "application/json": { schema: pendingVerificationSchema } } } },
+  responses: {
+    200: successResponse(z.object({ emailVerified: z.boolean(), email: z.string().nullable(), canChangeEmail: z.boolean() })),
+    ...commonErrors,
+    401: { description: "VERIFICATION_SESSION_INVALID" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/email-verification/resend",
+  tags: ["Auth"],
+  summary: "Pedir outro e-mail de verificação",
+  description:
+    "Com `verificationToken`, diz se o e-mail foi enviado. Só com `email`, a resposta (202) é sempre a mesma, exista ou não a conta.",
+  request: { body: { content: { "application/json": { schema: resendVerificationSchema } } } },
+  responses: {
+    200: successResponse(z.object({ emailVerified: z.boolean(), sent: z.boolean() })),
+    202: { description: "Pedido por endereço recebido" },
+    ...commonErrors,
+    429: { description: "VERIFICATION_RECENTLY_SENT ou RATE_LIMITED" },
+    502: { description: "EMAIL_SEND_FAILED" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/email-verification/change-email",
+  tags: ["Auth"],
+  summary: "Corrigir o e-mail de uma conta ainda por verificar (pede a palavra-passe)",
+  request: { body: { content: { "application/json": { schema: changeUnverifiedEmailSchema } } } },
+  responses: {
+    200: successResponse(z.object({ email: z.string(), emailSent: z.boolean() })),
+    ...commonErrors,
+    403: { description: "Conta de funcionário (EMPLOYEE_EMAIL_CHANGE_FORBIDDEN)" },
+    409: { description: "EMAIL_ALREADY_REGISTERED ou EMAIL_ALREADY_VERIFIED" },
   },
 });
 

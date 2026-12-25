@@ -50,7 +50,7 @@ export function LanguageSwitch({ floating = false }: { floating?: boolean }) {
       aria-label="Mudar idioma"
       data-no-translate
       className={
-        (floating ? "fixed right-4 top-4 z-50 border border-[var(--border)] bg-[var(--surface)] shadow-sm " : "") +
+        (floating ? "fixed right-4 top-[calc(1rem+var(--verification-bar,0px))] z-50 border border-[var(--border)] bg-[var(--surface)] shadow-sm " : "") +
         "flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-[var(--muted)] transition-all duration-200 hover:bg-[var(--surface-secondary)] hover:text-[var(--foreground)] active:scale-95"
       }
     >

@@ -1,17 +1,20 @@
 import { isAcceptedImageUrl, UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image-formats";
 import type { ProfessionalDTO } from "@slotix/types";
 import { requireOwner, requireStaff } from "@/lib/auth";
-import { apiCall, errorJson, errorResponse, formatProfessional, jsonBody } from "@/lib/dashboard-api";
+import { apiCall, errorJson, errorResponse, formatProfessional, jsonBody, loadProfessionalAccounts } from "@/lib/dashboard-api";
 
 export async function GET() {
   try {
     const user = await requireStaff();
-    const professionals = await apiCall<ProfessionalDTO[]>(`/professionals?businessId=${user.businessId}`);
+    const [professionals, accounts] = await Promise.all([
+      apiCall<ProfessionalDTO[]>(`/professionals?businessId=${user.businessId}`),
+      user.role === "OWNER" ? loadProfessionalAccounts(user.businessId) : null,
+    ]);
 
     const visible = user.role === "OWNER" ? professionals : professionals.filter((professional) => professional.active);
 
     return Response.json(
-      visible.sort((a, b) => a.name.localeCompare(b.name, "pt")).map((professional) => formatProfessional(professional)),
+      visible.sort((a, b) => a.name.localeCompare(b.name, "pt")).map((professional) => formatProfessional(professional, accounts?.get(professional.id))),
     );
   } catch (error) {
     return errorResponse(error, "Não foi possível carregar os profissionais.");
@@ -37,7 +40,7 @@ export async function POST(request: Request) {
     if (name.length < 2) return errorJson("O nome do profissional é obrigatório.", 400);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return errorJson("Informe um email válido.", 400);
 
-    const { professional, temporaryPassword } = await apiCall<{ professional: ProfessionalDTO; temporaryPassword: string }>(
+    const { professional, temporaryPassword, emailSent } = await apiCall<{ professional: ProfessionalDTO; temporaryPassword: string; emailSent?: boolean }>(
       "/professionals/invite",
       jsonBody("POST", {
         businessId: owner.businessId,
@@ -55,6 +58,7 @@ export async function POST(request: Request) {
         message: "Profissional cadastrado e acesso ao sistema criado com sucesso.",
         accessCreated: true,
         temporaryPassword,
+        verificationEmailSent: emailSent,
         professional: formatProfessional(professional, { email, phone }),
         user: null,
       },

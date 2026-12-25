@@ -54,15 +54,40 @@ registry.registerPath({
   path: "/professionals/invite",
   tags: ["Professionals"],
   summary: "Convidar funcionário novo (cria User + Professional, dono)",
-  description: "Ao contrário de POST /professionals, não exige um userId existente: cria a conta e devolve a senha temporária uma única vez.",
+  description: "Ao contrário de POST /professionals, não exige um userId existente: cria a conta e devolve a senha temporária uma única vez. O funcionário só entra depois de confirmar o link enviado para o seu e-mail.",
   security: bearerAuth,
   request: { body: { content: { "application/json": { schema: inviteProfessionalSchema } } } },
   responses: {
-    201: successResponse(z.object({ professional: professionalSchema, temporaryPassword: z.string() })),
+    201: successResponse(z.object({ professional: professionalSchema, temporaryPassword: z.string(), emailVerified: z.literal(false), emailSent: z.boolean() })),
     ...commonErrors,
     ...authErrors,
     ...forbiddenError,
   },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/professionals/accounts",
+  tags: ["Professionals"],
+  summary: "E-mail dos funcionários e se está verificado (dono)",
+  security: bearerAuth,
+  request: { query: businessIdQuery },
+  responses: {
+    200: successResponse(z.array(z.object({ professionalId: z.guid(), email: z.string(), phone: z.string().nullable(), emailVerified: z.boolean() }))),
+    ...commonErrors,
+    ...authErrors,
+    ...forbiddenError,
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/professionals/{id}/resend-verification",
+  tags: ["Professionals"],
+  summary: "Reenviar o e-mail de verificação ao funcionário (dono)",
+  security: bearerAuth,
+  request: { params: idParam },
+  responses: { 200: successResponse(z.object({ emailVerified: z.boolean(), sent: z.boolean() })), ...commonErrors, ...authErrors, ...forbiddenError },
 });
 
 registry.registerPath({

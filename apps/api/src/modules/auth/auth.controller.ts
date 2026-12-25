@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
-import type { LoginInput, RefreshInput, RegisterInput } from "@slotix/validation";
+import type { LoginInput, RefreshInput } from "@slotix/validation";
 import { sendSuccess } from "../../shared/utils/apiResponse";
 import { usersService } from "../users";
-import type { AppleAuthInput, GoogleAuthInput, GoogleMobileExchangeInput, GoogleMobileStartInput, GoogleUrlQuery } from "./auth.schema";
+import type { AppleAuthInput, GoogleAuthInput, GoogleMobileExchangeInput, GoogleMobileStartInput, GoogleUrlQuery, RegisterBody } from "./auth.schema";
 import { env } from "../../config/env";
 
 // The address the caller reached this API at — what Google has to send the phone back to.
@@ -15,7 +15,7 @@ import { authService } from "./auth.service";
 
 export const authController = {
   async register(req: Request, res: Response) {
-    const result = await authService.register(req.body as RegisterInput);
+    const result = await authService.register(req.body as RegisterBody);
     sendSuccess(res, result, 201);
   },
 

@@ -3,7 +3,11 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthHeader, AuthShell } from "@/components/auth/AuthShell";
+import { refreshVerificationStatus, postVerification } from "@/lib/verification-client";
 import { AuthButton, Divider, FormAlert, GoogleButton, PasswordField, TextField } from "@/components/auth/fields";
+
+const EMAIL_NOT_VERIFIED =
+  "O teu endereço de e-mail ainda não foi verificado. Enviámos uma mensagem para a tua caixa de entrada. Verifica o teu e-mail para continuares.";
 
 // Os erros que o callback do Google devolve em ?error=.
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -11,6 +15,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
   google: "Não foi possível entrar com o Google. Tente novamente.",
   google_config: "O login com Google ainda não está configurado corretamente no servidor.",
   google_cancelled: "O login com Google foi cancelado.",
+  email_not_verified: EMAIL_NOT_VERIFIED,
 };
 
 export default function LoginPage() {
@@ -21,6 +26,11 @@ export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const [error, setError] = useState("");
+
+  // Conta por verificar: a API recusou a sessão e o aviso dá a opção de pedir outro e-mail.
+  const [unverified, setUnverified] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendNotice, setResendNotice] = useState("");
 
   // O navegador preenche sozinho o email e a palavra-passe guardados assim que a página abre
   // (por exemplo, logo a seguir ao logout). Campos só de leitura não são preenchidos; ao clicar
@@ -43,12 +53,15 @@ export default function LoginPage() {
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("error");
     if (code && GOOGLE_ERRORS[code]) setError(GOOGLE_ERRORS[code]);
+    if (code === "email_not_verified") setUnverified(true);
   }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError("");
+    setUnverified(false);
+    setResendNotice("");
 
     const cleanEmail = email.trim().toLowerCase();
 
@@ -69,6 +82,14 @@ export default function LoginPage() {
 
       const data = await response.json().catch(() => null);
 
+      if (data?.code === "EMAIL_NOT_VERIFIED") {
+        setError(data.error);
+        setUnverified(true);
+        setLoading(false);
+        refreshVerificationStatus();
+        return;
+      }
+
       if (!response.ok || !data) {
         throw new Error(data?.error || "Email ou palavra-passe incorretos.");
       }
@@ -82,9 +103,17 @@ export default function LoginPage() {
     }
   }
 
+  async function resendVerification() {
+    setResending(true);
+    setResendNotice("");
+    setResendNotice((await postVerification("resend")).message);
+    setResending(false);
+  }
+
   // mode=login: só entra se esta conta Google já estiver cadastrada no agenda+.
   function handleGoogleLogin() {
     setError("");
+    setUnverified(false);
     setGoogleLoading(true);
 
     window.location.href = "/api/auth/google?mode=login";
@@ -96,7 +125,26 @@ export default function LoginPage() {
     <AuthShell>
       <AuthHeader title="Entrar na sua conta" description="Use o email e a palavra-passe com que se registou." />
 
-      {error && <FormAlert>{error}</FormAlert>}
+      {error && (
+        <FormAlert>
+          {error}
+          {unverified && (
+            <button
+              type="button"
+              onClick={resendVerification}
+              disabled={resending}
+              className="mt-2 block font-semibold underline underline-offset-2 disabled:opacity-60"
+            >
+              Reenviar e-mail de verificação
+            </button>
+          )}
+          {resendNotice && (
+            <p role="status" className="mt-2 font-medium">
+              {resendNotice}
+            </p>
+          )}
+        </FormAlert>
+      )}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <TextField

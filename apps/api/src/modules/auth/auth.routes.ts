@@ -1,18 +1,24 @@
 import { byBodyEmail, byIp, byRefreshToken, rateLimit } from "../../shared/middleware/rateLimit";
-import express, { Router } from "express";
+import express, { Router, type Request } from "express";
 import { authenticate } from "../../shared/middleware/authenticate";
 import { validate, validateQuery } from "../../shared/middleware/validate";
 import { authController } from "./auth.controller";
+import { verificationController } from "./verification.controller";
+import { readPendingToken } from "./verification.service";
 import {
   appleAuthSchema,
+  changeUnverifiedEmailSchema,
+  confirmEmailSchema,
   googleAuthSchema,
   googleMobileExchangeSchema,
   googleMobileStartSchema,
   googleUrlQuerySchema,
   loginSchema,
   logoutSchema,
+  pendingVerificationSchema,
   refreshSchema,
   registerSchema,
+  resendVerificationSchema,
 } from "./auth.schema";
 
 export const authRoutes = Router();
@@ -25,8 +31,27 @@ const registerLimit = rateLimit("register", { windowMs: 60 * MINUTE, max: 5, key
 const refreshLimit = rateLimit("refresh", { windowMs: 15 * MINUTE, max: 30, key: byRefreshToken });
 const oauthLimit = rateLimit("oauth", { windowMs: 15 * MINUTE, max: 100, key: byIp });
 
+const byPendingAccount = (req: Request) => readPendingToken((req.body as { verificationToken?: unknown } | undefined)?.verificationToken);
+// Phones on one mobile network can share an IP; a 256-bit token isn't guessable at any rate.
+const confirmLimit = rateLimit("verify-email", { windowMs: 15 * MINUTE, max: 100, key: byIp });
+const verificationStatusLimit = rateLimit("verification-status", { windowMs: 15 * MINUTE, max: 300, key: byPendingAccount }, { windowMs: 15 * MINUTE, max: 1000, key: byIp });
+// On top of the one-per-minute limit kept in the database (see verification.service).
+const resendLimit = rateLimit(
+  "resend-verification",
+  { windowMs: 60 * MINUTE, max: 5, key: byBodyEmail },
+  { windowMs: 60 * MINUTE, max: 5, key: byPendingAccount },
+  { windowMs: 60 * MINUTE, max: 50, key: byIp },
+);
+const changeEmailLimit = rateLimit("change-unverified-email", { windowMs: 60 * MINUTE, max: 5, key: byPendingAccount }, { windowMs: 60 * MINUTE, max: 50, key: byIp });
+
 authRoutes.post("/register", validate(registerSchema), registerLimit, authController.register);
 authRoutes.post("/login", validate(loginSchema), loginLimit, authController.login);
+// Confirming an email address. All POST: opening a link never changes anything by itself, and
+// the tokens stay out of the API's URLs and logs.
+authRoutes.post("/email-verification/confirm", confirmLimit, validate(confirmEmailSchema), verificationController.confirm);
+authRoutes.post("/email-verification/status", validate(pendingVerificationSchema), verificationStatusLimit, verificationController.status);
+authRoutes.post("/email-verification/resend", validate(resendVerificationSchema), resendLimit, verificationController.resend);
+authRoutes.post("/email-verification/change-email", validate(changeUnverifiedEmailSchema), changeEmailLimit, verificationController.changeEmail);
 authRoutes.get("/google/url", oauthLimit, validateQuery(googleUrlQuerySchema), authController.googleUrl);
 authRoutes.post("/google", oauthLimit, validate(googleAuthSchema), authController.google);
 authRoutes.post("/google/mobile/start", oauthLimit, validate(googleMobileStartSchema), authController.googleMobileStart);

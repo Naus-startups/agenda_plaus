@@ -22,6 +22,8 @@ type Provider = "google" | "apple";
 
 // O que dizer à pessoa para cada recusa do servidor; o resto fica como falha genérica.
 const MESSAGES: Record<string, string> = {
+  EMAIL_NOT_VERIFIED:
+    "O teu endereço de e-mail ainda não foi verificado. Enviámos uma mensagem para a tua caixa de entrada. Verifica o teu e-mail para continuares.",
   GOOGLE_NOT_CONFIGURED: "O início de sessão com a Google ainda não está disponível.",
   APPLE_NOT_CONFIGURED: "O início de sessão com a Apple ainda não está disponível neste telemóvel.",
   GOOGLE_EMAIL_NOT_VERIFIED: "A Google não confirmou o e-mail desta conta.",

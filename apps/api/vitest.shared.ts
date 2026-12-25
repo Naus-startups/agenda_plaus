@@ -17,6 +17,11 @@ export const testEnv = {
   // Segredo fictício partilhado com o código da web nos testes do proxy interno.
   INTERNAL_PROXY_SECRET: "test-internal-proxy-secret-0123456789abcdef",
   TRUSTED_CLIENT_IP_HEADER: "x-real-ip",
+  // Vazias de propósito: nenhum teste envia e-mails a sério. email-verification.test.ts
+  // preenche-as e substitui o pedido ao Resend por um mock.
+  RESEND_API_KEY: "",
+  EMAIL_FROM: "",
+  APP_URL: "",
   SUPABASE_URL: "",
   SUPABASE_SERVICE_ROLE_KEY: "",
 };

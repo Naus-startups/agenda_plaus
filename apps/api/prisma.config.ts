@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
+import { migrationUrl } from "./prisma/migrationUrl";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -12,7 +13,7 @@ export default defineConfig({
   // DATABASE_URL (config/database.ts). Migrations take session-level locks, which Neon's
   // pooled (-pooler) address can't hold: DIRECT_URL, when set, is the direct address.
   datasource: {
-    url: process.env.DIRECT_URL || process.env.DATABASE_URL,
+    url: migrationUrl(process.env.DATABASE_URL, process.env.DIRECT_URL),
   },
   migrations: {
     seed: "tsx prisma/seed.ts",

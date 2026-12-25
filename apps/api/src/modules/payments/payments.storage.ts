@@ -42,7 +42,7 @@ function hasProofSignature(buffer: Buffer, mimetype: string): boolean {
 export function cleanProofFileName(name: string, mimetype: string): string {
   const utf8 = Buffer.from(name, "latin1").toString("utf8");
   const base = (utf8.includes("\uFFFD") ? name : utf8).split(/[\\/]/).pop() ?? "";
-  const cleaned = base.replace(/[\u0000-\u001f\u007f"\\]/g, "").trim().slice(0, 120);
+  const cleaned = base.replace(/[\p{Cc}"\\]/gu, "").trim().slice(0, 120);
   return cleaned || `comprovativo.${EXTENSION_BY_MIME_TYPE[mimetype] ?? "bin"}`;
 }
 

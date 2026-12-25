@@ -13,19 +13,19 @@ async function main() {
   const owner = await prisma.user.upsert({
     where: { email: "owner@slotix.dev" },
     update: {},
-    create: { name: "Ana Owner", email: "owner@slotix.dev", passwordHash, role: "OWNER" },
+    create: { name: "Ana Owner", email: "owner@slotix.dev", passwordHash, emailVerified: true, role: "OWNER" },
   });
 
   const employee = await prisma.user.upsert({
     where: { email: "employee@slotix.dev" },
     update: {},
-    create: { name: "Bruno Barbeiro", email: "employee@slotix.dev", passwordHash, role: "EMPLOYEE" },
+    create: { name: "Bruno Barbeiro", email: "employee@slotix.dev", passwordHash, emailVerified: true, role: "EMPLOYEE" },
   });
 
   await prisma.user.upsert({
     where: { email: "customer@slotix.dev" },
     update: {},
-    create: { name: "Carla Cliente", email: "customer@slotix.dev", passwordHash, role: "CUSTOMER" },
+    create: { name: "Carla Cliente", email: "customer@slotix.dev", passwordHash, emailVerified: true, role: "CUSTOMER" },
   });
 
   const business = await prisma.business.upsert({

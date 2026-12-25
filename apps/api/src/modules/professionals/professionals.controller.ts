@@ -20,6 +20,14 @@ export const professionalsController = {
     sendSuccess(res, result);
   },
 
+  async listAccounts(req: Request, res: Response) {
+    sendSuccess(res, await professionalsService.listAccounts(queryId(req, "businessId", { required: true }), req.user!.id));
+  },
+
+  async resendVerification(req: Request<{ id: string }>, res: Response) {
+    sendSuccess(res, await professionalsService.resendVerification(req.params.id, req.user!.id));
+  },
+
   async listByBusiness(req: Request, res: Response) {
     const businessId = queryId(req, "businessId", { required: true });
 

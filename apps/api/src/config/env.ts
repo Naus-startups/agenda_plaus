@@ -19,6 +19,13 @@ const envSchema = z.object({
   // it one is derived from JWT_ACCESS_SECRET (still a different key; see utils/jwt.ts).
   JWT_OAUTH_SECRET: z.string().min(32).optional(),
   WEB_URL: z.string().optional(),
+  // Email (Resend). Without the key and the sender the API boots, but no verification email
+  // leaves and new accounts can't be confirmed (see productionWarnings).
+  RESEND_API_KEY: z.string().optional(),
+  // "Agenda+ <nome@dominio>", on a domain verified in Resend.
+  EMAIL_FROM: z.string().optional(),
+  // The dashboard's public address, used in the links sent by email. Unset = WEB_URL.
+  APP_URL: z.url({ protocol: /^https?$/ }).optional(),
   // Extra browser origins allowed by CORS, comma-separated (see app.ts).
   CORS_ORIGINS: z.string().optional(),
   // Behind a reverse proxy / load balancer: how many hops to trust for the client's IP
@@ -112,6 +119,12 @@ export function productionWarnings(config: Env): string[] {
   } catch {
     warnings.push("DATABASE_URL não é um endereço válido.");
   }
+
+  if (!config.RESEND_API_KEY || !config.EMAIL_FROM) {
+    warnings.push("RESEND_API_KEY/EMAIL_FROM em falta: os e-mails de verificação não são enviados e as contas novas não conseguem entrar.");
+  }
+  const appUrl = config.APP_URL ?? config.WEB_URL;
+  if (!appUrl?.startsWith("https://")) warnings.push("APP_URL (ou WEB_URL) tem de ser o endereço https do painel: é o dos links de verificação de e-mail.");
 
   if (config.ENABLE_API_DOCS === "true") warnings.push("ENABLE_API_DOCS=true: o mapa completo da API está público em /api/v1/docs.");
   return warnings;

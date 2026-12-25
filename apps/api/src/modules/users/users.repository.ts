@@ -42,6 +42,8 @@ export const usersRepository = {
       prisma.business.deleteMany({ where: { id: { in: businessIds } } }),
       prisma.refreshToken.updateMany({ where: { userId: { in: userIds }, revokedAt: null }, data: { revokedAt: now } }),
       prisma.pushToken.deleteMany({ where: { userId: { in: userIds } } }),
+      prisma.emailVerificationToken.deleteMany({ where: { userId: { in: userIds } } }),
+      prisma.pendingBusiness.deleteMany({ where: { userId: { in: userIds } } }),
       ...userIds.map((userId) =>
         prisma.user.update({
           where: { id: userId },

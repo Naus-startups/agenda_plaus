@@ -89,6 +89,8 @@ describe("S-04: avisos de configuração em produção", () => {
       JWT_ACCESS_SECRET: strong.access,
       JWT_REFRESH_SECRET: strong.refresh,
       WEB_URL: "https://painel.example",
+      RESEND_API_KEY: "chave-de-teste",
+      EMAIL_FROM: "Agenda+ <nao-responder@painel.example>",
       ...extra,
     });
     if (!parsed.success) throw new Error("env inválido no teste");
@@ -104,6 +106,12 @@ describe("S-04: avisos de configuração em produção", () => {
     expect(warnings({ CORS_ORIGINS: "http://app.example" }).join(" ")).toContain("http://app.example");
     expect(warnings({ DATABASE_URL: "postgresql://u:p@db.example.com/app" }).join(" ")).toContain("sslmode");
     expect(warnings({ ENABLE_API_DOCS: "true" }).join(" ")).toContain("/api/v1/docs");
+  });
+
+  it("avisa quando os e-mails de verificação não podem ser enviados ou o link não é https", () => {
+    expect(warnings({ RESEND_API_KEY: "" }).join(" ")).toContain("RESEND_API_KEY");
+    expect(warnings({ EMAIL_FROM: "" }).join(" ")).toContain("EMAIL_FROM");
+    expect(warnings({ APP_URL: "http://painel.example" }).join(" ")).toContain("APP_URL");
   });
 
   it("fora de produção não avisa", () => {

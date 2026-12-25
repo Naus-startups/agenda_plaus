@@ -11,6 +11,7 @@ export const professionalsRoutes = Router();
 professionalsRoutes.get("/", professionalsController.listByBusiness);
 // Must come before /:id, or "me" would be parsed as an :id.
 professionalsRoutes.get("/me", authenticate, professionalsController.getMine);
+professionalsRoutes.get("/accounts", authenticate, authorize("OWNER"), professionalsController.listAccounts);
 professionalsRoutes.get("/:id", professionalsController.getById);
 
 // Linking an existing EMPLOYEE account is admin-only: any owner could otherwise claim an
@@ -19,9 +20,10 @@ professionalsRoutes.get("/:id", professionalsController.getById);
 professionalsRoutes.post("/", authenticate, authorize("ADMIN"), validate(createProfessionalSchema), professionalsController.create);
 // Creates the User (role EMPLOYEE) too, unlike POST / which links an existing userId —
 // this is how an owner adds someone who has never signed up.
-professionalsRoutes.post("/invite", authenticate, authorize("OWNER"), validate(inviteProfessionalSchema), professionalsController.invite);
+professionalsRoutes.post("/invite", authenticate, authorize("OWNER"), rateLimit("invite", { windowMs: 60 * 60_000, max: 30, key: byUser }), validate(inviteProfessionalSchema), professionalsController.invite);
 // The owner can't see an employee's password, only replace it with a new temporary one.
 professionalsRoutes.post("/:id/reset-password", authenticate, authorize("OWNER"), rateLimit("reset-password", { windowMs: 60 * 60_000, max: 30, key: byUser }), professionalsController.resetPassword);
+professionalsRoutes.post("/:id/resend-verification", authenticate, authorize("OWNER"), rateLimit("resend-employee-verification", { windowMs: 60 * 60_000, max: 20, key: byUser }), professionalsController.resendVerification);
 professionalsRoutes.patch("/:id", authenticate, authorize("OWNER"), validate(updateProfessionalSchema), professionalsController.update);
 professionalsRoutes.delete("/:id", authenticate, authorize("OWNER"), professionalsController.remove);
 

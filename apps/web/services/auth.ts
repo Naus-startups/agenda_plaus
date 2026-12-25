@@ -1,4 +1,4 @@
-import type { LoginRequest, LoginResponse, RegisterRequest } from "@slotix/types";
+import type { LoginRequest, LoginResponse, RegisterRequest, RegisterResponse } from "@slotix/types";
 import { apiFetch, setAccessToken } from "./api-client";
 
 export async function login(input: LoginRequest): Promise<LoginResponse> {
@@ -10,11 +10,10 @@ export async function login(input: LoginRequest): Promise<LoginResponse> {
   return result;
 }
 
-export async function register(input: RegisterRequest): Promise<LoginResponse> {
-  const result = await apiFetch<LoginResponse>("/auth/register", {
+// No session comes back: the account can only sign in after its email is verified.
+export async function register(input: RegisterRequest): Promise<RegisterResponse> {
+  return apiFetch<RegisterResponse>("/auth/register", {
     method: "POST",
     body: JSON.stringify(input),
   });
-  setAccessToken(result.accessToken);
-  return result;
 }

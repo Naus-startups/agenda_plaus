@@ -17,6 +17,8 @@ export interface ApiError {
   error: {
     code: string;
     message: string;
+    // Only some errors: EMAIL_NOT_VERIFIED at login brings { verificationToken }.
+    details?: Record<string, unknown>;
   };
 }
 
@@ -43,6 +45,7 @@ export interface UserDTO {
   phone: string | null;
   avatarUrl: string | null;
   role: Role;
+  emailVerified: boolean;
   // The last position the app saved for this user; null until they allow location.
   latitude: number | null;
   longitude: number | null;
@@ -69,10 +72,37 @@ export interface RegisterRequest {
   email: string;
   password: string;
   phone?: string;
+  // The space to open once the email is confirmed (dashboard sign-up only).
+  company?: string;
+  category?: string;
+}
+
+// No session: it starts at the first login after the email is confirmed.
+export interface RegisterResponse {
+  user: UserDTO;
+  emailVerificationRequired: true;
+  // False when the email couldn't be sent now; the person can ask for it again.
+  emailSent: boolean;
+  // Identifies the pending verification (status, resend, change of address). Not a session.
+  verificationToken: string;
+}
+
+export interface EmailVerificationStatusDTO {
+  emailVerified: boolean;
+  email: string | null;
+  canChangeEmail: boolean;
 }
 
 export interface LoginResponse extends AuthTokensDTO {
   user: UserDTO;
+}
+
+// A team member's login, only for the owner of the space.
+export interface ProfessionalAccountDTO {
+  professionalId: string;
+  email: string;
+  phone: string | null;
+  emailVerified: boolean;
 }
 
 export interface BusinessDTO {

@@ -36,7 +36,7 @@ export function googleApiFetch(request: NextRequest, path: string, init: Request
 }
 
 // The login page only explains these; anything else there is shown as the generic failure.
-const LOGIN_ERRORS = new Set(["google", "google_config", "google_cancelled", "google_not_registered"]);
+const LOGIN_ERRORS = new Set(["google", "google_config", "google_cancelled", "google_not_registered", "email_not_verified"]);
 
 // The page each flow started on, with the error code its own effect knows how to show.
 export function googleErrorUrl(request: NextRequest, mode: "login" | "register", error: string): URL {

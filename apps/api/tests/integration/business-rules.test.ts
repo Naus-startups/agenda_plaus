@@ -205,7 +205,7 @@ describe("M-02: transições de estado atómicas", () => {
   it("marcar como pago um pagamento reembolsado entretanto é recusado", async () => {
     const appointment = await createAppointment(a, { status: "CONFIRMED" });
     const payment = await createPayment(a, appointment.id, "PENDING");
-    const stale = { ...payment };
+    const stale = { ...payment, proof: null };
     await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
     vi.spyOn(paymentsRepository, "findById").mockResolvedValueOnce(stale);
 

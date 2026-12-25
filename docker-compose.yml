@@ -43,6 +43,9 @@ services:
       JWT_ACCESS_EXPIRES_IN: 15m
       JWT_REFRESH_EXPIRES_IN: 7d
       WEB_URL: http://localhost:3001
+      APP_URL: http://localhost:3001
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
       MOBILE_APP_SCHEME: slotix
       APP_TIMEZONE: Africa/Luanda
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}

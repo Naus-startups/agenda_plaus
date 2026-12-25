@@ -12,6 +12,8 @@ const API_URL =
 const ACCESS_TOKEN_KEY = "slotix.accessToken";
 const REFRESH_TOKEN_KEY = "slotix.refreshToken";
 const USER_KEY = "slotix.user";
+const VERIFICATION_KEY = "slotix.emailVerification";
+const NEW_ACCOUNT_KEY = "slotix.newAccount";
 
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
@@ -66,6 +68,27 @@ export async function storeUser(user: object | null): Promise<void> {
   await tokenStorage.set(USER_KEY, user ? JSON.stringify(user) : null).catch(() => undefined);
 }
 
+// O código da verificação de e-mail pendente (ver services/email-verification.ts). Não é uma
+// sessão: só serve para saber o estado e pedir outro e-mail.
+export function loadVerificationToken(): Promise<string | null> {
+  return tokenStorage.get(VERIFICATION_KEY).catch(() => null);
+}
+
+export async function storeVerificationToken(token: string | null): Promise<void> {
+  await tokenStorage.set(VERIFICATION_KEY, token).catch(() => undefined);
+}
+
+// Conta criada neste telemóvel que ainda não entrou: a primeira entrada pede a localização.
+export async function markNewAccount(): Promise<void> {
+  await tokenStorage.set(NEW_ACCOUNT_KEY, "1").catch(() => undefined);
+}
+
+export async function takeNewAccount(): Promise<boolean> {
+  const marked = await tokenStorage.get(NEW_ACCOUNT_KEY).catch(() => null);
+  if (marked) await tokenStorage.set(NEW_ACCOUNT_KEY, null).catch(() => undefined);
+  return marked !== null;
+}
+
 export function getApiUrl(): string {
   return API_URL;
 }
@@ -97,7 +120,7 @@ export async function setAccessToken(token: string | null): Promise<void> {
 }
 
 export class ApiRequestError extends Error {
-  constructor(public code: string, message: string, public statusCode: number) {
+  constructor(public code: string, message: string, public statusCode: number, public details?: Record<string, unknown>) {
     super(message);
   }
 }
@@ -176,7 +199,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   const body = (await response.json()) as ApiResponse<T>;
 
   if (!body.success) {
-    throw new ApiRequestError(body.error.code, body.error.message, response.status);
+    throw new ApiRequestError(body.error.code, body.error.message, response.status, body.error.details);
   }
 
   return body.data;

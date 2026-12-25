@@ -25,6 +25,7 @@ export async function resetDatabase(): Promise<void> {
 }
 
 export async function createUser(role: Role = "CUSTOMER", data: { email?: string; name?: string; phone?: string } = {}) {
+  // Conta já confirmada; as por confirmar testam-se em email-verification.test.ts.
   const user = await prisma.user.create({
     data: {
       email: data.email ?? `user-${unique()}@example.test`,
@@ -32,6 +33,8 @@ export async function createUser(role: Role = "CUSTOMER", data: { email?: string
       phone: data.phone,
       passwordHash,
       role,
+      emailVerified: true,
+      emailVerifiedAt: new Date(),
     },
   });
   // A real session, as a login creates it (tokens without one are refused).

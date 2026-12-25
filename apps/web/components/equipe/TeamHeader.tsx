@@ -46,6 +46,9 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
 
   const [createdPassword, setCreatedPassword] = useState("");
 
+  // Indefinido quando a API ainda não faz a verificação do e-mail: não há nada a dizer.
+  const [verificationSent, setVerificationSent] = useState<boolean>();
+
   const [showCreatedPassword, setShowCreatedPassword] = useState(true);
 
   const [passwordCopied, setPasswordCopied] = useState(false);
@@ -290,6 +293,8 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
         setCreatedEmail(cleanEmail);
 
         setCreatedPassword(temporaryPassword);
+
+        setVerificationSent(data?.verificationEmailSent);
 
         setShowCreatedPassword(true);
 
@@ -683,6 +688,20 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                 {/* 
                     AVISO
                  */}
+
+                {/* VERIFICAÇÃO DO E-MAIL */}
+
+                {verificationSent !== undefined && (
+                  <div
+                    className={`mt-4 rounded-xl border p-4 text-xs leading-5 ${
+                      verificationSent ? "border-blue-200 bg-blue-50 text-blue-800" : "border-red-200 bg-red-50 text-red-800"
+                    }`}
+                  >
+                    {verificationSent
+                      ? "Enviámos um e-mail de verificação ao funcionário. Ele só consegue entrar depois de confirmar o e-mail pelo link recebido."
+                      : "Não foi possível enviar o e-mail de verificação. Use «Reenviar verificação» no menu do profissional: ele só consegue entrar depois de confirmar o e-mail pelo link recebido."}
+                  </div>
+                )}
 
                 <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
                   <p className="text-xs leading-5 text-amber-800">

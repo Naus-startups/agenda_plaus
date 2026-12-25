@@ -21,6 +21,9 @@ export type SecurityEvent =
   | "password_changed"
   | "all_sessions_ended"
   | "account_deleted"
+  | "email_verified"
+  | "unverified_email_changed"
+  | "unverified_email_released"
   | "suspicious_activity";
 
 export interface SecurityDetails {

@@ -279,6 +279,9 @@ versionados (o `apps/web/.env.production` só tem URLs públicos).
 | `JWT_OAUTH_SECRET` | Opcional, 32+ caracteres; sem ele é derivado de `JWT_ACCESS_SECRET` |
 | `INTERNAL_PROXY_SECRET` | 32+ caracteres, diferente dos JWT, **igual ao da web** (ver abaixo) |
 | `WEB_URL` | Origem pública do painel, ex. `https://painel.exemplo.ao` (também usada no retorno do login Google) |
+| `RESEND_API_KEY` | Chave do [Resend](https://resend.com) para os e-mails de verificação. Só na API. Sem ela, as contas novas não conseguem entrar |
+| `EMAIL_FROM` | Remetente num domínio verificado no Resend, ex. `Agenda+ <nao-responder@exemplo.ao>` |
+| `APP_URL` | Endereço público do painel usado nos links dos e-mails (`<APP_URL>/verificar-email`). Vazio = `WEB_URL` |
 | `CORS_ORIGINS` | Só se a versão **web** da app Expo for publicada: a sua origem. O painel e as apps nativas não precisam |
 | `TRUST_PROXY` | Número de proxies à frente da API (ex. `1`), só se a API não for acessível sem eles |
 | `ENABLE_API_DOCS` | Deixar vazio (Swagger desligado) |
@@ -295,7 +298,11 @@ Variáveis definidas mas vazias contam como não definidas; valores inválidos i
 
 ### Base de dados
 
-- Esta versão **não precisa de migrações**: funciona com o schema atual. As sessões usam a
+- A verificação de e-mail precisa da migração `20261224120000_email_verification`
+  (`npx prisma migrate deploy`, que a imagem Docker da API já corre no arranque). As contas que
+  já existiam ficam como verificadas, para ninguém perder o acesso; distinguem-se por terem
+  `"emailVerifiedAt"` a `NULL`.
+- As sessões não precisaram de migração: usam a
   tabela `refresh_tokens` que já existe (cada linha é uma sessão; o seu id vai nos tokens).
 - Verificações opcionais, só de leitura:
   ```sql

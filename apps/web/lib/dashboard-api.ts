@@ -3,6 +3,7 @@ import type {
   ClientDTO,
   PaymentDTO,
   PaymentMethod,
+  ProfessionalAccountDTO,
   ProfessionalDTO,
   ServiceDTO,
   WalkInClientDTO,
@@ -233,9 +234,19 @@ export function formatAppointment(appointment: AppointmentDTO, lookups: Business
   };
 }
 
-// ProfessionalDTO carries no contact details (they live on the linked User, which the
-// API doesn't expose), so email and phone are blank unless the caller already knows them.
-export function formatProfessional(professional: ProfessionalDTO, contact: { email?: string; phone?: string } = {}) {
+// The contact details and verification state of each professional's own account, which only
+// the owner may see. Empty if they can't be read: the team list still opens without them.
+export async function loadProfessionalAccounts(businessId: string): Promise<Map<string, ProfessionalAccountDTO>> {
+  const accounts = await apiCall<ProfessionalAccountDTO[]>(`/professionals/accounts?businessId=${encodeURIComponent(businessId)}`).catch(() => []);
+  return new Map(accounts.map((account) => [account.professionalId, account]));
+}
+
+// ProfessionalDTO carries no contact details (they live on the linked User), so email and
+// phone are blank unless the caller already knows them (see loadProfessionalAccounts).
+export function formatProfessional(
+  professional: ProfessionalDTO,
+  contact: { email?: string | null; phone?: string | null; emailVerified?: boolean } = {},
+) {
   return {
     id: professional.id,
     name: professional.name,
@@ -244,7 +255,7 @@ export function formatProfessional(professional: ProfessionalDTO, contact: { ema
     specialty: professional.specialty ?? "",
     photo: professional.imageUrl,
     active: professional.active,
-    emailVerified: false,
+    emailVerified: contact.emailVerified === true,
     businessId: professional.businessId,
     userId: professional.userId,
     createdAt: professional.createdAt,

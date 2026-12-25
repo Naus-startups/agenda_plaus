@@ -19,6 +19,7 @@ export const userSchema = registry.register(
     phone: z.string().nullable(),
     avatarUrl: z.string().nullable(),
     role: roleSchema,
+    emailVerified: z.boolean(),
     latitude: z.number().nullable().openapi({ description: "Última posição guardada pela app (com autorização do utilizador)." }),
     longitude: z.number().nullable(),
     locationUpdatedAt: z.string().datetime().nullable(),
@@ -37,6 +38,16 @@ export const authTokensSchema = registry.register(
 export const loginResponseSchema = registry.register(
   "LoginResponse",
   authTokensSchema.extend({ user: userSchema }),
+);
+
+export const registerResponseSchema = registry.register(
+  "RegisterResponse",
+  z.object({
+    user: userSchema,
+    emailVerificationRequired: z.literal(true),
+    emailSent: z.boolean(),
+    verificationToken: z.string().openapi({ description: "Identifica a verificação pendente. Não é uma sessão." }),
+  }),
 );
 
 export const businessSchema = registry.register(

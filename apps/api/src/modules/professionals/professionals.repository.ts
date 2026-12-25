@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { requireId } from "../../shared/utils/requireId";
+import { releaseAbandonedEmail } from "../auth/pendingAccounts";
 
 const includeForDTO = {
   user: true,
@@ -24,6 +25,7 @@ export const professionalsRepository = {
     imageUrl?: string;
   }) {
     return prisma.$transaction(async (tx) => {
+      await releaseAbandonedEmail(tx, data.email);
       const user = await tx.user.create({
         data: { name: data.name, email: data.email, passwordHash: data.passwordHash, phone: data.phone, role: "EMPLOYEE" },
       });

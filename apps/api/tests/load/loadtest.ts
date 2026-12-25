@@ -63,6 +63,8 @@ const apiEnv: NodeJS.ProcessEnv = {
   // Cada cliente simulado chega com o seu IP, como telemóveis diferentes (ver internalProxy.ts),
   // para os limites por IP contarem por pessoa e não por esta máquina.
   INTERNAL_PROXY_SECRET: PROXY_SECRET,
+  RESEND_API_KEY: "",
+  EMAIL_FROM: "",
   SUPABASE_URL: "",
   SUPABASE_SERVICE_ROLE_KEY: "",
   GOOGLE_CLIENT_ID: "",
@@ -86,10 +88,10 @@ async function prepareDatabase() {
 
   // Ninguém entra com estas contas: o hash só precisa de existir.
   const passwordHash = "$2b$10$loadtestloadtestloadteuOq8h2Gn2Wb7H9k4tS7p1n5m3q2r1s0";
-  const owner = await prisma.user.create({ data: { email: "owner@loadtest.test", name: "Dono Carga", passwordHash, role: "OWNER" } });
+  const owner = await prisma.user.create({ data: { email: "owner@loadtest.test", name: "Dono Carga", passwordHash, emailVerified: true, role: "OWNER" } });
   const business = await prisma.business.create({ data: { ownerId: owner.id, name: "Espaço Carga" } });
   for (let i = 0; i < PROFESSIONALS; i++) {
-    const user = await prisma.user.create({ data: { email: `pro-${i}@loadtest.test`, name: `Profissional ${i}`, passwordHash, role: "EMPLOYEE" } });
+    const user = await prisma.user.create({ data: { email: `pro-${i}@loadtest.test`, name: `Profissional ${i}`, passwordHash, emailVerified: true, role: "EMPLOYEE" } });
     await prisma.professional.create({ data: { businessId: business.id, userId: user.id } });
   }
   await prisma.service.create({ data: { businessId: business.id, name: "Corte", price: 5000, duration: 30 } });
@@ -267,6 +269,9 @@ async function virtualUser(user: number, run: string, ctx: Context) {
   const register = await call(user, "POST /auth/register", "/auth/register", { body: { name: `Cliente ${user}`, email, password: PASSWORD } });
   result.registered = register.status === 201;
   if (!result.registered) return result;
+  // O link do e-mail não chega a ninguém neste teste: a conta é confirmada na base local.
+  const { prisma } = await import("../../src/config/database.js");
+  await prisma.user.updateMany({ where: { email }, data: { emailVerified: true } });
 
   const login = await call(user, "POST /auth/login", "/auth/login", { body: { email, password: PASSWORD } });
   const token: string | undefined = login.data?.accessToken;

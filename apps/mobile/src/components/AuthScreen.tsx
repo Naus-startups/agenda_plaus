@@ -24,13 +24,14 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { GroupedSection, TextButton, useIOSColors } from "@/components/ios";
 import { BRAND_BLUE, BrandIcon } from "@/components/Brand";
+import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { SocialAuthButtons } from "@/components/SocialAuthButtons";
 import { Typography } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { translate, useT } from "@/i18n";
 import { useAuth } from "../contexts/AuthContext";
 import { useFavorites } from "../contexts/FavoritesContext";
-import { ApiRequestError } from "../services/api-client";
+import { ApiRequestError, takeNewAccount } from "../services/api-client";
 import { login, register, type SocialMode } from "../services/auth";
 import { tapFeedback } from "../services/haptics";
 
@@ -148,6 +149,8 @@ export function AuthScreen({ initialMode }: { initialMode: SocialMode }) {
 
             <Animated.View style={[styles.sheet, { backgroundColor: colors.background }, rise(1, 60)]}>
               <View style={[styles.grabber, { backgroundColor: colors.textTertiary }]} />
+
+              <EmailVerificationBanner />
 
               <ModeSwitch progress={progress} page={page} onSelect={goTo} />
 
@@ -408,9 +411,16 @@ function LoginForm({ active, onSwitchMode }: { active: boolean; onSwitchMode: (m
       await refreshAuth();
       void refreshFavorites();
 
+      // Conta nova: o passo seguinte é indicar a província e o bairro.
       // replace impede voltar ao login com o gesto de recuar.
-      router.replace("/");
+      router.replace((await takeNewAccount()) ? ("/localizacao" as never) : "/");
     } catch (caught) {
+      // A palavra-passe está certa, mas a API não dá sessão antes de o e-mail ser confirmado.
+      if (caught instanceof ApiRequestError && caught.code === "EMAIL_NOT_VERIFIED") {
+        setError(t(caught.message));
+        return;
+      }
+
       if (caught instanceof ApiRequestError && caught.statusCode === 401) {
         setError(t("E-mail ou palavra-passe incorretos."));
         return;
@@ -519,10 +529,7 @@ function validate(values: Record<Field, string>): Errors {
 
 function RegisterForm({ active, onSwitchMode }: { active: boolean; onSwitchMode: (mode: SocialMode) => void }) {
   const t = useT();
-  const router = useRouter();
   const colors = useIOSColors();
-  const { refresh: refreshAuth } = useAuth();
-  const { refresh: refreshFavorites } = useFavorites();
 
   const [values, setValues] = useState<Record<Field, string>>({
     name: "",
@@ -557,18 +564,21 @@ function RegisterForm({ active, onSwitchMode }: { active: boolean; onSwitchMode:
     try {
       setLoading(true);
 
-      await register({
+      const { emailSent } = await register({
         name: values.name.trim(),
         email: values.email.trim().toLowerCase(),
         phone: values.phone.trim(),
         password: values.password,
       });
 
-      // O registo já devolve a sessão, por isso a pessoa entra diretamente na app.
-      await refreshAuth();
-      void refreshFavorites();
-      // Conta nova: o passo seguinte é indicar a província e o bairro.
-      router.replace("/localizacao" as never);
+      // Só entra na app depois de confirmar o e-mail: volta à página de entrar, com o aviso.
+      onSwitchMode("login");
+      Alert.alert(
+        t("Verifica o teu e-mail"),
+        emailSent
+          ? t("Enviámos-te um e-mail com um link válido durante 24 horas. Abre-o, confirma o teu e-mail e depois entra.")
+          : t("A tua conta foi criada, mas não foi possível enviar o e-mail. Pede um novo envio."),
+      );
     } catch (error) {
       if (error instanceof ApiRequestError && error.code === "EMAIL_ALREADY_REGISTERED") {
         setErrors({ email: t("Já existe uma conta com este e-mail.") });

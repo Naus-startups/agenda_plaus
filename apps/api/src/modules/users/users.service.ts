@@ -15,6 +15,7 @@ function toUserDTO(user: {
   phone: string | null;
   avatarUrl: string | null;
   role: UserDTO["role"];
+  emailVerified: boolean;
   latitude: number | null;
   longitude: number | null;
   locationUpdatedAt: Date | null;
@@ -29,6 +30,7 @@ function toUserDTO(user: {
     phone: user.phone,
     avatarUrl: user.avatarUrl,
     role: user.role,
+    emailVerified: user.emailVerified,
     latitude: user.latitude,
     longitude: user.longitude,
     locationUpdatedAt: user.locationUpdatedAt?.toISOString() ?? null,

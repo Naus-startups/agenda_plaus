@@ -1,7 +1,7 @@
 import { isAcceptedImageUrl, UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image-formats";
 import type { ProfessionalDTO } from "@slotix/types";
 import { requireOwner } from "@/lib/auth";
-import { apiCall, errorJson, errorResponse, formatProfessional, historyConflict, jsonBody } from "@/lib/dashboard-api";
+import { apiCall, errorJson, errorResponse, formatProfessional, historyConflict, jsonBody, loadProfessionalAccounts } from "@/lib/dashboard-api";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -19,7 +19,7 @@ export async function GET(_request: Request, { params }: Context) {
     const professional = await getOwnProfessional(id, owner.businessId);
     if (!professional) return errorJson("Profissional não encontrado.", 404);
 
-    return Response.json(formatProfessional(professional));
+    return Response.json(formatProfessional(professional, (await loadProfessionalAccounts(owner.businessId)).get(id)));
   } catch (error) {
     return errorResponse(error, "Não foi possível carregar o profissional.");
   }
@@ -37,8 +37,6 @@ export async function PUT(request: Request, { params }: Context) {
     if (!existing) return errorJson("Profissional não encontrado.", 404);
 
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    const phone = typeof body.phone === "string" ? body.phone.trim() : "";
     const specialty = typeof body.specialty === "string" ? body.specialty.trim() : "";
     const photo = typeof body.photo === "string" ? body.photo.trim() : "";
     // The current photo comes back unchanged with every edit and is never re-sent; a new one
@@ -61,7 +59,7 @@ export async function PUT(request: Request, { params }: Context) {
       success: true,
       message: "Profissional atualizado com sucesso.",
       passwordChanged: false,
-      professional: formatProfessional(updated, { email, phone }),
+      professional: formatProfessional(updated, (await loadProfessionalAccounts(owner.businessId)).get(id)),
     });
   } catch (error) {
     return errorResponse(error, "Não foi possível editar o profissional.");
@@ -85,7 +83,7 @@ export async function PATCH(request: Request, { params }: Context) {
       success: true,
       message: body.active ? "Profissional ativado." : "Profissional desativado.",
       active: body.active,
-      professional: formatProfessional(updated),
+      professional: formatProfessional(updated, (await loadProfessionalAccounts(owner.businessId)).get(id)),
     });
   } catch (error) {
     return errorResponse(error, "Não foi possível alterar o estado.");

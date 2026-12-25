@@ -289,11 +289,13 @@ export default function CadastroPage() {
        SUCESSO
       */
 
-      setSuccessMessage(
-        "Conta criada com sucesso! Redirecionando para o login...",
-      );
+      const redirectTo = data?.redirectTo || "/verificar-email";
 
-      const redirectTo = data?.redirectTo || "/login";
+      setSuccessMessage(
+        redirectTo === "/login"
+          ? "Conta criada com sucesso! Redirecionando para o login..."
+          : "Conta criada com sucesso! Falta verificares o teu e-mail.",
+      );
 
       window.setTimeout(() => {
         window.location.replace(redirectTo);

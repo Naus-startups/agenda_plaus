@@ -1,7 +1,7 @@
 import type { AuthTokensDTO, BusinessDTO, BusinessHoursEntryDTO, LocalityDTO, PaginationMeta } from "@slotix/types";
 import { issueTokens } from "../auth/auth.service";
 import { usersRepository } from "../users/users.repository";
-import { AuthorizationError, NotFoundError, ValidationError } from "../../shared/errors";
+import { AuthorizationError, EmailNotVerifiedError, NotFoundError, ValidationError } from "../../shared/errors";
 import { haversineDistanceKm } from "../../shared/utils/geo";
 import { compareNearest, compareRecommended, compareTopRated, weightedRating } from "../../shared/utils/ranking";
 import { uploadGalleryImage } from "../gallery/gallery.storage";
@@ -114,6 +114,9 @@ export const businessesService = {
   async create(ownerId: string, input: CreateBusinessInput): Promise<{ business: BusinessDTO; tokens: AuthTokensDTO }> {
     const user = await usersRepository.findById(ownerId);
     if (!user) throw new NotFoundError("Utilizador não encontrado.", "USER_NOT_FOUND");
+    // authenticate already refuses unverified accounts; checked again on the fresh row, before
+    // anything is created.
+    if (!user.emailVerified) throw new EmailNotVerifiedError();
 
     const business =
       user.role === "OWNER"
@@ -121,7 +124,7 @@ export const businessesService = {
         : await businessesRepository.createAndPromoteOwner({ ownerId, ...input });
     forgetSessionUser(ownerId);
 
-    const tokens = await issueTokens({ id: ownerId, role: "OWNER" });
+    const tokens = await issueTokens({ id: ownerId, role: "OWNER", emailVerified: user.emailVerified });
     return { business: toBusinessDTO(business), tokens };
   },
 

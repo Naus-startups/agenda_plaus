@@ -4,7 +4,8 @@ import { prisma } from "../config/database";
 
 /*
  * What a valid access token is checked against on every request: the account must still
- * exist and not be deleted, and the token's session (sid) must not have been ended. The role is read from the database
+ * exist, not be deleted and have its email verified, and the token's session (sid) must not
+ * have been ended. The role is read from the database
  * rather than trusted from the token (a token outlives a role change).
  *
  * Each answer is cached for a few seconds so a dashboard page firing ten requests costs
@@ -17,6 +18,7 @@ const MAX_ENTRIES = 10_000;
 interface SessionUser {
   id: string;
   role: Role;
+  emailVerified: boolean;
 }
 
 interface Entry<T> {
@@ -40,8 +42,8 @@ const storedRefreshTokens = new Map<string, Entry<boolean>>();
 
 export function findSessionUser(userId: string): Promise<SessionUser | null> {
   return cached(users, userId, async () => {
-    const row = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, deletedAt: true } });
-    return row && !row.deletedAt ? { id: row.id, role: row.role } : null;
+    const row = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, emailVerified: true, deletedAt: true } });
+    return row && !row.deletedAt ? { id: row.id, role: row.role, emailVerified: row.emailVerified } : null;
   });
 }
 

@@ -1,6 +1,28 @@
 import { z } from "zod";
 
-export { loginSchema, registerSchema, refreshSchema } from "@slotix/validation";
+import { registerSchema as accountSchema } from "@slotix/validation";
+
+export { loginSchema, refreshSchema } from "@slotix/validation";
+
+// The dashboard's sign-up also sends the space, created once the email is confirmed.
+export const registerSchema = accountSchema.extend({
+  company: z.string().trim().min(2).max(120).optional(),
+  category: z.string().max(60).optional(),
+});
+export type RegisterBody = z.infer<typeof registerSchema>;
+
+const verificationToken = z.string().min(1).max(2000);
+const emailAddress = z.string().trim().toLowerCase().email().max(254);
+
+export const confirmEmailSchema = z.object({ token: z.string().min(1).max(200) });
+export const pendingVerificationSchema = z.object({ verificationToken });
+export const resendVerificationSchema = z.union([z.object({ verificationToken }), z.object({ email: emailAddress })]);
+export const changeUnverifiedEmailSchema = z.object({ verificationToken, password: z.string().min(1).max(128), email: emailAddress });
+
+export type ConfirmEmailInput = z.infer<typeof confirmEmailSchema>;
+export type PendingVerificationInput = z.infer<typeof pendingVerificationSchema>;
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
+export type ChangeUnverifiedEmailInput = z.infer<typeof changeUnverifiedEmailSchema>;
 
 // Where Google sends the browser back to: the dashboard's own callback route.
 const redirectUri = z.string().url();

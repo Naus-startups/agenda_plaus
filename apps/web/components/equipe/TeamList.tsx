@@ -12,6 +12,7 @@ import {
   X,
   Save,
   KeyRound,
+  MailCheck,
   UserX,
   UserCheck,
 } from "lucide-react";
@@ -76,6 +77,28 @@ export default function TeamList({
       reloadStatuses();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível alterar a presença.");
+    }
+  }
+
+  // O dono pede outro e-mail; confirmar o endereço só o próprio profissional pode.
+  async function handleResendVerification(member: TeamMember) {
+    setOpenMenu(null);
+    setLoadingId(member.id);
+    try {
+      const response = await fetch(`/api/professionals/${member.id}/resend-verification`, { method: "POST" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "Não foi possível reenviar o e-mail de verificação.");
+
+      if (data?.emailVerified) {
+        onUpdateMember({ ...member, emailVerified: true });
+        toast.success("O e-mail deste profissional já está verificado.");
+      } else {
+        toast.success("E-mail de verificação enviado.");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível reenviar o e-mail de verificação.");
+    } finally {
+      setLoadingId(null);
     }
   }
 
@@ -222,22 +245,6 @@ export default function TeamList({
 
     if (!name) {
       setError("Digite o nome.");
-      return;
-    }
-
-    // VALIDAR EMAIL
-  
-
-
-    if (!email) {
-      setError("Digite o email.");
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!emailRegex.test(email)) {
-      setError("Digite um email válido.");
       return;
     }
 
@@ -655,6 +662,19 @@ export default function TeamList({
                           )
                         ) : null}
 
+                        {/* REENVIAR VERIFICAÇÃO DO E-MAIL */}
+
+                        {member.email && !member.emailVerified ? (
+                          <button
+                            type="button"
+                            onClick={() => handleResendVerification(member)}
+                            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
+                          >
+                            <MailCheck size={18} className="shrink-0" />
+                            Reenviar verificação
+                          </button>
+                        ) : null}
+
                         {/* ATIVAR / DESATIVAR */}
 
                         <button
@@ -758,13 +778,13 @@ export default function TeamList({
                 <input
                   type="email"
                   value={editEmail}
-                  disabled={loadingId === editingMember.id}
-                  onChange={(event) => setEditEmail(event.target.value)}
+                  disabled
+                  readOnly
                   className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-blue-500 disabled:bg-gray-100"
                 />
 
                 <p className="mt-1.5 text-xs text-gray-500">
-                  Se alterar o email, será necessário verificá-lo novamente.
+                  O email pertence à conta do profissional e não pode ser alterado aqui.
                 </p>
               </div>
 

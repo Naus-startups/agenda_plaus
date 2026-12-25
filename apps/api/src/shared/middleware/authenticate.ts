@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { AuthenticationError } from "../errors";
+import { AuthenticationError, EMAIL_NOT_VERIFIED_MESSAGE } from "../errors";
 import { findSessionUser, isSessionActive, isStoredRefreshToken } from "../sessionUsers";
 import { verifyAccessToken } from "../utils/jwt";
 
@@ -22,7 +22,7 @@ async function resolveUser(header: string | undefined) {
   if (token.sid && !(await isSessionActive(token.sid))) return null;
   if (token.legacy && (await isStoredRefreshToken(raw))) return null;
 
-  return { user: { id: user.id, role: user.role }, sessionId: token.sid };
+  return { user: { id: user.id, role: user.role }, sessionId: token.sid, emailVerified: user.emailVerified };
 }
 
 // For public endpoints that do a little more for a signed-in user: a valid token sets
@@ -30,7 +30,7 @@ async function resolveUser(header: string | undefined) {
 export function optionalAuthenticate(req: Request, _res: Response, next: NextFunction): void {
   resolveUser(req.headers.authorization)
     .then((resolved) => {
-      if (resolved) {
+      if (resolved?.emailVerified) {
         req.user = resolved.user;
         req.tokenSessionId = resolved.sessionId;
       }
@@ -49,6 +49,12 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
     .then((resolved) => {
       if (!resolved) {
         next(new AuthenticationError("Token de acesso inválido ou expirado."));
+        return;
+      }
+      // No session is ever issued to an unverified account (issueTokens); this also stops one
+      // whose address stops being verified. 401, so clients end the session and go to the login.
+      if (!resolved.emailVerified) {
+        next(new AuthenticationError(EMAIL_NOT_VERIFIED_MESSAGE, "EMAIL_NOT_VERIFIED"));
         return;
       }
       req.user = resolved.user;

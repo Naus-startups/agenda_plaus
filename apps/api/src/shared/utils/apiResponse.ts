@@ -9,6 +9,6 @@ export function sendListSuccess<T>(res: Response, data: T[], meta: PaginationMet
   res.status(200).json({ success: true, data, meta });
 }
 
-export function sendError(res: Response, code: string, message: string, statusCode: number): void {
-  res.status(statusCode).json({ success: false, error: { code, message } });
+export function sendError(res: Response, code: string, message: string, statusCode: number, details?: Record<string, unknown>): void {
+  res.status(statusCode).json({ success: false, error: { code, message, ...(details ? { details } : {}) } });
 }

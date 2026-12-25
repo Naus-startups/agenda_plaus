@@ -42,6 +42,11 @@ model User {
   id                String    @id @default(uuid())
   email             String    @unique
   passwordHash      String
+  // Only ever set by the API: after the link sent to the address is opened, or when Google/
+  // Apple vouch for it. Without it there is no session (see auth.service: issueTokens).
+  // emailVerified with a null emailVerifiedAt = an account from before this existed.
+  emailVerified     Boolean   @default(false)
+  emailVerifiedAt   DateTime?
   name              String
   phone             String?
   role              Role      @default(CUSTOMER)
@@ -55,17 +60,19 @@ model User {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  ownedBusinesses     Business[]       @relation("BusinessOwner")
-  professionalProfile Professional?
-  appointments        Appointment[]    @relation("AppointmentClient")
-  refreshTokens       RefreshToken[]
-  favorites           Favorite[]
-  reviews             Review[]
-  clientOf            BusinessClient[]
-  notifications       Notification[]
-  pushTokens          PushToken[]
-  payments            Payment[]
-  loyaltyMemberships  LoyaltyMember[]
+  ownedBusinesses         Business[]               @relation("BusinessOwner")
+  professionalProfile     Professional?
+  appointments            Appointment[]            @relation("AppointmentClient")
+  refreshTokens           RefreshToken[]
+  favorites               Favorite[]
+  reviews                 Review[]
+  clientOf                BusinessClient[]
+  notifications           Notification[]
+  pushTokens              PushToken[]
+  payments                Payment[]
+  loyaltyMemberships      LoyaltyMember[]
+  emailVerificationTokens EmailVerificationToken[]
+  pendingBusiness         PendingBusiness?
 
   // Optional, given by the client: lets the spaces they are members of offer a birthday reward.
   birthDate        DateTime? @db.Date
@@ -86,6 +93,35 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+// The link sent to confirm an address. Only the token's sha256 is kept. `email` is the
+// address it was sent to: it can't confirm another one. A new link replaces the unused one;
+// a used row stays so opening it again says "already used".
+model EmailVerificationToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+// The space someone asked for when signing up in the dashboard. It only becomes a Business
+// (and its owner an OWNER) when their email is confirmed.
+model PendingBusiness {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  category  String
+  createdAt DateTime @default(now())
+
+  @@map("pending_businesses")
 }
 
 model Business {
@@ -372,9 +408,9 @@ model Payment {
 // configured it is kept in `data` instead and `path` is null. Never served by a public URL:
 // it carries bank details, so it is read back only through GET /payments/:id/proof.
 model PaymentProof {
-  id           String   @id @default(uuid())
-  paymentId    String   @unique
-  payment      Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  id           String    @id @default(uuid())
+  paymentId    String    @unique
+  payment      Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
   fileName     String
   mimeType     String
   size         Int
@@ -387,7 +423,7 @@ model PaymentProof {
   reference    String?
   receiptAt    DateTime?
   verifiedAt   DateTime?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
 
   @@index([sha256])
   @@index([reference])
@@ -395,14 +431,14 @@ model PaymentProof {
 }
 
 model Notification {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      String
-  title     String
-  message   String
-  read      Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          String
+  title         String
+  message       String
+  read          Boolean  @default(false)
+  createdAt     DateTime @default(now())
   // What it is about, so the app opens that screen when it is tapped. Plain ids (no
   // relation): a notification outlives the appointment it talked about.
   appointmentId String?

@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import type { Role } from "@slotix/types";
 import { normalizeEmail } from "../../shared/utils/email";
 import { requireId } from "../../shared/utils/requireId";
+import { releasableAccount, releaseAbandonedEmail } from "./pendingAccounts";
 
 // The exact statement every email lookup runs (exported so tests can check its SQL).
 export function emailLookupQuery(email: string, options: { includeDeleted: boolean }): Prisma.Sql {
@@ -11,15 +12,16 @@ export function emailLookupQuery(email: string, options: { includeDeleted: boole
   return Prisma.sql`SELECT "id", "email" FROM "users" WHERE lower("email") = lower(${normalized}) ${deleted} ORDER BY "createdAt" ASC LIMIT 10`;
 }
 
-async function findByEmail(email: string, options: { includeDeleted: boolean }): Promise<{ id: string | null; count: number; ambiguous: boolean }> {
+async function findByEmail(email: string, options: { includeDeleted: boolean }): Promise<{ id: string | null; ids: string[]; ambiguous: boolean }> {
   const normalized = normalizeEmail(email);
   const rows = await prisma.$queryRaw<{ id: string; email: string }[]>(emailLookupQuery(email, options));
 
+  const ids = rows.map((row) => row.id);
   const exact = rows.find((row) => row.email === normalized);
-  if (exact) return { id: exact.id, count: rows.length, ambiguous: false };
-  if (rows.length === 1) return { id: rows[0].id, count: 1, ambiguous: false };
+  if (exact) return { id: exact.id, ids, ambiguous: false };
+  if (rows.length === 1) return { id: rows[0].id, ids, ambiguous: false };
   if (rows.length > 1) console.warn(`[auth] ${rows.length} contas diferem só nas maiúsculas do email; pesquisa recusada.`);
-  return { id: null, count: rows.length, ambiguous: rows.length > 1 };
+  return { id: null, ids, ambiguous: rows.length > 1 };
 }
 
 export const authRepository = {
@@ -39,26 +41,54 @@ export const authRepository = {
   },
 
   // Whether any account — deleted ones included, their row keeps the address unique — uses
-  // this address in any capitalisation. Registration and invites refuse it if so.
+  // this address in any capitalisation. Registration and invites refuse it if so. A sign-up
+  // abandoned without confirming doesn't count: whoever creates the account releases it (see
+  // pendingAccounts.ts).
   async isEmailTaken(email: string): Promise<boolean> {
-    const match = await findByEmail(email, { includeDeleted: true });
-    return match.count > 0;
+    const { ids } = await findByEmail(email, { includeDeleted: true });
+    if (ids.length === 0) return false;
+    const releasable = await prisma.user.count({ where: { id: { in: ids }, ...releasableAccount(new Date()) } });
+    return releasable < ids.length;
   },
 
   findUserById(id: string) {
     return prisma.user.findFirst({ where: { id: requireId(id, "userId"), deletedAt: null } });
   },
 
-  createUser(data: { name: string; email: string; passwordHash: string; phone?: string; role?: Role }) {
-    return prisma.user.create({ data });
+  // Unverified unless the caller says a provider vouched for the address. The space asked for
+  // at sign-up waits in pendingBusiness until the email is confirmed.
+  createUser(data: {
+    name: string;
+    email: string;
+    passwordHash: string;
+    phone?: string;
+    role?: Role;
+    avatarUrl?: string;
+    emailVerifiedAt?: Date;
+    pendingBusiness?: { name: string; category: string };
+  }) {
+    const { pendingBusiness, emailVerifiedAt, ...user } = data;
+    return prisma.$transaction(async (tx) => {
+      await releaseAbandonedEmail(tx, user.email);
+      return tx.user.create({
+        data: {
+          ...user,
+          ...(emailVerifiedAt ? { emailVerified: true, emailVerifiedAt } : {}),
+          ...(pendingBusiness ? { pendingBusiness: { create: pendingBusiness } } : {}),
+        },
+      });
+    });
   },
 
   // A Google sign-up from the dashboard: the owner and their first business are created
   // together, so a failure never leaves an account that can't open the dashboard.
-  createOwnerWithBusiness(data: { name: string; email: string; passwordHash: string; avatarUrl?: string; company: string; category: string }) {
+  createOwnerWithBusiness(data: { name: string; email: string; passwordHash: string; avatarUrl?: string; emailVerifiedAt: Date; company: string; category: string }) {
     const { company, category, ...user } = data;
-    return prisma.user.create({
-      data: { ...user, role: "OWNER", ownedBusinesses: { create: { name: company, category } } },
+    return prisma.$transaction(async (tx) => {
+      await releaseAbandonedEmail(tx, user.email);
+      return tx.user.create({
+        data: { ...user, emailVerified: true, role: "OWNER", ownedBusinesses: { create: { name: company, category } } },
+      });
     });
   },
 

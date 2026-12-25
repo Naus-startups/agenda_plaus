@@ -1,17 +1,18 @@
 import { createHash, createPublicKey, randomBytes, randomUUID, type JsonWebKey } from "node:crypto";
 import jwt from "jsonwebtoken";
 import ms from "../../shared/utils/ms";
-import type { LoginInput, RegisterInput } from "@slotix/validation";
-import { matchBusinessCategory, type AuthTokensDTO, type LoginResponse, type UserDTO } from "@slotix/types";
+import type { LoginInput } from "@slotix/validation";
+import { matchBusinessCategory, type AuthTokensDTO, type LoginResponse, type RegisterResponse, type UserDTO } from "@slotix/types";
 import { env } from "../../config/env";
-import { AppError, AuthenticationError, ConflictError, ValidationError } from "../../shared/errors";
+import { AppError, AuthenticationError, ConflictError, EMAIL_NOT_VERIFIED_MESSAGE, ValidationError } from "../../shared/errors";
 import { signAccessToken, signRefreshToken, signTemporaryToken, verifyRefreshToken, verifyTemporaryToken } from "../../shared/utils/jwt";
 import { normalizeEmail } from "../../shared/utils/email";
 import { hashPassword, hashPasswordSync, verifyPassword } from "../../shared/utils/password";
 import { forgetAllSessions, forgetSession } from "../../shared/sessionUsers";
 import { logSecurityEvent } from "../../shared/securityLog";
 import { authRepository } from "./auth.repository";
-import type { AppleAuthInput, GoogleAuthInput, GoogleMobileExchangeInput, GoogleMobileStartInput } from "./auth.schema";
+import type { AppleAuthInput, GoogleAuthInput, GoogleMobileExchangeInput, GoogleMobileStartInput, RegisterBody } from "./auth.schema";
+import { emailNotVerified, signPendingToken, verificationService } from "./verification.service";
 
 const GOOGLE_CALLBACK_PATH = "/api/auth/google/callback";
 
@@ -89,6 +90,9 @@ async function signInByVerifiedEmail(
   if (mode === "login") {
     const user = await authRepository.findUserByEmail(profile.email);
     if (!user) throw new AuthenticationError("Esta conta ainda não está registada. Crie uma conta primeiro.", "SOCIAL_NOT_REGISTERED");
+    // Signed up with a password and never confirmed. Google/Apple owning the address doesn't
+    // confirm it here: whoever chose that password may be someone else.
+    if (!user.emailVerified) throw emailNotVerified(user.id);
     // An account without a photo takes the Google one; a photo the person chose stays.
     if (!user.avatarUrl && profile.picture) return authRepository.setAvatarUrl(user.id, profile.picture);
     return user;
@@ -97,9 +101,10 @@ async function signInByVerifiedEmail(
   if (await authRepository.isEmailTaken(profile.email)) throw new ConflictError("Este email já está registado.", "EMAIL_ALREADY_REGISTERED");
 
   // No password was chosen: a random one nobody knows keeps email+password login closed
-  // for this account until a password is set some other way.
+  // for this account until a password is set some other way. The address counts as verified:
+  // both callers refuse one the provider hasn't confirmed.
   const passwordHash = await hashPassword(randomBytes(32).toString("hex"));
-  const account = { name: profile.name, email: normalizeEmail(profile.email), passwordHash, avatarUrl: profile.picture };
+  const account = { name: profile.name, email: normalizeEmail(profile.email), passwordHash, avatarUrl: profile.picture, emailVerifiedAt: new Date() };
 
   return business ? authRepository.createOwnerWithBusiness({ ...account, ...business }) : authRepository.createUser(account);
 }
@@ -223,6 +228,7 @@ function toUserDTO(user: {
   phone: string | null;
   avatarUrl: string | null;
   role: UserDTO["role"];
+  emailVerified: boolean;
   latitude: number | null;
   longitude: number | null;
   locationUpdatedAt: Date | null;
@@ -235,6 +241,7 @@ function toUserDTO(user: {
     phone: user.phone,
     avatarUrl: user.avatarUrl,
     role: user.role,
+    emailVerified: user.emailVerified,
     latitude: user.latitude,
     longitude: user.longitude,
     locationUpdatedAt: user.locationUpdatedAt?.toISOString() ?? null,
@@ -252,7 +259,9 @@ function signPair(user: { id: string; role: UserDTO["role"] }, sessionId: string
 const refreshExpiry = () => new Date(Date.now() + ms(env.JWT_REFRESH_EXPIRES_IN));
 
 // A new login starts a session: one refresh_tokens row whose id is the session id (sid).
-export async function issueTokens(user: { id: string; role: UserDTO["role"] }): Promise<AuthTokensDTO> {
+// Every session starts here, so this is where an unverified email is refused one.
+export async function issueTokens(user: { id: string; role: UserDTO["role"]; emailVerified: boolean }): Promise<AuthTokensDTO> {
+  if (!user.emailVerified) throw emailNotVerified(user.id);
   const sessionId = randomUUID();
   const tokens = signPair(user, sessionId);
   await authRepository.createSession({ id: sessionId, userId: user.id, tokenHash: hashToken(tokens.refreshToken), expiresAt: refreshExpiry() });
@@ -260,7 +269,12 @@ export async function issueTokens(user: { id: string; role: UserDTO["role"] }): 
 }
 
 export const authService = {
-  async register(input: RegisterInput): Promise<LoginResponse> {
+  // Creates the account and emails the link. No session: that starts at the first login after
+  // the address is confirmed.
+  async register(input: RegisterBody): Promise<RegisterResponse> {
+    const category = input.company ? matchBusinessCategory(input.category) : null;
+    if (input.company && !category) throw new ValidationError("Escolha o tipo do seu espaço.", "CATEGORY_REQUIRED");
+
     if (await authRepository.isEmailTaken(input.email)) {
       throw new ConflictError("Este email já está registado.", "EMAIL_ALREADY_REGISTERED");
     }
@@ -271,10 +285,11 @@ export const authService = {
       email: normalizeEmail(input.email),
       passwordHash,
       phone: input.phone,
+      pendingBusiness: input.company && category ? { name: input.company, category } : undefined,
     });
 
-    const tokens = await issueTokens(user);
-    return { ...tokens, user: toUserDTO(user) };
+    const sent = await verificationService.send(user.id, "register");
+    return { user: toUserDTO(user), emailVerificationRequired: true, emailSent: sent === "sent", verificationToken: signPendingToken(user.id) };
   },
 
   async login(input: LoginInput): Promise<LoginResponse> {
@@ -498,6 +513,7 @@ export const authService = {
 
       const user = await authRepository.findUserById(payload.sub);
       if (!user) throw invalid;
+      if (!user.emailVerified) throw new AuthenticationError(EMAIL_NOT_VERIFIED_MESSAGE, "EMAIL_NOT_VERIFIED");
 
       const tokens = signPair(user, session.id);
       const rotated = await authRepository.rotateSession(session.id, presentedHash, { tokenHash: hashToken(tokens.refreshToken), expiresAt: refreshExpiry() });
@@ -518,6 +534,7 @@ export const authService = {
 
     const user = await authRepository.findUserById(payload.sub);
     if (!user) throw new AuthenticationError();
+    if (!user.emailVerified) throw new AuthenticationError(EMAIL_NOT_VERIFIED_MESSAGE, "EMAIL_NOT_VERIFIED");
 
     const tokens = await issueTokens(user);
     await authRepository.revokeRefreshToken(stored.id);

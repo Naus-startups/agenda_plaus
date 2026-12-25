@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { writeSession } from "@/lib/api-proxy";
+import { clearPendingVerification, writePendingVerification } from "@/lib/email-verification";
 import { GOOGLE_OAUTH_COOKIE, googleApiFetch, googleErrorUrl, googleRedirectUri, type GoogleOAuthPending } from "@/lib/google-oauth";
 
 // The API's error codes, as the ?error= values the login and cadastro pages already show.
@@ -10,6 +11,7 @@ const ERROR_BY_API_CODE: Record<string, string> = {
   SOCIAL_NOT_REGISTERED: "google_not_registered",
   GOOGLE_EMAIL_NOT_VERIFIED: "google_email_not_verified",
   EMAIL_ALREADY_REGISTERED: "email_already_registered",
+  EMAIL_NOT_VERIFIED: "email_not_verified",
   COMPANY_REQUIRED: "company_required",
   CATEGORY_REQUIRED: "company_invalid",
 };
@@ -54,10 +56,12 @@ export async function GET(request: NextRequest) {
     const json = await response.json().catch(() => null);
 
     if (!response.ok || !json?.success) {
+      if (json?.error?.code === "EMAIL_NOT_VERIFIED") await writePendingVerification(json.error.details?.verificationToken);
       return fail(ERROR_BY_API_CODE[json?.error?.code as string] ?? "google");
     }
 
     await writeSession({ accessToken: json.data.accessToken, refreshToken: json.data.refreshToken });
+    await clearPendingVerification();
     return NextResponse.redirect(new URL("/dashboard", request.nextUrl.origin));
   } catch {
     return fail("google");

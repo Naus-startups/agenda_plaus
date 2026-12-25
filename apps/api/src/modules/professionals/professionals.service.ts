@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
-import type { ProfessionalBlockDTO, ProfessionalDTO } from "@slotix/types";
+import type { ProfessionalAccountDTO, ProfessionalBlockDTO, ProfessionalDTO } from "@slotix/types";
 import { authRepository } from "../auth/auth.repository";
-import { ConflictError, NotFoundError, ValidationError } from "../../shared/errors";
+import { AppError, ConflictError, NotFoundError, ValidationError } from "../../shared/errors";
 import { assertBusinessOwner, getBusinessOrThrow } from "../businesses";
 import { usersRepository } from "../users";
 import { professionalsRepository } from "./professionals.repository";
@@ -11,6 +11,7 @@ import { hashPassword } from "../../shared/utils/password";
 import { zonedDateKey, zonedDayStart } from "../../shared/utils/timezone";
 import { env } from "../../config/env";
 import { endAllSessions } from "../auth/auth.service";
+import { verificationService } from "../auth/verification.service";
 
 // Base64url, no padding — short enough to read out loud, long enough to not be guessable
 // as a one-time credential the owner relays manually (chat, in person) to a new hire.
@@ -94,8 +95,9 @@ export const professionalsService = {
   // Creates the login (User, role EMPLOYEE) and the Professional together — unlike
   // `create`, which links an *existing* user. The plaintext temporary password is
   // returned exactly once, here, for the owner to relay to the new hire; it is never
-  // recoverable afterwards (only its hash is stored).
-  async invite(ownerId: string, input: InviteProfessionalInput): Promise<{ professional: ProfessionalDTO; temporaryPassword: string }> {
+  // recoverable afterwards (only its hash is stored). It doesn't work until the employee
+  // opens the link sent to their own inbox: the owner can't confirm the address for them.
+  async invite(ownerId: string, input: InviteProfessionalInput): Promise<{ professional: ProfessionalDTO; temporaryPassword: string; emailVerified: false; emailSent: boolean }> {
     const business = await getBusinessOrThrow(input.businessId);
     assertBusinessOwner(business, ownerId);
 
@@ -114,7 +116,28 @@ export const professionalsService = {
       imageUrl: input.imageUrl,
     });
 
-    return { professional: toProfessionalDTO(professional), temporaryPassword };
+    const sent = await verificationService.send(professional.userId, "employee", { businessName: business.name });
+    return { professional: toProfessionalDTO(professional), temporaryPassword, emailVerified: false, emailSent: sent === "sent" };
+  },
+
+  // The login side of the team (address and whether it is confirmed), for the owner only: the
+  // professionals' own DTO is public and carries no contact details.
+  async listAccounts(businessId: string, ownerId: string): Promise<ProfessionalAccountDTO[]> {
+    assertBusinessOwner(await getBusinessOrThrow(businessId), ownerId);
+    const professionals = await professionalsRepository.findByBusiness(businessId);
+    return professionals.map(({ id, user }) => ({ professionalId: id, email: user.email, phone: user.phone, emailVerified: user.emailVerified }));
+  },
+
+  // Sends the link to the employee's inbox again. It never says what the link is.
+  async resendVerification(id: string, ownerId: string): Promise<{ emailVerified: boolean; sent: boolean }> {
+    const professional = await getProfessionalOrThrow(id);
+    const business = await getBusinessOrThrow(professional.businessId);
+    assertBusinessOwner(business, ownerId);
+
+    const result = await verificationService.send(professional.userId, "employee", { businessName: business.name });
+    if (result === "cooldown") throw new AppError("VERIFICATION_RECENTLY_SENT", "O e-mail acabou de ser enviado. Espere um minuto antes de pedir outro.", 429);
+    if (result === "failed") throw new AppError("EMAIL_SEND_FAILED", "Não foi possível enviar o e-mail agora. Tente novamente daqui a pouco.", 502);
+    return { emailVerified: result === "verified", sent: result === "sent" };
   },
 
   // Passwords are stored only as a hash, so the owner can never be shown the one an
