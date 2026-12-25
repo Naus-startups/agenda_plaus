@@ -3,12 +3,14 @@ import express, { Router, type Request } from "express";
 import { authenticate } from "../../shared/middleware/authenticate";
 import { validate, validateQuery } from "../../shared/middleware/validate";
 import { authController } from "./auth.controller";
+import { passwordResetController } from "./passwordReset.controller";
 import { verificationController } from "./verification.controller";
 import { readPendingToken } from "./verification.service";
 import {
   appleAuthSchema,
   changeUnverifiedEmailSchema,
   confirmEmailSchema,
+  forgotPasswordSchema,
   googleAuthSchema,
   googleMobileExchangeSchema,
   googleMobileStartSchema,
@@ -19,6 +21,7 @@ import {
   refreshSchema,
   registerSchema,
   resendVerificationSchema,
+  resetPasswordSchema,
 } from "./auth.schema";
 
 export const authRoutes = Router();
@@ -44,6 +47,10 @@ const resendLimit = rateLimit(
 );
 const changeEmailLimit = rateLimit("change-unverified-email", { windowMs: 60 * MINUTE, max: 5, key: byPendingAccount }, { windowMs: 60 * MINUTE, max: 50, key: byIp });
 
+// Counted for every address, with or without an account, so the limit gives nothing away either.
+const forgotPasswordLimit = rateLimit("forgot-password", { windowMs: 60 * MINUTE, max: 5, key: byBodyEmail }, { windowMs: 60 * MINUTE, max: 50, key: byIp });
+const resetPasswordLimit = rateLimit("reset-forgotten-password", { windowMs: 15 * MINUTE, max: 100, key: byIp });
+
 authRoutes.post("/register", validate(registerSchema), registerLimit, authController.register);
 authRoutes.post("/login", validate(loginSchema), loginLimit, authController.login);
 // Confirming an email address. All POST: opening a link never changes anything by itself, and
@@ -52,6 +59,9 @@ authRoutes.post("/email-verification/confirm", confirmLimit, validate(confirmEma
 authRoutes.post("/email-verification/status", validate(pendingVerificationSchema), verificationStatusLimit, verificationController.status);
 authRoutes.post("/email-verification/resend", validate(resendVerificationSchema), resendLimit, verificationController.resend);
 authRoutes.post("/email-verification/change-email", validate(changeUnverifiedEmailSchema), changeEmailLimit, verificationController.changeEmail);
+// A forgotten password: ask for the link, then choose a new one with it.
+authRoutes.post("/password-reset/request", validate(forgotPasswordSchema), forgotPasswordLimit, passwordResetController.request);
+authRoutes.post("/password-reset/confirm", resetPasswordLimit, validate(resetPasswordSchema), passwordResetController.confirm);
 authRoutes.get("/google/url", oauthLimit, validateQuery(googleUrlQuerySchema), authController.googleUrl);
 authRoutes.post("/google", oauthLimit, validate(googleAuthSchema), authController.google);
 authRoutes.post("/google/mobile/start", oauthLimit, validate(googleMobileStartSchema), authController.googleMobileStart);

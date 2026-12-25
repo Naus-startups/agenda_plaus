@@ -19,6 +19,8 @@ export type SecurityEvent =
   | "https_required"
   | "refresh_token_reuse"
   | "password_changed"
+  | "password_reset_requested"
+  | "password_reset"
   | "all_sessions_ended"
   | "account_deleted"
   | "email_verified"

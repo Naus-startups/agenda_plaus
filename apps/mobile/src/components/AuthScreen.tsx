@@ -436,7 +436,7 @@ function LoginForm({ active, onSwitchMode }: { active: boolean; onSwitchMode: (m
   };
 
   const handleForgotPassword = () => {
-    Alert.alert(t("Recuperar palavra-passe"), t("A recuperação da conta ainda não está disponível."));
+    router.push({ pathname: "/recuperar", params: { email: email.trim() } });
   };
 
   return (

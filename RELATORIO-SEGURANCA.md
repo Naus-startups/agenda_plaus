@@ -81,7 +81,7 @@ O tamanho (5 MB), o tipo e os **bytes reais** da imagem já eram verificados (um
 | **Segredos no histórico do git** | 48 commits analisados, incluindo comparação direta com os valores reais dos seus `.env`: **nenhum segredo vazado** (só placeholders `change-me`) |
 | **App mobile** | Tokens no SecureStore (cofre do sistema) |
 | **Senhas temporárias de funcionários** | 72 bits aleatórios criptográficos, mostradas uma única vez |
-| **Links de redefinição de senha** | **Não existe** fluxo "esqueci a senha", então não há links a expirar (ver recomendação 7) |
+| **Links de redefinição de senha** | Token aleatório de 256 bits, de uso único, só o hash é guardado, expira em 60 min; redefinir termina todas as sessões; a resposta ao pedido é igual exista ou não a conta |
 
 ---
 
@@ -96,7 +96,7 @@ O tamanho (5 MB), o tipo e os **bytes reais** da imagem já eram verificados (um
 
 ## Recomendações para depois (não feitas: exigem decisões ou migrações)
 
-7. **"Esqueci a senha":** se criar esse fluxo, use um token aleatório de uso único, guarde só o hash, faça-o expirar em 15–60 min e termine todas as sessões ao redefinir.
+7. **"Esqueci a senha":** feito (ver "Links de redefinição de senha" acima).
 8. **Senha temporária de funcionário:** hoje não expira nem obriga a trocar no primeiro login. É preciso um campo novo no banco (migração).
 9. **Dependências:** restam 2 alertas *altos* e 16 *moderados*, **todos em ferramentas de desenvolvimento** (ESLint, CLI do Expo), nenhum no código que roda em produção. O `npm audit fix` é bloqueado por um conflito com o TypeScript 7; resolva quando atualizar o Expo e o eslint-config-next.
 10. **CSP com `script-src`** no painel (exige nonces no Next), **cookie com prefixo `__Host-`**, e **bcrypt com custo 12**.

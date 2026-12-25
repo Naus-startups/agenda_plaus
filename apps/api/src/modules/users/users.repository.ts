@@ -20,7 +20,8 @@ export const usersRepository = {
   },
 
   updatePasswordHash(id: string, passwordHash: string) {
-    return prisma.user.update({ where: { id }, data: { passwordHash } });
+    // A reset link asked for before this change must not undo it.
+    return prisma.user.update({ where: { id }, data: { passwordHash, passwordResetTokens: { deleteMany: { usedAt: null } } } });
   },
 
   // Deleting an account for good. An owner takes their spaces with them (and with the
@@ -43,6 +44,7 @@ export const usersRepository = {
       prisma.refreshToken.updateMany({ where: { userId: { in: userIds }, revokedAt: null }, data: { revokedAt: now } }),
       prisma.pushToken.deleteMany({ where: { userId: { in: userIds } } }),
       prisma.emailVerificationToken.deleteMany({ where: { userId: { in: userIds } } }),
+      prisma.passwordResetToken.deleteMany({ where: { userId: { in: userIds } } }),
       prisma.pendingBusiness.deleteMany({ where: { userId: { in: userIds } } }),
       ...userIds.map((userId) =>
         prisma.user.update({

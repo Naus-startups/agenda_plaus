@@ -15,7 +15,7 @@ export interface VerificationEmailInput {
   businessName?: string;
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
 }
 
@@ -25,7 +25,7 @@ function singleLine(text: string, max: number): string {
 
 // Anyone can sign up with someone else's address and any "name", so the name must not be able
 // to carry a message or a link: only a first name made of letters is used.
-function greetingName(name: string): string {
+export function greetingName(name: string): string {
   const first = singleLine(name, 120).split(" ")[0] ?? "";
   return /^[\p{L}\p{M}'’-]{1,30}$/u.test(first) ? first : "";
 }

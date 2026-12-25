@@ -4,6 +4,7 @@ import {
   appleAuthSchema,
   changeUnverifiedEmailSchema,
   confirmEmailSchema,
+  forgotPasswordSchema,
   googleAuthSchema,
   googleMobileExchangeSchema,
   googleMobileStartSchema,
@@ -11,6 +12,7 @@ import {
   pendingVerificationSchema,
   registerSchema,
   resendVerificationSchema,
+  resetPasswordSchema,
 } from "../../modules/auth/auth.schema";
 import { commonErrors, registry, successResponse, bearerAuth, authErrors } from "../registry";
 import { authTokensSchema, loginResponseSchema, registerResponseSchema, userSchema } from "../schemas";
@@ -96,6 +98,34 @@ registry.registerPath({
     ...commonErrors,
     403: { description: "Conta de funcionário (EMPLOYEE_EMAIL_CHANGE_FORBIDDEN)" },
     409: { description: "EMAIL_ALREADY_REGISTERED ou EMAIL_ALREADY_VERIFIED" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/password-reset/request",
+  tags: ["Auth"],
+  summary: "Pedir o link para escolher uma nova palavra-passe",
+  description: "A resposta (202) é sempre a mesma, exista ou não a conta. O link é válido durante 60 minutos e só serve uma vez.",
+  request: { body: { content: { "application/json": { schema: forgotPasswordSchema } } } },
+  responses: {
+    202: { description: "Pedido recebido" },
+    ...commonErrors,
+    429: { description: "RATE_LIMITED" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/password-reset/confirm",
+  tags: ["Auth"],
+  summary: "Definir a nova palavra-passe com o token do link recebido",
+  description: "Termina todas as sessões da conta e não inicia nenhuma. O e-mail fica verificado, porque o link chegou a essa caixa de entrada.",
+  request: { body: { content: { "application/json": { schema: resetPasswordSchema } } } },
+  responses: {
+    200: successResponse(z.object({ passwordReset: z.literal(true), role: z.string() })),
+    400: { description: "RESET_TOKEN_INVALID, RESET_TOKEN_USED, RESET_TOKEN_EXPIRED ou VALIDATION_ERROR" },
+    429: { description: "RATE_LIMITED" },
   },
 });
 

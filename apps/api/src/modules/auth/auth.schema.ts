@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { registerSchema as accountSchema } from "@slotix/validation";
+import { newPassword, registerSchema as accountSchema } from "@slotix/validation";
 
 export { loginSchema, refreshSchema } from "@slotix/validation";
 
@@ -23,6 +23,12 @@ export type ConfirmEmailInput = z.infer<typeof confirmEmailSchema>;
 export type PendingVerificationInput = z.infer<typeof pendingVerificationSchema>;
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
 export type ChangeUnverifiedEmailInput = z.infer<typeof changeUnverifiedEmailSchema>;
+
+export const forgotPasswordSchema = z.object({ email: emailAddress });
+export const resetPasswordSchema = z.object({ token: z.string().min(1).max(200), newPassword });
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 // Where Google sends the browser back to: the dashboard's own callback route.
 const redirectUri = z.string().url();

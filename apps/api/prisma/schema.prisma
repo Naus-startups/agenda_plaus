@@ -72,6 +72,7 @@ model User {
   payments                Payment[]
   loyaltyMemberships      LoyaltyMember[]
   emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
   pendingBusiness         PendingBusiness?
 
   // Optional, given by the client: lets the spaces they are members of offer a birthday reward.
@@ -110,6 +111,23 @@ model EmailVerificationToken {
 
   @@index([userId])
   @@map("email_verification_tokens")
+}
+
+// The link sent to choose a new password. Only the token's sha256 is kept, it is tied to the
+// address it was sent to, and a new link replaces the unused one. Any other change of password
+// deletes it (see usersRepository.updatePasswordHash).
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 // The space someone asked for when signing up in the dashboard. It only becomes a Business

@@ -167,7 +167,6 @@ export const en: Record<string, string> = {
   "E-mail ou palavra-passe incorretos.": "Incorrect email or password.",
   "Não foi possível entrar": "Could not sign in",
   "Recuperar palavra-passe": "Recover password",
-  "A recuperação da conta ainda não está disponível.": "Account recovery is not available yet.",
   "Use a sua conta agenda+ para continuar.": "Use your agenda+ account to continue.",
   "Esqueceu-se da palavra-passe?": "Forgot your password?",
   "Ainda não tem conta?": "Don't have an account yet?",
@@ -933,4 +932,9 @@ export const en: Record<string, string> = {
   "Verifica o teu e-mail": "Verify your email",
   "Enviámos-te um e-mail com um link válido durante 24 horas. Abre-o, confirma o teu e-mail e depois entra.": "We sent you an email with a link valid for 24 hours. Open it, confirm your email, then sign in.",
   "A tua conta foi criada, mas não foi possível enviar o e-mail. Pede um novo envio.": "Your account was created, but the email could not be sent. Ask for it again.",
+  "Se existir uma conta com este endereço, vais receber um e-mail dentro de instantes.": "If there is an account with this address, you will receive an email shortly.",
+  "Enviar link": "Send link",
+  "Indica o e-mail da tua conta. Enviamos-te um link, válido durante 60 minutos, para escolheres uma nova palavra-passe. Se não o encontrares, vê também a pasta de spam.": "Enter your account's email. We'll send you a link, valid for 60 minutes, to choose a new password. If you can't find it, check your spam folder too.",
+  "Voltar a entrar": "Back to sign in",
+  "Demasiadas tentativas. Aguarde alguns minutos e tente novamente.": "Too many attempts. Wait a few minutes and try again.",
 };

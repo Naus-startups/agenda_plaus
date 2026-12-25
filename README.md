@@ -302,6 +302,10 @@ Variáveis definidas mas vazias contam como não definidas; valores inválidos i
   (`npx prisma migrate deploy`, que a imagem Docker da API já corre no arranque). As contas que
   já existiam ficam como verificadas, para ninguém perder o acesso; distinguem-se por terem
   `"emailVerifiedAt"` a `NULL`.
+- A recuperação da palavra-passe ("Esqueceste-te da palavra-passe?") precisa da migração
+  `20261226130000_password_reset` e das mesmas variáveis de e-mail (`RESEND_API_KEY`,
+  `EMAIL_FROM`, `APP_URL`). O link abre `<APP_URL>/redefinir-palavra-passe`, vale 60 minutos e
+  só serve uma vez.
 - As sessões não precisaram de migração: usam a
   tabela `refresh_tokens` que já existe (cada linha é uma sessão; o seu id vai nos tokens).
 - Verificações opcionais, só de leitura:

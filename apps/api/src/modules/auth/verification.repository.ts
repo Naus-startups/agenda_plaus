@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import type { Role } from "@slotix/types";
 import { prisma } from "../../config/database";
 import { requireId } from "../../shared/utils/requireId";
@@ -5,6 +6,27 @@ import { releaseAbandonedEmail } from "./pendingAccounts";
 
 export type IssueResult = { status: "issued"; tokenId: string; email: string; name: string } | { status: "cooldown" | "verified" | "not-found" };
 export type ConsumeResult = { status: "verified"; userId: string; role: Role } | { status: "invalid" | "used" | "expired" };
+
+/*
+ * Marks the account verified and opens the space it asked for at sign-up. Only for whoever has
+ * just proved, with a message sent to `email`, that the address is theirs, and inside the
+ * transaction that uses that proof. False if the account no longer has that address.
+ */
+export async function markEmailVerified(tx: Prisma.TransactionClient, userId: string, email: string, now: Date): Promise<boolean> {
+  const verified = await tx.user.updateMany({
+    where: { id: userId, email, deletedAt: null },
+    data: { emailVerified: true, emailVerifiedAt: now },
+  });
+  if (verified.count !== 1) return false;
+
+  const pending = await tx.pendingBusiness.findUnique({ where: { userId } });
+  if (pending) {
+    await tx.business.create({ data: { ownerId: userId, name: pending.name, category: pending.category } });
+    await tx.user.update({ where: { id: userId }, data: { role: "OWNER" } });
+    await tx.pendingBusiness.delete({ where: { userId } });
+  }
+  return true;
+}
 
 export const verificationRepository = {
   // Replaces the account's unused link by a new one. The user row is locked, so two requests
@@ -35,8 +57,8 @@ export const verificationRepository = {
   },
 
   /*
-   * The only place an account signed up with a password becomes verified. Using the token,
-   * marking the account and opening the space it asked for happen together or not at all.
+   * Using the token, marking the account and opening the space it asked for happen together
+   * or not at all.
    */
   consumeToken(tokenHash: string, now: Date): Promise<ConsumeResult> {
     return prisma.$transaction(async (tx): Promise<ConsumeResult> => {
@@ -55,18 +77,7 @@ export const verificationRepository = {
       if (used.count !== 1) return { status: "used" };
 
       // The account must still have the address the link was sent to.
-      const verified = await tx.user.updateMany({
-        where: { id: token.userId, email: token.email, deletedAt: null },
-        data: { emailVerified: true, emailVerifiedAt: now },
-      });
-      if (verified.count !== 1) return { status: "invalid" };
-
-      const pending = await tx.pendingBusiness.findUnique({ where: { userId: token.userId } });
-      if (pending) {
-        await tx.business.create({ data: { ownerId: token.userId, name: pending.name, category: pending.category } });
-        await tx.user.update({ where: { id: token.userId }, data: { role: "OWNER" } });
-        await tx.pendingBusiness.delete({ where: { userId: token.userId } });
-      }
+      if (!(await markEmailVerified(tx, token.userId, token.email, now))) return { status: "invalid" };
 
       const user = await tx.user.findUniqueOrThrow({ where: { id: token.userId }, select: { id: true, role: true } });
       return { status: "verified", userId: user.id, role: user.role };

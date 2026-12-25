@@ -164,6 +164,11 @@ export default function LoginPage() {
         <PasswordField
           id="password"
           label="Palavra-passe"
+          action={
+            <Link href="/recuperar-palavra-passe" className="text-[13px] font-medium text-[var(--brand-text)] underline-offset-4 hover:underline">
+              Esqueceste-te da palavra-passe?
+            </Link>
+          }
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           autoComplete="current-password"
