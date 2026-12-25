@@ -128,7 +128,7 @@ export const professionalsService = {
     return professionals.map(({ id, user }) => ({ professionalId: id, email: user.email, phone: user.phone, emailVerified: user.emailVerified }));
   },
 
-  // Sends the link to the employee's inbox again. It never says what the link is.
+  // Sends a new code to the employee's inbox. It never says what the code is.
   async resendVerification(id: string, ownerId: string): Promise<{ emailVerified: boolean; sent: boolean }> {
     const professional = await getProfessionalOrThrow(id);
     const business = await getBusinessOrThrow(professional.businessId);
@@ -136,6 +136,7 @@ export const professionalsService = {
 
     const result = await verificationService.send(professional.userId, "employee", { businessName: business.name });
     if (result === "cooldown") throw new AppError("VERIFICATION_RECENTLY_SENT", "O e-mail acabou de ser enviado. Espere um minuto antes de pedir outro.", 429);
+    if (result === "limited") throw new AppError("VERIFICATION_SEND_LIMIT", "Já foram pedidos demasiados códigos. Tente novamente mais tarde.", 429);
     if (result === "failed") throw new AppError("EMAIL_SEND_FAILED", "Não foi possível enviar o e-mail agora. Tente novamente daqui a pouco.", 502);
     return { emailVerified: result === "verified", sent: result === "sent" };
   },

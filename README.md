@@ -281,7 +281,7 @@ versionados (o `apps/web/.env.production` só tem URLs públicos).
 | `WEB_URL` | Origem pública do painel, ex. `https://painel.exemplo.ao` (também usada no retorno do login Google) |
 | `RESEND_API_KEY` | Chave do [Resend](https://resend.com) para os e-mails de verificação. Só na API. Sem ela, as contas novas não conseguem entrar |
 | `EMAIL_FROM` | Remetente num domínio verificado no Resend, ex. `Agenda+ <nao-responder@exemplo.ao>` |
-| `APP_URL` | Endereço público do painel usado nos links dos e-mails (`<APP_URL>/verificar-email`). Vazio = `WEB_URL` |
+| `APP_URL` | Endereço público do painel, da página onde se escreve o código (`<APP_URL>/verificar-email`). Vazio = `WEB_URL` |
 | `CORS_ORIGINS` | Só se a versão **web** da app Expo for publicada: a sua origem. O painel e as apps nativas não precisam |
 | `TRUST_PROXY` | Número de proxies à frente da API (ex. `1`), só se a API não for acessível sem eles |
 | `ENABLE_API_DOCS` | Deixar vazio (Swagger desligado) |
@@ -298,7 +298,8 @@ Variáveis definidas mas vazias contam como não definidas; valores inválidos i
 
 ### Base de dados
 
-- A verificação de e-mail precisa da migração `20261224120000_email_verification`
+- A verificação de e-mail (código de 6 dígitos, 10 minutos, 5 tentativas) precisa das migrações
+  `20261224120000_email_verification` e `20261226120000_email_verification_codes`
   (`npx prisma migrate deploy`, que a imagem Docker da API já corre no arranque). As contas que
   já existiam ficam como verificadas, para ninguém perder o acesso; distinguem-se por terem
   `"emailVerifiedAt"` a `NULL`.

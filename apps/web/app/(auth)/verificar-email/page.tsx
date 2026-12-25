@@ -6,21 +6,32 @@ import { Loader2 } from "lucide-react";
 
 import { AuthHeader, AuthShell } from "@/components/auth/AuthShell";
 import { AuthButton, FormAlert, TextField } from "@/components/auth/fields";
-import { fetchVerificationStatus, postVerification, refreshVerificationStatus } from "@/lib/verification-client";
+import {
+  fetchVerificationStatus,
+  onVerificationRefresh,
+  postVerification,
+  refreshVerificationStatus,
+  type VerificationStatus,
+} from "@/lib/verification-client";
 
 /*
- * O destino do link do e-mail (?token=…) e do cadastro (sem token). Abrir a página não confirma
- * nada: há antivírus e pré-visualizações que abrem os links dos e-mails sozinhos. O código só é
- * enviado quando a pessoa carrega em "Confirmar e-mail", e quem o valida é a API.
+ * Onde se escreve o código recebido por e-mail. Chega-se aqui do cadastro, do login recusado ou
+ * do próprio e-mail (#email=…, para quem não tem esta página aberta, como um funcionário).
+ * Quem valida o código é sempre a API; confirmar não inicia sessão, leva ao login.
+ *
+ * ?token=… é o dos links enviados antes de haver códigos. Abrir a página não os confirma: há
+ * antivírus e pré-visualizações que abrem os links dos e-mails sozinhos.
  */
 type View =
   | { name: "loading" }
+  | { name: "code"; status: VerificationStatus | null; email: string; sendFailed: boolean }
   | { name: "confirm"; sending: boolean }
-  | { name: "waiting"; sendFailed: boolean; known: boolean }
   | { name: "verified"; customer: boolean }
   | { name: "used" }
   | { name: "invalid"; message: string }
   | { name: "unavailable"; message: string };
+
+const LOGIN_REDIRECT_MS = 3000;
 
 const primaryLink =
   "flex h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -50,15 +61,24 @@ export default function VerifyEmailPage() {
 
     const params = new URLSearchParams(window.location.search);
     token.current = params.get("token") ?? "";
+    const linkedEmail = new URLSearchParams(window.location.hash.slice(1)).get("email")?.trim().toLowerCase() ?? "";
 
     void fetchVerificationStatus().then((status) =>
       setView(
         token.current
           ? { name: "confirm", sending: false }
-          : { name: "waiting", sendFailed: params.get("envio") === "falhou", known: status?.pending === true },
+          : { name: "code", status, email: linkedEmail, sendFailed: params.get("envio") === "falhou" },
       ),
     );
   }, []);
+
+  // Confirmado: segue para o login. A quem criou a conta na app diz-se para lá voltar.
+  const goToLogin = view.name === "verified" && !view.customer;
+  useEffect(() => {
+    if (!goToLogin) return;
+    const timer = window.setTimeout(() => window.location.replace("/login"), LOGIN_REDIRECT_MS);
+    return () => window.clearTimeout(timer);
+  }, [goToLogin]);
 
   return (
     <AuthShell>
@@ -81,25 +101,27 @@ export default function VerifyEmailPage() {
         </>
       )}
 
-      {view.name === "waiting" && (
-        <>
-          <AuthHeader
-            title="Verifica o teu e-mail"
-            description="Abre a mensagem que te enviámos e carrega em «Verificar e-mail» e depois em «Confirmar e-mail» na página que abrir. O link é válido durante 24 horas. Se não a encontrares, vê também a pasta de spam."
-          />
-          {view.sendFailed && (
-            <FormAlert>A tua conta foi criada, mas não foi possível enviar o e-mail. Pede um novo envio.</FormAlert>
-          )}
-          {!view.known && <ResendByEmail />}
-          <BackToLogin />
-        </>
+      {view.name === "code" && (
+        <CodeForm
+          initialStatus={view.status}
+          linkedEmail={view.email}
+          sendFailed={view.sendFailed}
+          onVerified={(role) => {
+            setView({ name: "verified", customer: role === "CUSTOMER" });
+            refreshVerificationStatus();
+          }}
+          onUsed={() => {
+            setView({ name: "used" });
+            refreshVerificationStatus();
+          }}
+        />
       )}
 
       {view.name === "verified" && (
         <>
           <AuthHeader
             title="E-mail verificado"
-            description={view.customer ? "A tua conta está ativa. Volta à app Agenda+ e entra na tua conta." : "A tua conta está ativa. Já podes entrar."}
+            description={view.customer ? "A tua conta está ativa. Volta à app Agenda+ e entra na tua conta." : "A tua conta está ativa. Vamos levar-te para o início de sessão: entra com o e-mail e a palavra-passe da tua conta."}
           />
           {!view.customer && (
             <Link href="/login" className={primaryLink}>
@@ -111,7 +133,7 @@ export default function VerifyEmailPage() {
 
       {view.name === "used" && (
         <>
-          <AuthHeader title="Este link já foi utilizado" description="Se já confirmaste o teu e-mail, basta entrares na tua conta." />
+          <AuthHeader title="Este e-mail já foi confirmado" description="Se já confirmaste o teu e-mail, basta entrares na tua conta." />
           <Link href="/login" className={primaryLink}>
             Entrar na minha conta
           </Link>
@@ -121,7 +143,9 @@ export default function VerifyEmailPage() {
       {view.name === "invalid" && (
         <>
           <AuthHeader title="Não foi possível verificar o e-mail" description={view.message} />
-          <ResendByEmail />
+          <AuthButton type="button" className="w-full" onClick={() => window.location.replace("/verificar-email")}>
+            Pedir um código
+          </AuthButton>
           <BackToLogin />
         </>
       )}
@@ -149,42 +173,197 @@ function BackToLogin() {
   );
 }
 
-// Para quem abre o link noutro telemóvel ou computador, onde não se sabe de que conta se trata.
-// A resposta é a mesma quer o endereço tenha conta, quer não.
-function ResendByEmail() {
-  const [email, setEmail] = useState("");
-  const [sending, setSending] = useState(false);
-  const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
+// Segundos que faltam até `deadline` (relógio deste computador); 0 quando passou ou não há.
+function useSecondsLeft(deadline: number | null): number {
+  const [now, setNow] = useState(() => Date.now());
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (deadline === null) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [deadline]);
+
+  return deadline === null ? 0 : Math.max(0, Math.ceil((deadline - now) / 1000));
+}
+
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+// A API diz quantos segundos faltam, não a que horas acaba: o relógio daqui pode estar errado.
+const deadlineIn = (seconds: number | null | undefined) => (seconds ? Date.now() + seconds * 1000 : null);
+
+function CodeForm({
+  initialStatus,
+  linkedEmail,
+  sendFailed,
+  onVerified,
+  onUsed,
+}: {
+  initialStatus: VerificationStatus | null;
+  linkedEmail: string;
+  sendFailed: boolean;
+  onVerified: (role?: string) => void;
+  onUsed: () => void;
+}) {
+  const [status, setStatus] = useState(initialStatus);
+  const [expiresAt, setExpiresAt] = useState(() => deadlineIn(initialStatus?.codeExpiresIn));
+  const [resendAt, setResendAt] = useState(() => deadlineIn(initialStatus?.resendAvailableIn));
+  const [typedEmail, setTypedEmail] = useState(linkedEmail);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState<"confirm" | "resend" | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(
+    sendFailed ? { ok: false, message: "A tua conta foi criada, mas não foi possível enviar o e-mail. Pede um novo envio." } : null,
+  );
+  const codeRef = useRef<HTMLInputElement>(null);
+
+  // A conta que este browser tem por confirmar, a menos que o e-mail aberto seja de outra. Sem
+  // ela (outro computador, um funcionário), a pessoa indica o endereço e não se sabe o prazo.
+  const knownEmail = status?.pending && status.email && (!linkedEmail || linkedEmail === status.email) ? status.email : null;
+  const email = knownEmail ?? typedEmail.trim().toLowerCase();
+
+  const secondsLeft = useSecondsLeft(expiresAt);
+  const resendIn = useSecondsLeft(resendAt);
+
+  // Depois de um reenvio ou de corrigir o endereço (também na barra do topo).
+  useEffect(
+    () =>
+      onVerificationRefresh(() => {
+        void fetchVerificationStatus().then((next) => {
+          if (!next?.pending) return;
+          setStatus(next);
+          setExpiresAt(deadlineIn(next.codeExpiresIn));
+          setResendAt(deadlineIn(next.resendAvailableIn));
+        });
+      }),
+    [],
+  );
+
+  async function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!email.trim()) {
-      setNotice({ ok: false, message: "Indica o teu e-mail." });
-      return;
-    }
-    setSending(true);
+    if (busy) return;
+    if (!email) return setNotice({ ok: false, message: "Indica o teu e-mail." });
+    if (code.length !== 6) return setNotice({ ok: false, message: "Escreve os 6 números do código." });
+
+    setBusy("confirm");
     setNotice(null);
-    setNotice(await postVerification("resend", { email: email.trim().toLowerCase() }));
-    setSending(false);
+    const result = await postVerification("confirm", { email, code });
+    setBusy(null);
+
+    if (result.ok) return onVerified(result.role);
+    if (result.code === "VERIFICATION_CODE_USED") return onUsed();
+    setNotice(result);
+    // Sem resposta do servidor o código pode estar certo: fica escrito para tentar de novo.
+    if (result.code !== "UNAVAILABLE") setCode("");
+    if (result.code === "VERIFICATION_CODE_EXPIRED" || result.code === "VERIFICATION_ATTEMPTS_EXCEEDED") setExpiresAt(null);
+    codeRef.current?.focus();
+  }
+
+  async function resend() {
+    if (busy) return;
+    if (!email) return setNotice({ ok: false, message: "Indica o teu e-mail." });
+
+    setBusy("resend");
+    setNotice(null);
+    const result = await postVerification("resend", knownEmail ? {} : { email });
+    setBusy(null);
+    setNotice(result);
+    if (result.ok) {
+      setCode("");
+      codeRef.current?.focus();
+      if (!knownEmail) setResendAt(deadlineIn(60));
+    }
+    if (knownEmail) refreshVerificationStatus();
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
-      {notice && <FormAlert tone={notice.ok ? "success" : "error"}>{notice.message}</FormAlert>}
-      <TextField
-        id="resend-email"
-        label="E-mail da conta"
-        type="email"
-        inputMode="email"
-        autoComplete="email"
-        placeholder="nome@exemplo.com"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        disabled={sending}
+    <>
+      <AuthHeader
+        title="Verifica o teu e-mail"
+        description={
+          knownEmail ? (
+            <>
+              <span>Enviámos um código de 6 dígitos para</span>{" "}
+              <strong className="break-all font-semibold text-[var(--foreground)]" data-no-translate>
+                {knownEmail}
+              </strong>
+            </>
+          ) : (
+            "Indica o e-mail da tua conta e o código de 6 dígitos que recebeste. É válido durante 10 minutos."
+          )
+        }
       />
-      <AuthButton type="submit" loading={sending} className="w-full">
-        Reenviar e-mail de verificação
-      </AuthButton>
-    </form>
+
+      {notice && <FormAlert tone={notice.ok ? "success" : "error"}>{notice.message}</FormAlert>}
+
+      <form onSubmit={confirm} noValidate className="space-y-5">
+        {!knownEmail && (
+          <TextField
+            id="verification-email"
+            label="E-mail da conta"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="nome@exemplo.com"
+            value={typedEmail}
+            onChange={(event) => setTypedEmail(event.target.value)}
+            disabled={busy !== null}
+          />
+        )}
+
+        <div>
+          <label htmlFor="verification-code" className="mb-1.5 block text-sm font-medium">
+            Código de verificação
+          </label>
+          {/* Um só campo: o preenchimento automático e colar o código funcionam em todo o lado. */}
+          <input
+            ref={codeRef}
+            id="verification-code"
+            name="code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            placeholder="••••••"
+            aria-describedby="verification-code-time"
+            value={code}
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+            disabled={busy === "confirm"}
+            className="h-16 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] pl-[0.4em] text-center font-mono text-3xl font-semibold tracking-[0.4em] text-[var(--foreground)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[var(--subtle)] hover:border-[var(--muted)] focus:border-primary focus:ring-[3px] focus:ring-primary/15 disabled:opacity-60"
+          />
+          <p id="verification-code-time" className="mt-2 text-[13px] text-[var(--muted)]">
+            {!knownEmail ? (
+              "Se o código já tiver expirado, pede outro."
+            ) : secondsLeft > 0 ? (
+              <>
+                <span>O código expira em</span>{" "}
+                <span className="font-semibold tabular-nums text-[var(--foreground)]">{clock(secondsLeft)}</span>
+              </>
+            ) : (
+              "Não há nenhum código válido. Pede um novo."
+            )}
+          </p>
+        </div>
+
+        <AuthButton type="submit" loading={busy === "confirm"} disabled={busy !== null} className="w-full">
+          Confirmar código
+        </AuthButton>
+      </form>
+
+      <div className="mt-3">
+        <AuthButton
+          type="button"
+          variant="secondary"
+          className="w-full"
+          loading={busy === "resend"}
+          disabled={busy !== null || resendIn > 0}
+          onClick={() => void resend()}
+        >
+          <span>Reenviar código</span>
+          {resendIn > 0 && <span className="tabular-nums">({clock(resendIn)})</span>}
+        </AuthButton>
+      </div>
+
+      <p className="mt-4 text-[13px] text-[var(--muted)]">Não encontras o e-mail? Vê também a pasta de spam.</p>
+      <BackToLogin />
+    </>
   );
 }

@@ -5,7 +5,8 @@ import { verificationService } from "./verification.service";
 
 export const verificationController = {
   async confirm(req: Request, res: Response) {
-    sendSuccess(res, await verificationService.confirm((req.body as ConfirmEmailInput).token));
+    const body = req.body as ConfirmEmailInput;
+    sendSuccess(res, "token" in body ? await verificationService.confirmLink(body.token) : await verificationService.confirmCode(body));
   },
 
   async status(req: Request, res: Response) {

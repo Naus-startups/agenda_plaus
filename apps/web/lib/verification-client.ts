@@ -1,7 +1,14 @@
 // Browser side of the email verification: calls to this app's own /api/auth/verification
 // routes. Nothing is stored here; the state always comes from the server.
 
-export type VerificationStatus = { pending: boolean; email: string | null; canChangeEmail: boolean };
+export type VerificationStatus = {
+  pending: boolean;
+  email: string | null;
+  canChangeEmail: boolean;
+  // Seconds left; null when no code sent so far still works.
+  codeExpiresIn: number | null;
+  resendAvailableIn: number;
+};
 
 const REFRESH_EVENT = "email-verification:refresh";
 

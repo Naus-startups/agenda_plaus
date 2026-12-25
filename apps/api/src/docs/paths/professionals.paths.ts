@@ -54,7 +54,7 @@ registry.registerPath({
   path: "/professionals/invite",
   tags: ["Professionals"],
   summary: "Convidar funcionário novo (cria User + Professional, dono)",
-  description: "Ao contrário de POST /professionals, não exige um userId existente: cria a conta e devolve a senha temporária uma única vez. O funcionário só entra depois de confirmar o link enviado para o seu e-mail.",
+  description: "Ao contrário de POST /professionals, não exige um userId existente: cria a conta e devolve a senha temporária uma única vez. O funcionário só entra depois de confirmar o código enviado para o seu e-mail.",
   security: bearerAuth,
   request: { body: { content: { "application/json": { schema: inviteProfessionalSchema } } } },
   responses: {

@@ -269,7 +269,7 @@ export async function issueTokens(user: { id: string; role: UserDTO["role"]; ema
 }
 
 export const authService = {
-  // Creates the account and emails the link. No session: that starts at the first login after
+  // Creates the account and emails the code. No session: that starts at the first login after
   // the address is confirmed.
   async register(input: RegisterBody): Promise<RegisterResponse> {
     const category = input.company ? matchBusinessCategory(input.category) : null;

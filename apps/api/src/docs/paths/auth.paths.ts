@@ -21,7 +21,7 @@ registry.registerPath({
   tags: ["Auth"],
   summary: "Criar conta (cliente)",
   description:
-    "A conta fica por verificar e sem sessão: a API envia um e-mail com o link de confirmação. Com `company` e `category` (registo no painel), o espaço é criado quando o e-mail for confirmado.",
+    "A conta fica por verificar e sem sessão: a API envia um e-mail com um código de 6 dígitos, válido durante 10 minutos. Com `company` e `category` (registo no painel), o espaço é criado quando o e-mail for confirmado.",
   request: { body: { content: { "application/json": { schema: registerSchema } } } },
   responses: {
     201: successResponse(registerResponseSchema, "Conta criada, e-mail por verificar"),
@@ -47,11 +47,14 @@ registry.registerPath({
   method: "post",
   path: "/auth/email-verification/confirm",
   tags: ["Auth"],
-  summary: "Confirmar o e-mail com o token do link recebido",
+  summary: "Confirmar o e-mail com o código recebido",
+  description:
+    "`email` e `code` (6 dígitos, 5 tentativas por código). Um endereço sem conta recebe a mesma resposta que um código errado. `token` serve só os links enviados antes de haver códigos.",
   request: { body: { content: { "application/json": { schema: confirmEmailSchema } } } },
   responses: {
     200: successResponse(z.object({ emailVerified: z.literal(true), role: z.string() })),
-    400: { description: "VERIFICATION_TOKEN_INVALID, VERIFICATION_TOKEN_USED ou VERIFICATION_TOKEN_EXPIRED" },
+    400: { description: "VERIFICATION_CODE_INVALID, VERIFICATION_CODE_USED ou VERIFICATION_CODE_EXPIRED (com `token`: VERIFICATION_TOKEN_*)" },
+    429: { description: "RATE_LIMITED ou, só com `verificationToken`, VERIFICATION_ATTEMPTS_EXCEEDED" },
   },
 });
 
@@ -62,7 +65,7 @@ registry.registerPath({
   summary: "Estado real de uma verificação pendente",
   request: { body: { content: { "application/json": { schema: pendingVerificationSchema } } } },
   responses: {
-    200: successResponse(z.object({ emailVerified: z.boolean(), email: z.string().nullable(), canChangeEmail: z.boolean() })),
+    200: successResponse(z.object({ emailVerified: z.boolean(), email: z.string().nullable(), canChangeEmail: z.boolean(), codeExpiresIn: z.number().nullable(), resendAvailableIn: z.number() })),
     ...commonErrors,
     401: { description: "VERIFICATION_SESSION_INVALID" },
   },
@@ -80,7 +83,7 @@ registry.registerPath({
     200: successResponse(z.object({ emailVerified: z.boolean(), sent: z.boolean() })),
     202: { description: "Pedido por endereço recebido" },
     ...commonErrors,
-    429: { description: "VERIFICATION_RECENTLY_SENT ou RATE_LIMITED" },
+    429: { description: "VERIFICATION_RECENTLY_SENT, VERIFICATION_SEND_LIMIT ou RATE_LIMITED" },
     502: { description: "EMAIL_SEND_FAILED" },
   },
 });

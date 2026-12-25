@@ -33,6 +33,13 @@ export default function AuthLayout() {
           headerShown: false,
         }}
       />
+
+      <Stack.Screen
+        name="verificar-email"
+        options={{
+          headerShown: false,
+        }}
+      />
     </Stack>
   );
 }

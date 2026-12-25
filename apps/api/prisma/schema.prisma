@@ -42,7 +42,7 @@ model User {
   id                String    @id @default(uuid())
   email             String    @unique
   passwordHash      String
-  // Only ever set by the API: after the link sent to the address is opened, or when Google/
+  // Only ever set by the API: after the code sent to the address is typed, or when Google/
   // Apple vouch for it. Without it there is no session (see auth.service: issueTokens).
   // emailVerified with a null emailVerifiedAt = an account from before this existed.
   emailVerified     Boolean   @default(false)
@@ -95,9 +95,9 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
-// The link sent to confirm an address. Only the token's sha256 is kept. `email` is the
-// address it was sent to: it can't confirm another one. A new link replaces the unused one;
-// a used row stays so opening it again says "already used".
+// The code sent to confirm an address. Only a keyed hash is kept (see verification.service).
+// `email` is the address it was sent to: it can't confirm another one. A new code replaces the
+// unused one; a used row stays so typing it again says "already used".
 model EmailVerificationToken {
   id        String    @id @default(uuid())
   userId    String
@@ -106,6 +106,10 @@ model EmailVerificationToken {
   tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
+  // Wrong codes typed against this one.
+  attempts  Int       @default(0)
+  // Replaced by a newer code. Kept for a day, to limit how many emails an account can ask for.
+  revokedAt DateTime?
   createdAt DateTime  @default(now())
 
   @@index([userId])

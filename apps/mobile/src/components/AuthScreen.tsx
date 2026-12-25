@@ -529,6 +529,7 @@ function validate(values: Record<Field, string>): Errors {
 
 function RegisterForm({ active, onSwitchMode }: { active: boolean; onSwitchMode: (mode: SocialMode) => void }) {
   const t = useT();
+  const router = useRouter();
   const colors = useIOSColors();
 
   const [values, setValues] = useState<Record<Field, string>>({
@@ -571,14 +572,10 @@ function RegisterForm({ active, onSwitchMode }: { active: boolean; onSwitchMode:
         password: values.password,
       });
 
-      // Só entra na app depois de confirmar o e-mail: volta à página de entrar, com o aviso.
+      // Só entra na app depois de confirmar o e-mail com o código. Por baixo fica a página de
+      // entrar, que é para onde se volta.
       onSwitchMode("login");
-      Alert.alert(
-        t("Verifica o teu e-mail"),
-        emailSent
-          ? t("Enviámos-te um e-mail com um link válido durante 24 horas. Abre-o, confirma o teu e-mail e depois entra.")
-          : t("A tua conta foi criada, mas não foi possível enviar o e-mail. Pede um novo envio."),
-      );
+      router.push((emailSent ? "/verificar-email" : "/verificar-email?envio=falhou") as never);
     } catch (error) {
       if (error instanceof ApiRequestError && error.code === "EMAIL_ALREADY_REGISTERED") {
         setErrors({ email: t("Já existe uma conta com este e-mail.") });
