@@ -8,7 +8,7 @@ import { forgetSessionUser } from "../../src/shared/sessionUsers";
 import { signAccessToken } from "../../src/shared/utils/jwt";
 import { app, auth, createBusinessFixture, createUser, PASSWORD, prisma, resetDatabase } from "./helpers";
 
-// O e-mail só fica verificado quando o link enviado é confirmado pela API. O Resend é
+// O e-mail só fica verificado quando o código enviado é confirmado pela API. O Resend é
 // substituído por um mock que guarda o que lhe foi pedido; o resto é o código real.
 
 const API = "/api/v1";
@@ -68,13 +68,16 @@ const post = (path: string, body: object, token?: string) => {
 };
 const register = (extra: object = {}) => post("/auth/register", { name: "Ana Silva", email: EMAIL, password: PASSWORD, ...extra });
 const login = (email = EMAIL, password = PASSWORD) => post("/auth/login", { email, password });
-const confirm = (token: string) => post("/auth/email-verification/confirm", { token });
+const confirmLink = (token: string) => post("/auth/email-verification/confirm", { token });
+const confirm = (code: string, email = EMAIL, verificationToken?: string) => post("/auth/email-verification/confirm", { email, code, verificationToken });
 const status = (verificationToken: string) => post("/auth/email-verification/status", { verificationToken });
 const resend = (body: object) => post("/auth/email-verification/resend", body);
-const linkToken = (email: SentEmail) => new URL(/https:\/\/painel\.example\.test\/verificar-email\?token=\S+/.exec(email.text)![0]).searchParams.get("token")!;
+const codeOf = (email: SentEmail) => /^Código: (\d{6})$/m.exec(email.text)![1];
+// Um código de certeza errado.
+const wrongFor = (code: string) => (code === "000000" ? "000001" : "000000");
 const userByEmail = (email = EMAIL) => prisma.user.findUniqueOrThrow({ where: { email } });
 // O último envio passa a ter sido há mais de um minuto.
-const skipCooldown = () => prisma.emailVerificationToken.updateMany({ where: { usedAt: null }, data: { createdAt: new Date(Date.now() - 61_000) } });
+const skipCooldown = () => prisma.emailVerificationToken.updateMany({ where: { usedAt: null, revokedAt: null }, data: { createdAt: new Date(Date.now() - 61_000) } });
 
 describe("registo", () => {
   it("cria a conta por verificar, sem sessão, e pede o envio ao Resend", async () => {
@@ -92,23 +95,37 @@ describe("registo", () => {
     expect(outbox[0]).toMatchObject({ from: "Agenda+ <teste@example.test>", to: [EMAIL] });
     expect(outbox[0].headers.Authorization).toBe("Bearer re_chave_de_teste");
     expect(outbox[0].headers["Idempotency-Key"]).toBeTruthy();
-    expect(outbox[0].html).toContain("Verificar e-mail");
-    expect(outbox[0].html).toContain("24 horas");
+    expect(outbox[0].html).toContain(`>${codeOf(outbox[0])}</td>`);
+    expect(outbox[0].html).toContain("Agenda+");
+    expect(outbox[0].html).toContain("10 minutos");
+    // O código não vai no assunto (aparece no ecrã bloqueado) nem no endereço.
+    expect(outbox[0].subject).not.toContain(codeOf(outbox[0]));
+    expect(outbox[0].text).toContain(`https://painel.example.test/verificar-email#email=${encodeURIComponent(EMAIL)}`);
     expect(outbox[0].html).toContain("Não pediste este registo?");
   });
 
-  it("guarda só o hash do token, válido por 24 horas, e nunca devolve o token na resposta", async () => {
+  it("guarda só um hash com chave do código, válido por 10 minutos, e nunca devolve o código na resposta", async () => {
     const response = await register();
-    const token = linkToken(outbox[0]);
-    expect(token.length).toBeGreaterThanOrEqual(43);
-    expect(JSON.stringify(response.body)).not.toContain(token);
+    const code = codeOf(outbox[0]);
+    expect(code).toMatch(/^\d{6}$/);
+    expect(JSON.stringify(response.body)).not.toContain(`"${code}"`);
 
     const row = await prisma.emailVerificationToken.findFirstOrThrow();
-    expect(JSON.stringify(row)).not.toContain(token);
-    expect(row.tokenHash).toBe(createHash("sha256").update(token).digest("hex"));
-    const hours = (row.expiresAt.getTime() - Date.now()) / 3_600_000;
-    expect(hours).toBeGreaterThan(23.9);
-    expect(hours).toBeLessThanOrEqual(24);
+    expect(row.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    // Um hash simples de seis dígitos descobria-se a experimentar todos.
+    for (const plain of [code, `${row.id}${code}`, `${row.id}:${code}`]) expect(row.tokenHash).not.toBe(createHash("sha256").update(plain).digest("hex"));
+    const minutes = (row.expiresAt.getTime() - Date.now()) / 60_000;
+    expect(minutes).toBeGreaterThan(9.8);
+    expect(minutes).toBeLessThanOrEqual(10);
+  });
+
+  it("guarda a palavra-passe só com hash, e confirmar o e-mail não a altera", async () => {
+    await register();
+    const before = (await userByEmail()).passwordHash;
+    expect(before).toMatch(/^\$2[aby]\$/);
+    await confirm(codeOf(outbox[0]));
+    expect((await userByEmail()).passwordHash).toBe(before);
+    expect(await prisma.user.count()).toBe(1);
   });
 
   it("ignora emailVerified, role e datas enviados pelo cliente", async () => {
@@ -140,12 +157,13 @@ describe("registo", () => {
   });
 });
 
-describe("confirmação do link", () => {
-  it("um token válido verifica o e-mail na base de dados e o login passa a funcionar", async () => {
+describe("confirmação do código", () => {
+  it("o código certo verifica o e-mail na base de dados, sem abrir sessão, e o login passa a funcionar", async () => {
     await register();
-    const response = await confirm(linkToken(outbox[0]));
+    const response = await confirm(codeOf(outbox[0]));
     expect(response.status).toBe(200);
     expect(response.body.data).toEqual({ emailVerified: true, role: "CUSTOMER" });
+    expect(await prisma.refreshToken.count()).toBe(0);
     const user = await userByEmail();
     expect(user.emailVerified).toBe(true);
     expect(user.emailVerifiedAt).toBeInstanceOf(Date);
@@ -156,48 +174,116 @@ describe("confirmação do link", () => {
     expect((await request(app).get(`${API}/users/me`).set(auth(session.body.data.accessToken))).status).toBe(200);
   });
 
-  it("um token inventado, alterado ou o próprio hash guardado não verificam", async () => {
+  it("aceita o e-mail com maiúsculas e espaços, e recusa códigos com outro formato", async () => {
     await register();
-    const token = linkToken(outbox[0]);
-    const { tokenHash } = await prisma.emailVerificationToken.findFirstOrThrow();
-    for (const wrong of ["inventado", `${token}x`, token.slice(0, -1), tokenHash]) {
-      const response = await confirm(wrong);
-      expect(response.status).toBe(400);
-      expect(response.body.error.code).toBe("VERIFICATION_TOKEN_INVALID");
+    for (const bad of ["", "12345", "1234567", "12a456", "١٢٣٤٥٦"]) expect((await confirm(bad)).status).toBe(400);
+    expect((await prisma.emailVerificationToken.findFirstOrThrow()).attempts).toBe(0);
+    expect((await confirm(codeOf(outbox[0]), ` ${EMAIL.toUpperCase()} `)).status).toBe(200);
+  });
+
+  it("um código errado não verifica, e a resposta é igual para um endereço sem conta ou já verificado", async () => {
+    await register();
+    const { user: verified } = await createUser("CUSTOMER");
+    const wrong = await confirm(wrongFor(codeOf(outbox[0])));
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.error.code).toBe("VERIFICATION_CODE_INVALID");
+    for (const email of ["ninguem@example.test", verified.email]) {
+      const other = await confirm("123456", email);
+      expect(other.status).toBe(wrong.status);
+      expect(other.body).toEqual(wrong.body);
     }
     expect((await userByEmail()).emailVerified).toBe(false);
   });
 
-  it("um token expirado não verifica", async () => {
+  it("o código de uma conta não serve para outra", async () => {
+    await register();
+    await register({ email: "outra@example.test" });
+    const [mine, other] = outbox.map(codeOf);
+    if (mine !== other) expect((await confirm(mine, "outra@example.test")).status).toBe(400);
+    expect((await userByEmail("outra@example.test")).emailVerified).toBe(false);
+  });
+
+  it("à quinta tentativa errada o código morre, mesmo o certo; um código novo volta a funcionar", async () => {
+    const { verificationToken } = (await register()).body.data;
+    const code = codeOf(outbox[0]);
+    for (let i = 0; i < 4; i++) expect((await confirm(wrongFor(code), EMAIL, verificationToken)).body.error.code).toBe("VERIFICATION_CODE_INVALID");
+    const fifth = await confirm(wrongFor(code), EMAIL, verificationToken);
+    expect(fifth.status).toBe(429);
+    expect(fifth.body.error.code).toBe("VERIFICATION_ATTEMPTS_EXCEEDED");
+    expect((await confirm(code, EMAIL, verificationToken)).body.error.code).toBe("VERIFICATION_ATTEMPTS_EXCEEDED");
+    // Quem não provou a palavra-passe não fica a saber que a conta existe.
+    expect((await confirm(code)).body.error.code).toBe("VERIFICATION_CODE_INVALID");
+    expect((await userByEmail()).emailVerified).toBe(false);
+    expect((await status(verificationToken)).body.data.codeExpiresIn).toBeNull();
+
+    await skipCooldown();
+    await resend({ verificationToken });
+    expect((await confirm(codeOf(outbox[1]))).status).toBe(200);
+  });
+
+  it("tentativas simultâneas contam todas", async () => {
+    await register();
+    const code = codeOf(outbox[0]);
+    await Promise.all(Array.from({ length: 8 }, () => confirm(wrongFor(code))));
+    expect((await prisma.emailVerificationToken.findFirstOrThrow()).attempts).toBe(5);
+    expect((await confirm(code)).status).toBe(400);
+  });
+
+  it("há um limite de pedidos por endereço, exista ou não a conta", async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 21; i++) statuses.push((await confirm("123456", "ninguem@example.test")).status);
+    expect(statuses.slice(0, 20).every((code) => code === 400)).toBe(true);
+    expect(statuses[20]).toBe(429);
+  });
+
+  it("um código expirado não verifica", async () => {
     await register();
     await prisma.emailVerificationToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
-    const response = await confirm(linkToken(outbox[0]));
+    const response = await confirm(codeOf(outbox[0]));
     expect(response.status).toBe(400);
-    expect(response.body.error.code).toBe("VERIFICATION_TOKEN_EXPIRED");
+    expect(response.body.error.code).toBe("VERIFICATION_CODE_EXPIRED");
     expect((await userByEmail()).emailVerified).toBe(false);
   });
 
-  it("um token já usado não volta a verificar", async () => {
+  it("um código já usado não volta a verificar", async () => {
     await register();
-    const token = linkToken(outbox[0]);
-    await confirm(token);
+    const code = codeOf(outbox[0]);
+    await confirm(code);
     await prisma.user.updateMany({ data: { emailVerified: false } });
-    const again = await confirm(token);
+    const again = await confirm(code);
     expect(again.status).toBe(400);
-    expect(again.body.error.code).toBe("VERIFICATION_TOKEN_USED");
+    expect(again.body.error.code).toBe("VERIFICATION_CODE_USED");
     expect((await userByEmail()).emailVerified).toBe(false);
   });
 
-  it("dois cliques ao mesmo tempo: só um conta", async () => {
+  it("dois envios do código ao mesmo tempo: só um conta", async () => {
     await register();
-    const token = linkToken(outbox[0]);
-    const statuses = (await Promise.all([confirm(token), confirm(token), confirm(token)])).map((r) => r.status).sort();
+    const code = codeOf(outbox[0]);
+    const statuses = (await Promise.all([confirm(code), confirm(code), confirm(code)])).map((r) => r.status).sort();
     expect(statuses).toEqual([200, 400, 400]);
   });
 
-  it("abrir o endereço por GET (pré-visualização de links) não verifica", async () => {
+  it("um link enviado antes de haver códigos continua a funcionar, uma vez", async () => {
+    const { verificationToken } = (await register()).body.data;
+    const token = "link-antigo-".padEnd(43, "x");
+    await prisma.emailVerificationToken.updateMany({
+      data: { tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 20 * 3_600_000) },
+    });
+    expect((await status(verificationToken)).body.data.codeExpiresIn).toBeNull();
+    expect((await confirmLink(`${token}x`)).body.error.code).toBe("VERIFICATION_TOKEN_INVALID");
+    expect((await confirmLink(token)).body.data).toEqual({ emailVerified: true, role: "CUSTOMER" });
+    expect((await confirmLink(token)).body.error.code).toBe("VERIFICATION_TOKEN_USED");
+  });
+
+  it("nem o código nem o hash guardado servem como token de link", async () => {
     await register();
-    const response = await request(app).get(`${API}/auth/email-verification/confirm`).query({ token: linkToken(outbox[0]) });
+    const { tokenHash } = await prisma.emailVerificationToken.findFirstOrThrow();
+    for (const wrong of [codeOf(outbox[0]), tokenHash]) expect((await confirmLink(wrong)).body.error.code).toBe("VERIFICATION_TOKEN_INVALID");
+  });
+
+  it("um GET não verifica", async () => {
+    await register();
+    const response = await request(app).get(`${API}/auth/email-verification/confirm`).query({ email: EMAIL, code: codeOf(outbox[0]) });
     expect(response.status).toBe(404);
     expect((await userByEmail()).emailVerified).toBe(false);
   });
@@ -208,7 +294,12 @@ describe("por verificar continua por verificar", () => {
     const { verificationToken } = (await register()).body.data;
     for (let i = 0; i < 3; i++) {
       const response = await status(verificationToken);
-      expect(response.body.data).toEqual({ emailVerified: false, email: EMAIL, canChangeEmail: true });
+      expect(response.body.data).toMatchObject({ emailVerified: false, email: EMAIL, canChangeEmail: true });
+      // O tempo que falta, para a contagem no ecrã.
+      expect(response.body.data.codeExpiresIn).toBeGreaterThan(590);
+      expect(response.body.data.codeExpiresIn).toBeLessThanOrEqual(600);
+      expect(response.body.data.resendAvailableIn).toBeGreaterThan(50);
+      expect(response.body.data.resendAvailableIn).toBeLessThanOrEqual(60);
     }
     await login();
     await login();
@@ -216,8 +307,8 @@ describe("por verificar continua por verificar", () => {
     expect(await prisma.user.count()).toBe(1);
     expect((await userByEmail()).emailVerified).toBe(false);
 
-    await confirm(linkToken(outbox[0]));
-    expect((await status(verificationToken)).body.data).toEqual({ emailVerified: true, email: null, canChangeEmail: false });
+    await confirm(codeOf(outbox[0]));
+    expect((await status(verificationToken)).body.data).toEqual({ emailVerified: true, email: null, canChangeEmail: false, codeExpiresIn: null, resendAvailableIn: 0 });
   });
 
   it("o login é bloqueado com a mensagem certa e sem sessão; a password errada não revela o estado", async () => {
@@ -291,14 +382,15 @@ describe("por verificar continua por verificar", () => {
 });
 
 describe("reenvio", () => {
-  it("envia um link novo e o anterior deixa de servir", async () => {
+  it("envia um código novo, com novo prazo, e o anterior deixa de servir", async () => {
     const { verificationToken } = (await register()).body.data;
     await skipCooldown();
     expect((await resend({ verificationToken })).body.data).toEqual({ emailVerified: false, sent: true });
     expect(outbox).toHaveLength(2);
 
-    const [first, second] = outbox.map(linkToken);
-    expect((await confirm(first)).body.error.code).toBe("VERIFICATION_TOKEN_INVALID");
+    const [first, second] = outbox.map(codeOf);
+    expect((await status(verificationToken)).body.data.codeExpiresIn).toBeGreaterThan(590);
+    if (first !== second) expect((await confirm(first)).body.error.code).toBe("VERIFICATION_CODE_INVALID");
     expect((await userByEmail()).emailVerified).toBe(false);
     expect((await confirm(second)).status).toBe(200);
   });
@@ -312,12 +404,36 @@ describe("reenvio", () => {
     await skipCooldown();
     await Promise.all([resend({ verificationToken }), resend({ verificationToken })]);
     expect(outbox).toHaveLength(2);
-    expect(await prisma.emailVerificationToken.count()).toBe(1);
+    expect(await prisma.emailVerificationToken.count({ where: { usedAt: null, revokedAt: null } })).toBe(1);
 
     await resend({ verificationToken });
     await resend({ verificationToken });
     const limited = await resend({ verificationToken });
     expect(limited.body.error.code).toBe("RATE_LIMITED");
+  });
+
+  it("o limite de envios fica na base de dados: seis por hora e dez por dia, mesmo reiniciando a API", async () => {
+    const { verificationToken } = (await register()).body.data;
+    const again = async () => {
+      resetRateLimits();
+      await skipCooldown();
+      return resend({ verificationToken });
+    };
+    // skipCooldown só recua o último envio: os seis ficam na mesma hora.
+    for (let i = 0; i < 5; i++) expect((await again()).status).toBe(200);
+    const limited = await again();
+    expect(limited.status).toBe(429);
+    expect(limited.body.error.code).toBe("VERIFICATION_SEND_LIMIT");
+    expect(outbox).toHaveLength(6);
+    // O último código enviado continua a servir.
+    const ageAll = () => prisma.emailVerificationToken.updateMany({ data: { createdAt: new Date(Date.now() - 2 * 3_600_000) } });
+
+    await ageAll();
+    for (let i = 0; i < 4; i++) expect((await again()).status).toBe(200);
+    await ageAll();
+    expect((await again()).body.error.code).toBe("VERIFICATION_SEND_LIMIT");
+    expect(outbox).toHaveLength(10);
+    expect((await confirm(codeOf(outbox[9]))).status).toBe(200);
   });
 
   it("por endereço, a resposta é igual exista ou não a conta, e só envia a quem está por verificar", async () => {
@@ -341,9 +457,9 @@ describe("reenvio", () => {
 describe("corrigir o e-mail antes de verificar", () => {
   const change = (body: object) => post("/auth/email-verification/change-email", body);
 
-  it("exige a password, invalida o link antigo e envia para o novo endereço", async () => {
+  it("exige a password, invalida o código antigo e envia para o novo endereço", async () => {
     const { verificationToken } = (await register()).body.data;
-    const oldToken = linkToken(outbox[0]);
+    const oldCode = codeOf(outbox[0]);
     const email = "certo@example.test";
 
     expect((await change({ verificationToken, password: "Errada-Mesmo-1", email })).body.error.code).toBe("CURRENT_PASSWORD_INCORRECT");
@@ -352,9 +468,10 @@ describe("corrigir o e-mail antes de verificar", () => {
     const response = await change({ verificationToken, password: PASSWORD, email });
     expect(response.body.data).toEqual({ email, emailSent: true });
     expect(outbox[1].to).toEqual([email]);
-    expect((await confirm(oldToken)).status).toBe(400);
+    expect((await confirm(oldCode)).status).toBe(400);
+    if (oldCode !== codeOf(outbox[1])) expect((await confirm(oldCode, email)).status).toBe(400);
     expect((await userByEmail(email)).emailVerified).toBe(false);
-    expect((await confirm(linkToken(outbox[1]))).status).toBe(200);
+    expect((await confirm(codeOf(outbox[1]), email)).status).toBe(200);
     expect((await userByEmail(email)).emailVerified).toBe(true);
   });
 
@@ -362,7 +479,7 @@ describe("corrigir o e-mail antes de verificar", () => {
     const { verificationToken } = (await register()).body.data;
     const { user: other } = await createUser("CUSTOMER");
     expect((await change({ verificationToken, password: PASSWORD, email: other.email })).status).toBe(409);
-    await confirm(linkToken(outbox[0]));
+    await confirm(codeOf(outbox[0]));
     expect((await change({ verificationToken, password: PASSWORD, email: "outro@example.test" })).body.error.code).toBe("EMAIL_ALREADY_VERIFIED");
     expect((await userByEmail()).emailVerified).toBe(true);
   });
@@ -377,7 +494,7 @@ describe("funcionários", () => {
     return { fx, response };
   }
 
-  it("fica por verificar e sem acesso até abrir o link recebido na sua caixa de entrada", async () => {
+  it("fica por verificar e sem acesso até introduzir o código recebido na sua caixa de entrada", async () => {
     const { response } = await invite();
     expect(response.status).toBe(201);
     expect(response.body.data).toMatchObject({ emailVerified: false, emailSent: true });
@@ -385,13 +502,13 @@ describe("funcionários", () => {
     expect(outbox[0].to).toEqual([employeeEmail]);
     expect(outbox[0].text).toContain("Espaço A");
 
-    // Nem o link nem a palavra-passe vão para o sítio errado.
+    // Nem o código nem a palavra-passe vão para o sítio errado.
     const { temporaryPassword } = response.body.data;
-    expect(JSON.stringify(response.body)).not.toContain(linkToken(outbox[0]));
+    expect(JSON.stringify(response.body)).not.toContain(`"${codeOf(outbox[0])}"`);
     expect(outbox[0].text).not.toContain(temporaryPassword);
 
     expect((await login(employeeEmail, temporaryPassword)).body.error.code).toBe("EMAIL_NOT_VERIFIED");
-    expect((await confirm(linkToken(outbox[0]))).body.data).toEqual({ emailVerified: true, role: "EMPLOYEE" });
+    expect((await confirm(codeOf(outbox[0]), employeeEmail)).body.data).toEqual({ emailVerified: true, role: "EMPLOYEE" });
     expect((await login(employeeEmail, temporaryPassword)).status).toBe(200);
   });
 
@@ -414,7 +531,7 @@ describe("funcionários", () => {
     const again = await post(`/professionals/${professional.id}/resend-verification`, {}, fx.owner.token);
     expect(again.body.data).toEqual({ emailVerified: false, sent: true });
     expect(outbox[1].to).toEqual([employeeEmail]);
-    expect(JSON.stringify(again.body)).not.toContain(linkToken(outbox[1]));
+    expect(JSON.stringify(again.body)).not.toContain(`"${codeOf(outbox[1])}"`);
 
     await request(app).patch(`${API}/professionals/${professional.id}`).set(auth(fx.owner.token)).send({ emailVerified: true, active: true });
     expect((await userByEmail(employeeEmail)).emailVerified).toBe(false);
@@ -449,9 +566,9 @@ describe("criação de espaços", () => {
     await login();
     expect(await prisma.business.count()).toBe(0);
 
-    const token = linkToken(outbox[0]);
-    expect((await confirm(token)).body.data).toEqual({ emailVerified: true, role: "OWNER" });
-    await confirm(token);
+    const code = codeOf(outbox[0]);
+    expect((await confirm(code)).body.data).toEqual({ emailVerified: true, role: "OWNER" });
+    await confirm(code);
     const businesses = await prisma.business.findMany();
     expect(businesses).toHaveLength(1);
     expect(businesses[0]).toMatchObject({ name: "Barbearia Central", category: "Barbearia", ownerId: (await userByEmail()).id });
@@ -502,12 +619,12 @@ describe("endereço preso numa conta nunca confirmada", () => {
     expect(response.status).toBe(409);
     expect(response.body.error.code).toBe("EMAIL_ALREADY_REGISTERED");
     expect(await userByEmail()).toEqual(before);
-    expect((await confirm(linkToken(outbox[0]))).status).toBe(200);
+    expect((await confirm(codeOf(outbox[0]))).status).toBe(200);
   });
 
   it("depois de 7 dias, o novo registo é outra conta: não herda nada e também tem de confirmar", async () => {
     const first = (await register({ company: "Salão da Ana", category: "Salão", phone: "923111222" })).body.data;
-    const oldLink = linkToken(outbox[0]);
+    const oldCode = codeOf(outbox[0]);
     await age(8);
 
     const response = await registerAgain({ company: "Barbearia da Rita", category: "Barbearia" });
@@ -523,14 +640,14 @@ describe("endereço preso numa conta nunca confirmada", () => {
     expect(old.pendingBusiness?.name).toBe("Salão da Ana");
 
     // Nada do que servia para a conta antiga serve para a nova.
-    expect((await confirm(oldLink)).body.error.code).toBe("VERIFICATION_TOKEN_INVALID");
+    if (oldCode !== codeOf(outbox[1])) expect((await confirm(oldCode)).body.error.code).toBe("VERIFICATION_CODE_INVALID");
     expect((await status(first.verificationToken)).status).toBe(401);
     expect((await resend({ verificationToken: first.verificationToken })).status).toBe(401);
     expect((await post("/auth/email-verification/change-email", { verificationToken: first.verificationToken, password: PASSWORD, email: "x@example.test" })).status).toBe(401);
     expect((await login(EMAIL, PASSWORD)).status).toBe(401);
     expect((await login(EMAIL, OTHER)).body.error.code).toBe("EMAIL_NOT_VERIFIED");
 
-    expect((await confirm(linkToken(outbox[1]))).status).toBe(200);
+    expect((await confirm(codeOf(outbox[1]))).status).toBe(200);
     expect((await login(EMAIL, OTHER)).status).toBe(200);
     expect((await prisma.business.findMany()).map((b) => b.name)).toEqual(["Barbearia da Rita"]);
   });
@@ -540,7 +657,7 @@ describe("endereço preso numa conta nunca confirmada", () => {
     await age(20);
     await skipCooldown();
     expect((await resend({ verificationToken })).status).toBe(200);
-    expect((await confirm(linkToken(outbox[1]))).status).toBe(200);
+    expect((await confirm(codeOf(outbox[1]))).status).toBe(200);
     expect((await login()).status).toBe(200);
   });
 
@@ -610,7 +727,7 @@ describe("endereço preso numa conta nunca confirmada", () => {
     expect(await prisma.user.count({ where: { deletedAt: null } })).toBe(1);
   });
 
-  it("confirmar e registar ao mesmo tempo: ou a conta antiga fica confirmada, ou o link morre; nunca as duas", async () => {
+  it("confirmar e registar ao mesmo tempo: ou a conta antiga fica confirmada, ou o código morre; nunca as duas", async () => {
     for (let round = 0; round < 6; round++) {
       await resetDatabase();
       resetRateLimits();
@@ -618,7 +735,7 @@ describe("endereço preso numa conta nunca confirmada", () => {
       await register();
       const oldId = (await userByEmail()).id;
       await age(8);
-      const [confirmed, registered] = await Promise.all([confirm(linkToken(outbox[0])), registerAgain()]);
+      const [confirmed, registered] = await Promise.all([confirm(codeOf(outbox[0])), registerAgain()]);
       expect([200, 400]).toContain(confirmed.status);
       expect(registered.status).toBe(confirmed.status === 200 ? 409 : 201);
       const old = await prisma.user.findUniqueOrThrow({ where: { id: oldId } });

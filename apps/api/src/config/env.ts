@@ -124,7 +124,7 @@ export function productionWarnings(config: Env): string[] {
     warnings.push("RESEND_API_KEY/EMAIL_FROM em falta: os e-mails de verificação não são enviados e as contas novas não conseguem entrar.");
   }
   const appUrl = config.APP_URL ?? config.WEB_URL;
-  if (!appUrl?.startsWith("https://")) warnings.push("APP_URL (ou WEB_URL) tem de ser o endereço https do painel: é o dos links de verificação de e-mail.");
+  if (!appUrl?.startsWith("https://")) warnings.push("APP_URL (ou WEB_URL) tem de ser o endereço https do painel: é o da página de verificação indicada nos e-mails.");
 
   if (config.ENABLE_API_DOCS === "true") warnings.push("ENABLE_API_DOCS=true: o mapa completo da API está público em /api/v1/docs.");
   return warnings;

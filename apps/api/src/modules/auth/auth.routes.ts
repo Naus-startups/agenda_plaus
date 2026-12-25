@@ -35,10 +35,11 @@ const refreshLimit = rateLimit("refresh", { windowMs: 15 * MINUTE, max: 30, key:
 const oauthLimit = rateLimit("oauth", { windowMs: 15 * MINUTE, max: 100, key: byIp });
 
 const byPendingAccount = (req: Request) => readPendingToken((req.body as { verificationToken?: unknown } | undefined)?.verificationToken);
-// Phones on one mobile network can share an IP; a 256-bit token isn't guessable at any rate.
-const confirmLimit = rateLimit("verify-email", { windowMs: 15 * MINUTE, max: 100, key: byIp });
+// Phones on one mobile network can share an IP. On top of the five attempts per code kept in
+// the database (see verification.service); by address, whether or not it has an account.
+const confirmLimit = rateLimit("verify-email", { windowMs: 15 * MINUTE, max: 20, key: byBodyEmail }, { windowMs: 15 * MINUTE, max: 100, key: byIp });
 const verificationStatusLimit = rateLimit("verification-status", { windowMs: 15 * MINUTE, max: 300, key: byPendingAccount }, { windowMs: 15 * MINUTE, max: 1000, key: byIp });
-// On top of the one-per-minute limit kept in the database (see verification.service).
+// On top of the per-minute, per-hour and per-day limits kept in the database (see verification.service).
 const resendLimit = rateLimit(
   "resend-verification",
   { windowMs: 60 * MINUTE, max: 5, key: byBodyEmail },
@@ -54,7 +55,7 @@ const resetPasswordLimit = rateLimit("reset-forgotten-password", { windowMs: 15 
 authRoutes.post("/register", validate(registerSchema), registerLimit, authController.register);
 authRoutes.post("/login", validate(loginSchema), loginLimit, authController.login);
 // Confirming an email address. All POST: opening a link never changes anything by itself, and
-// the tokens stay out of the API's URLs and logs.
+// the codes and tokens stay out of the API's URLs and logs.
 authRoutes.post("/email-verification/confirm", confirmLimit, validate(confirmEmailSchema), verificationController.confirm);
 authRoutes.post("/email-verification/status", validate(pendingVerificationSchema), verificationStatusLimit, verificationController.status);
 authRoutes.post("/email-verification/resend", validate(resendVerificationSchema), resendLimit, verificationController.resend);

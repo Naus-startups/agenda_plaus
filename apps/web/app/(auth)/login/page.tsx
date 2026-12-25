@@ -129,14 +129,19 @@ export default function LoginPage() {
         <FormAlert>
           {error}
           {unverified && (
-            <button
-              type="button"
-              onClick={resendVerification}
-              disabled={resending}
-              className="mt-2 block font-semibold underline underline-offset-2 disabled:opacity-60"
-            >
-              Reenviar e-mail de verificação
-            </button>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              <Link href="/verificar-email" className="font-semibold underline underline-offset-2">
+                Introduzir código
+              </Link>
+              <button
+                type="button"
+                onClick={resendVerification}
+                disabled={resending}
+                className="font-semibold underline underline-offset-2 disabled:opacity-60"
+              >
+                Reenviar código
+              </button>
+            </div>
           )}
           {resendNotice && (
             <p role="status" className="mt-2 font-medium">

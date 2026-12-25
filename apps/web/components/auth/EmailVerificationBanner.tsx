@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MailWarning } from "lucide-react";
 
@@ -54,6 +55,8 @@ export function EmailVerificationBanner() {
   }, [load]);
 
   const pending = status?.pending === true;
+  // A própria página já tem o código e o reenvio; aqui fica só a correção do endereço.
+  const onVerificationPage = pathname === "/verificar-email";
 
   // A altura da barra, para o que está fixo no topo (botão do idioma) ficar abaixo dela.
   useEffect(() => {
@@ -76,7 +79,7 @@ export function EmailVerificationBanner() {
     const result = await postVerification("resend");
     setNotice(result);
     setSending(false);
-    void load();
+    refreshVerificationStatus();
   }
 
   return (
@@ -105,9 +108,19 @@ export function EmailVerificationBanner() {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
-          <AuthButton type="button" variant="secondary" loading={sending} onClick={resend}>
-            Reenviar e-mail de verificação
-          </AuthButton>
+          {!onVerificationPage && (
+            <>
+              <Link
+                href="/verificar-email"
+                className="flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Introduzir código
+              </Link>
+              <AuthButton type="button" variant="secondary" loading={sending} onClick={resend}>
+                Reenviar código
+              </AuthButton>
+            </>
+          )}
           {status?.canChangeEmail && (
             <AuthButton type="button" variant="secondary" aria-expanded={changing} onClick={() => setChanging((open) => !open)}>
               Alterar e-mail

@@ -14,7 +14,12 @@ export type RegisterBody = z.infer<typeof registerSchema>;
 const verificationToken = z.string().min(1).max(2000);
 const emailAddress = z.string().trim().toLowerCase().email().max(254);
 
-export const confirmEmailSchema = z.object({ token: z.string().min(1).max(200) });
+// The 6-digit code from the email. `verificationToken` is optional: whoever holds it proved the
+// password, and is told more about what went wrong. `token` is for links sent before codes existed.
+export const confirmEmailSchema = z.union([
+  z.object({ email: emailAddress, code: z.string().trim().regex(/^\d{6}$/), verificationToken: verificationToken.optional() }),
+  z.object({ token: z.string().min(1).max(200) }),
+]);
 export const pendingVerificationSchema = z.object({ verificationToken });
 export const resendVerificationSchema = z.union([z.object({ verificationToken }), z.object({ email: emailAddress })]);
 export const changeUnverifiedEmailSchema = z.object({ verificationToken, password: z.string().min(1).max(128), email: emailAddress });

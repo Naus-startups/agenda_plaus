@@ -10,6 +10,9 @@ export interface PendingVerification {
   // null quando não se conseguiu falar com o servidor.
   email: string | null;
   canChangeEmail: boolean;
+  // Segundos que faltam; null quando nenhum código enviado ainda serve.
+  codeExpiresIn: number | null;
+  resendAvailableIn: number;
 }
 
 const listeners = new Set<() => void>();
@@ -44,7 +47,14 @@ export async function getPendingVerification(): Promise<PendingVerification | nu
       method: "POST",
       body: JSON.stringify({ verificationToken }),
     });
-    if (!status.emailVerified) return { email: status.email, canChangeEmail: status.canChangeEmail };
+    if (!status.emailVerified) {
+      return {
+        email: status.email,
+        canChangeEmail: status.canChangeEmail,
+        codeExpiresIn: status.codeExpiresIn ?? null,
+        resendAvailableIn: status.resendAvailableIn ?? 0,
+      };
+    }
     await storeVerificationToken(null);
     return null;
   } catch (error) {
@@ -52,8 +62,18 @@ export async function getPendingVerification(): Promise<PendingVerification | nu
       await storeVerificationToken(null);
       return null;
     }
-    return { email: null, canChangeEmail: false };
+    return { email: null, canChangeEmail: false, codeExpiresIn: null, resendAvailableIn: 0 };
   }
+}
+
+// O código recebido por e-mail. Confirmar não inicia sessão: a seguir entra-se com a palavra-passe.
+export async function confirmVerificationCode(input: { email: string; code: string }): Promise<void> {
+  const verificationToken = await loadVerificationToken();
+  await apiFetch("/auth/email-verification/confirm", {
+    method: "POST",
+    body: JSON.stringify({ ...input, ...(verificationToken ? { verificationToken } : {}) }),
+  });
+  await setPendingVerification(null);
 }
 
 export async function resendVerification(): Promise<{ emailVerified: boolean }> {

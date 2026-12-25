@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   return Response.json({
     emailSent: json.data.emailSent === true,
     message: json.data.emailSent
-      ? "E-mail alterado. Enviámos um novo link de verificação."
-      : "E-mail alterado, mas não foi possível enviar o link. Usa «Reenviar e-mail de verificação».",
+      ? "E-mail alterado. Enviámos um novo código de verificação."
+      : "E-mail alterado, mas não foi possível enviar o código. Pede um novo envio.",
   });
 }

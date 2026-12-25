@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { AppState, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useRouter } from "expo-router";
 
 import { FilledButton, GroupedSection, TextButton, useIOSColors } from "@/components/ios";
 import { Typography } from "@/constants/theme";
@@ -19,10 +20,11 @@ const OFFLINE = "Verifique a ligação à internet e tente novamente.";
 /*
  * Aviso "E-mail não verificado", no ecrã de entrada: é o único que uma conta por confirmar
  * consegue abrir, porque a API não lhe dá sessão. Não se pode fechar. O estado é perguntado
- * ao servidor ao abrir a app e ao voltar a ela (por exemplo, depois de abrir o link no e-mail).
+ * ao servidor ao abrir a app e ao voltar a ela.
  */
 export function EmailVerificationBanner() {
   const t = useT();
+  const router = useRouter();
   const colors = useIOSColors();
 
   const [pending, setPending] = useState<PendingVerification | null>(null);
@@ -90,7 +92,8 @@ export function EmailVerificationBanner() {
       </View>
 
       <View style={styles.actions}>
-        <TextButton title={t("Reenviar e-mail de verificação")} disabled={sending} onPress={() => void resend()} />
+        <TextButton title={t("Introduzir código")} disabled={sending} onPress={() => router.push("/verificar-email" as never)} />
+        <TextButton title={t("Reenviar código")} disabled={sending} onPress={() => void resend()} />
         {pending.canChangeEmail ? <TextButton title={t("Alterar e-mail")} disabled={sending} onPress={() => setChanging(true)} /> : null}
       </View>
 
@@ -101,8 +104,8 @@ export function EmailVerificationBanner() {
           setChanging(false);
           setNotice(
             emailSent
-              ? { ok: true, text: "E-mail alterado. Enviámos um novo link de verificação." }
-              : { ok: false, text: "E-mail alterado, mas não foi possível enviar o link. Usa «Reenviar e-mail de verificação»." },
+              ? { ok: true, text: "E-mail alterado. Enviámos um novo código de verificação." }
+              : { ok: false, text: "E-mail alterado, mas não foi possível enviar o código. Pede um novo envio." },
           );
           void load();
         }}

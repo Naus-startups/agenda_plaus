@@ -91,6 +91,10 @@ export interface EmailVerificationStatusDTO {
   emailVerified: boolean;
   email: string | null;
   canChangeEmail: boolean;
+  // Seconds left to type the code last sent; null when there is none that still works.
+  codeExpiresIn: number | null;
+  // Seconds until another code can be asked for.
+  resendAvailableIn: number;
 }
 
 export interface LoginResponse extends AuthTokensDTO {

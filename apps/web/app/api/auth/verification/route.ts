@@ -5,7 +5,7 @@ import { clearPendingVerification, readPendingVerification } from "@/lib/email-v
 // What the "E-mail não verificado" bar shows. The answer is always the API's, read from the
 // database on each request.
 export async function GET() {
-  const none = { pending: false, email: null, canChangeEmail: false };
+  const none = { pending: false, email: null, canChangeEmail: false, codeExpiresIn: null, resendAvailableIn: 0 };
 
   const verificationToken = await readPendingVerification();
   if (!verificationToken) return Response.json(none);
@@ -18,7 +18,15 @@ export async function GET() {
 
   if (response?.ok && json?.success) {
     const status = json.data as EmailVerificationStatusDTO;
-    if (!status.emailVerified) return Response.json({ pending: true, email: status.email, canChangeEmail: status.canChangeEmail });
+    if (!status.emailVerified) {
+      return Response.json({
+        pending: true,
+        email: status.email,
+        canChangeEmail: status.canChangeEmail,
+        codeExpiresIn: status.codeExpiresIn ?? null,
+        resendAvailableIn: status.resendAvailableIn ?? 0,
+      });
+    }
     await clearPendingVerification();
     return Response.json(none);
   }
@@ -30,5 +38,5 @@ export async function GET() {
   }
 
   // The API couldn't answer: nothing confirmed the address, so the bar stays.
-  return Response.json({ pending: true, email: null, canChangeEmail: false });
+  return Response.json({ ...none, pending: true });
 }

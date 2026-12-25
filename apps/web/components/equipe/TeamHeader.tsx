@@ -698,8 +698,8 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                     }`}
                   >
                     {verificationSent
-                      ? "Enviámos um e-mail de verificação ao funcionário. Ele só consegue entrar depois de confirmar o e-mail pelo link recebido."
-                      : "Não foi possível enviar o e-mail de verificação. Use «Reenviar verificação» no menu do profissional: ele só consegue entrar depois de confirmar o e-mail pelo link recebido."}
+                      ? "Enviámos um e-mail de verificação ao funcionário. Ele só consegue entrar depois de confirmar o e-mail com o código recebido."
+                      : "Não foi possível enviar o e-mail de verificação. Use «Reenviar verificação» no menu do profissional: ele só consegue entrar depois de confirmar o e-mail com o código recebido."}
                   </div>
                 )}
 

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import type { EmailVerificationStatusDTO, Role } from "@slotix/types";
 import { env } from "../../config/env";
 import { AppError, AuthenticationError, AuthorizationError, ConflictError, EmailNotVerifiedError, ValidationError } from "../../shared/errors";
@@ -12,8 +12,13 @@ import { authRepository } from "./auth.repository";
 import { verificationEmail, type VerificationEmailKind } from "./verification.email";
 import { verificationRepository } from "./verification.repository";
 
-const TOKEN_VALID_HOURS = 24;
+const CODE_VALID_MINUTES = 10;
+const MAX_ATTEMPTS = 5;
 export const RESEND_COOLDOWN_MS = 60_000;
+// Every email counts, the one of the sign-up included. With MAX_ATTEMPTS, this is what bounds
+// how many guesses anyone gets at a code: 50 a day, out of a million.
+const MAX_SENDS_PER_HOUR = 6;
+const MAX_SENDS_PER_DAY = 10;
 
 /*
  * What an unverified account holds instead of a session: a signed token that only says whose
@@ -45,9 +50,29 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function verificationLink(token: string): string {
+// Six digits are few enough to try them all against a plain hash, so the stored one is keyed
+// with a secret the database doesn't have. The row's id makes equal codes hash differently.
+function hashCode(tokenId: string, code: string): string {
+  return createHmac("sha256", env.JWT_ACCESS_SECRET).update(`agenda-plus/email-code/v1\n${tokenId}\n${code}`).digest("hex");
+}
+
+function codeMatches(token: { id: string; tokenHash: string }, code: string): boolean {
+  const expected = Buffer.from(token.tokenHash, "hex");
+  const given = Buffer.from(hashCode(token.id, code), "hex");
+  return expected.length === given.length && timingSafeEqual(expected, given);
+}
+
+// Where the code is typed, for whoever doesn't have that page open (an employee, an older app).
+// The address goes after the #, which browsers never send to a server.
+function verificationPage(email: string): string {
   const base = (env.APP_URL ?? env.WEB_URL ?? "http://localhost:3001").replace(/\/$/, "");
-  return `${base}/verificar-email?token=${token}`;
+  return `${base}/verificar-email#email=${encodeURIComponent(email)}`;
+}
+
+function confirmed(result: { userId: string; role: Role }): { emailVerified: true; role: Role } {
+  forgetSessionUser(result.userId);
+  logSecurityEvent("email_verified", { userId: result.userId });
+  return { emailVerified: true, role: result.role };
 }
 
 async function pendingUser(token: string) {
@@ -57,31 +82,65 @@ async function pendingUser(token: string) {
   return user;
 }
 
-type SendResult = "sent" | "failed" | "cooldown" | "verified" | "not-found";
+type SendResult = "sent" | "failed" | "cooldown" | "limited" | "verified" | "not-found";
 
 export const verificationService = {
-  // Issues a new link (ending the previous one) and emails it to the account's address.
+  // Issues a new code (ending the previous one) and emails it to the account's address.
   async send(userId: string, kind: VerificationEmailKind, options: { businessName?: string; ignoreCooldown?: boolean } = {}): Promise<SendResult> {
-    const token = randomBytes(32).toString("base64url");
+    const id = randomUUID();
+    const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
     const now = new Date();
     const issued = await verificationRepository.issueToken(userId, {
-      tokenHash: hashToken(token),
-      expiresAt: new Date(now.getTime() + TOKEN_VALID_HOURS * 60 * 60_000),
+      id,
+      tokenHash: hashCode(id, code),
+      expiresAt: new Date(now.getTime() + CODE_VALID_MINUTES * 60_000),
       now,
       cooldownMs: options.ignoreCooldown ? 0 : RESEND_COOLDOWN_MS,
+      maxPerHour: MAX_SENDS_PER_HOUR,
+      maxPerDay: MAX_SENDS_PER_DAY,
     });
     if (issued.status !== "issued") return issued.status;
 
-    const message = verificationEmail({ kind, name: issued.name, link: verificationLink(token), validHours: TOKEN_VALID_HOURS, businessName: options.businessName });
-    const sent = await sendEmail({ to: issued.email, ...message, idempotencyKey: `email-verification/${issued.tokenId}` });
+    const message = verificationEmail({ kind, name: issued.name, code, pageUrl: verificationPage(issued.email), validMinutes: CODE_VALID_MINUTES, businessName: options.businessName });
+    const sent = await sendEmail({ to: issued.email, ...message, idempotencyKey: `email-verification/${id}` });
     if (sent) return "sent";
 
-    // Nobody received this link; without it the person can ask again right away.
-    await verificationRepository.deleteToken(issued.tokenId);
+    // Nobody received this code; without it the person can ask again right away.
+    await verificationRepository.deleteToken(id);
     return "failed";
   },
 
-  async confirm(token: string): Promise<{ emailVerified: true; role: Role }> {
+  /*
+   * An unknown address, an account with nothing to confirm and a wrong code get the same
+   * answer. "Used" and "expired" are only said to whoever typed the right code, and running
+   * out of attempts only to whoever also holds the account's pending token.
+   */
+  async confirmCode(input: { email: string; code: string; verificationToken?: string }): Promise<{ emailVerified: true; role: Role }> {
+    const invalid = new ValidationError("Código incorreto ou já sem validade. Confirma os números ou pede um novo código.", "VERIFICATION_CODE_INVALID");
+    const user = await authRepository.findUserByEmail(input.email);
+    if (!user) throw invalid;
+
+    const result = await verificationRepository.consumeCode(user.id, {
+      matches: (token) => codeMatches(token, input.code),
+      maxAttempts: MAX_ATTEMPTS,
+      now: new Date(),
+    });
+    switch (result.status) {
+      case "invalid":
+        throw invalid;
+      case "exhausted":
+        if (readPendingToken(input.verificationToken) !== user.id) throw invalid;
+        throw new AppError("VERIFICATION_ATTEMPTS_EXCEEDED", "Demasiadas tentativas erradas. Pede um novo código.", 429);
+      case "used":
+        throw new ValidationError("Este código já foi utilizado. Entra na tua conta.", "VERIFICATION_CODE_USED");
+      case "expired":
+        throw new ValidationError("Este código expirou. Pede um novo código.", "VERIFICATION_CODE_EXPIRED");
+      case "verified":
+        return confirmed(result);
+    }
+  },
+
+  async confirmLink(token: string): Promise<{ emailVerified: true; role: Role }> {
     const result = await verificationRepository.consumeToken(hashToken(token), new Date());
     switch (result.status) {
       case "invalid":
@@ -91,17 +150,26 @@ export const verificationService = {
       case "expired":
         throw new ValidationError("Este link de verificação expirou. Pede um novo e-mail.", "VERIFICATION_TOKEN_EXPIRED");
       case "verified":
-        forgetSessionUser(result.userId);
-        logSecurityEvent("email_verified", { userId: result.userId });
-        return { emailVerified: true, role: result.role };
+        return confirmed(result);
     }
   },
 
   async status(verificationToken: string): Promise<EmailVerificationStatusDTO> {
     const user = await pendingUser(verificationToken);
-    return user.emailVerified
-      ? { emailVerified: true, email: null, canChangeEmail: false }
-      : { emailVerified: false, email: user.email, canChangeEmail: user.role !== "EMPLOYEE" };
+    if (user.emailVerified) return { emailVerified: true, email: null, canChangeEmail: false, codeExpiresIn: null, resendAvailableIn: 0 };
+
+    // Seconds left rather than dates: the clock of the phone or computer may be wrong.
+    const live = await verificationRepository.findLiveToken(user.id);
+    const secondsUntil = (time: number) => Math.max(0, Math.ceil((time - Date.now()) / 1000));
+    const codeExpiresIn = live && live.attempts < MAX_ATTEMPTS ? secondsUntil(live.expiresAt.getTime()) : 0;
+    return {
+      emailVerified: false,
+      email: user.email,
+      canChangeEmail: user.role !== "EMPLOYEE",
+      // Longer than a code lasts = a link sent before codes existed: there is no code to type.
+      codeExpiresIn: codeExpiresIn > 0 && codeExpiresIn <= CODE_VALID_MINUTES * 60 ? codeExpiresIn : null,
+      resendAvailableIn: live ? secondsUntil(live.createdAt.getTime() + RESEND_COOLDOWN_MS) : 0,
+    };
   },
 
   // For whoever proved the password: says what really happened.
@@ -109,6 +177,7 @@ export const verificationService = {
     const user = await pendingUser(verificationToken);
     const result = await verificationService.send(user.id, "register");
     if (result === "cooldown") throw new AppError("VERIFICATION_RECENTLY_SENT", "Acabámos de te enviar um e-mail. Espera um minuto antes de pedires outro.", 429);
+    if (result === "limited") throw new AppError("VERIFICATION_SEND_LIMIT", "Já pediste demasiados códigos. Tenta novamente mais tarde.", 429);
     if (result === "failed") throw new AppError("EMAIL_SEND_FAILED", "Não foi possível enviar o e-mail agora. Tenta novamente daqui a pouco.", 502);
     return { emailVerified: result === "verified", sent: result === "sent" };
   },
