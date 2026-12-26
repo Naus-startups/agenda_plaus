@@ -111,6 +111,65 @@ export interface ProfessionalAccountDTO {
   cashier: boolean;
 }
 
+export type StaffActivityType =
+  | "LOGIN"
+  | "LOGOUT"
+  | "PAYMENT_RECEIVED"
+  | "PAYMENT_PROOF_ADDED"
+  | "APPOINTMENT_CREATED"
+  | "APPOINTMENT_CONFIRMED"
+  | "APPOINTMENT_COMPLETED"
+  | "APPOINTMENT_CANCELLED"
+  | "APPOINTMENT_NO_SHOW"
+  | "APPOINTMENT_RESCHEDULED"
+  | "CLIENT_CREATED"
+  | "ABSENCE_STARTED"
+  | "ABSENCE_ENDED"
+  | "BLOCK_CREATED"
+  | "BLOCK_REMOVED"
+  | "PROFILE_UPDATED"
+  | "PASSWORD_CHANGED"
+  | "PASSWORD_RESET"
+  | "PASSWORD_SET_BY_OWNER";
+
+// One cashier in a period, for the owner of the space. The password itself is never here: only
+// its hash exists. passwordChange says when it last changed and who did it.
+export interface StaffOperatorDTO {
+  userId: string;
+  // Null once the person is no longer on the team.
+  professionalId: string | null;
+  name: string;
+  email: string;
+  imageUrl: string | null;
+  active: boolean;
+  emailVerified: boolean;
+  revenue: number;
+  payments: number;
+  revenueByMethod: Partial<Record<PaymentMethod, number>>;
+  logins: number;
+  // Everything else they did in the period.
+  actions: number;
+  lastLoginAt: string | null;
+  passwordChange: { at: string; byOwner: boolean } | null;
+}
+
+export interface StaffActivityDTO {
+  id: string;
+  userId: string;
+  userName: string;
+  type: StaffActivityType;
+  amount: number | null;
+  method: PaymentMethod | null;
+  details: string | null;
+  appointment: { scheduledAt: string; clientName: string; serviceName: string } | null;
+  createdAt: string;
+}
+
+export interface StaffActivityPageDTO {
+  entries: StaffActivityDTO[];
+  nextCursor: string | null;
+}
+
 export interface BusinessDTO {
   id: string;
   ownerId: string;

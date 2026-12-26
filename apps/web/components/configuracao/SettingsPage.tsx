@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Building2,
   Clock,
@@ -9,6 +10,7 @@ import {
   UsersRound,
   Scissors,
   CalendarDays,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -688,6 +690,15 @@ export function SettingsPage() {
                 }
                 label="Perfil"
               />
+
+              {/* Uma página à parte, só do dono. */}
+              <Link
+                href="/configuracoes/operadores"
+                className="flex shrink-0 items-center gap-2 border-b-2 border-transparent px-5 pb-3 text-sm font-medium text-[var(--muted)] transition hover:text-[var(--foreground)]"
+              >
+                <Wallet size={19} />
+                Operadores de caixa
+              </Link>
 
             </div>
 

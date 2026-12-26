@@ -10,6 +10,8 @@ import { normalizeEmail } from "../../shared/utils/email";
 import { hashPassword } from "../../shared/utils/password";
 import { zonedDateKey, zonedDayStart } from "../../shared/utils/timezone";
 import { env } from "../../config/env";
+import { recordStaffActivity } from "../../shared/staffActivity";
+import { shortDateTime } from "../../shared/utils/timezone";
 import { endAllSessions } from "../auth/auth.service";
 import { verificationService } from "../auth/verification.service";
 
@@ -66,6 +68,8 @@ function toBlockDTO(block: { id: string; professionalId: string; startAt: Date; 
     reason: block.reason,
   };
 }
+
+const blockPeriod = (block: { startAt: Date; endAt: Date }) => `${shortDateTime(block.startAt, env.APP_TIMEZONE)} – ${shortDateTime(block.endAt, env.APP_TIMEZONE)}`;
 
 async function assertCanManageBlocks(professional: { businessId: string; userId: string }, requesterId: string): Promise<void> {
   if (professional.userId === requesterId) return;
@@ -156,6 +160,7 @@ export const professionalsService = {
     const temporaryPassword = generateTemporaryPassword();
     await usersRepository.updatePasswordHash(professional.userId, await hashPassword(temporaryPassword));
     await endAllSessions(professional.userId);
+    await recordStaffActivity(professional.userId, "PASSWORD_SET_BY_OWNER");
 
     return { temporaryPassword };
   },
@@ -206,6 +211,7 @@ export const professionalsService = {
       endAt: new Date(input.endAt),
       reason: input.reason,
     });
+    await recordStaffActivity(requesterId, "BLOCK_CREATED", { details: blockPeriod(block) });
     return toBlockDTO(block);
   },
 
@@ -229,6 +235,7 @@ export const professionalsService = {
     if (already) return toBlockDTO(already);
 
     const block = await professionalsRepository.createBlock({ professionalId, startAt: now, endAt: dayEnd, reason: reason ?? "Ausente hoje" });
+    await recordStaffActivity(requesterId, "ABSENCE_STARTED", { details: reason });
     return toBlockDTO(block);
   },
 
@@ -242,6 +249,7 @@ export const professionalsService = {
       if (block.startAt < now) await professionalsRepository.updateBlockEnd(block.id, now);
       else await professionalsRepository.deleteBlock(block.id);
     }
+    if (current.length > 0) await recordStaffActivity(requesterId, "ABSENCE_ENDED");
     return { ended: current.length };
   },
 
@@ -255,5 +263,6 @@ export const professionalsService = {
     }
 
     await professionalsRepository.deleteBlock(blockId);
+    await recordStaffActivity(requesterId, "BLOCK_REMOVED", { details: blockPeriod(block) });
   },
 };

@@ -77,6 +77,7 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
   pendingBusiness         PendingBusiness?
+  staffActivities         StaffActivity[]
 
   // Optional, given by the client: lets the spaces they are members of offer a birthday reward.
   birthDate        DateTime? @db.Date
@@ -183,6 +184,7 @@ model Business {
   clients          BusinessClient[]
   hours            BusinessHours[]
   payments         Payment[]
+  staffActivities  StaffActivity[]
   galleryImages    GalleryImage[]
   walkInClients    WalkInClient[]
   loyaltyProgram   LoyaltyProgram?
@@ -343,6 +345,7 @@ model Appointment {
   promotionUsages     PromotionUsage[]
   memberRewards       MemberReward[]
   loyaltyTransactions LoyaltyTransaction[]
+  staffActivities     StaffActivity[]
 
   @@index([businessId])
   @@index([clientId])
@@ -419,12 +422,37 @@ model Payment {
   status         PaymentStatus @default(PENDING)
   paidAt         DateTime?     @db.Timestamptz(3)
   proof          PaymentProof?
+  // The staff member (user id) who recorded it as received. Null for payments from before this
+  // was kept, and for those the client started in the app until the owner marks them paid.
+  receivedById   String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
   @@index([userId])
   @@index([businessId])
+  @@index([businessId, receivedById, paidAt])
   @@map("payments")
+}
+
+// What the cashiers of a space did, for its owner (see shared/staffActivity.ts). `type` is a
+// StaffActivityType. Names are read from the appointment, so a deleted account leaves none here.
+model StaffActivity {
+  id            String         @id @default(uuid())
+  businessId    String
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          String
+  appointmentId String?
+  appointment   Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  amount        Decimal?       @db.Decimal(10, 2)
+  method        PaymentMethod?
+  details       String?
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([businessId, createdAt])
+  @@index([userId, type, createdAt])
+  @@map("staff_activities")
 }
 
 // The proof of a transfer / Multicaixa Express payment (a photo or PDF the client sent the

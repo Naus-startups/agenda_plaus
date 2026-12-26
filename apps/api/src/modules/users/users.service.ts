@@ -6,6 +6,7 @@ import type { ChangePasswordInput, UpdateLocationInput, UpdateProfileInput } fro
 import { endAllSessions, issueTokens } from "../auth/auth.service";
 import { forgetSessionUser } from "../../shared/sessionUsers";
 import { logSecurityEvent } from "../../shared/securityLog";
+import { recordStaffActivity } from "../../shared/staffActivity";
 import { hashPassword, verifyPassword } from "../../shared/utils/password";
 
 function toUserDTO(user: {
@@ -51,10 +52,18 @@ export const usersService = {
 
   async updateProfile(userId: string, input: UpdateProfileInput): Promise<UserDTO> {
     const { birthDate, ...rest } = input;
+    const before = await usersRepository.findById(userId);
     const user = await usersRepository.update(userId, {
       ...rest,
       ...(birthDate !== undefined ? { birthDate: birthDate ? new Date(`${birthDate}T00:00:00Z`) : null } : {}),
     });
+    if (before?.role === "EMPLOYEE") {
+      const changes = [
+        before.name !== user.name ? `Nome: ${before.name} → ${user.name}` : null,
+        before.phone !== user.phone ? `Telefone: ${before.phone ?? "sem número"} → ${user.phone ?? "sem número"}` : null,
+      ].filter((change) => change !== null);
+      if (changes.length > 0) await recordStaffActivity(userId, "PROFILE_UPDATED", { details: changes.join(" · ") });
+    }
     return toUserDTO(user);
   },
 
@@ -92,6 +101,7 @@ export const usersService = {
     const passwordHash = await hashPassword(input.newPassword);
     await usersRepository.updatePasswordHash(userId, passwordHash);
     logSecurityEvent("password_changed", { userId });
+    if (user.role === "EMPLOYEE") await recordStaffActivity(userId, "PASSWORD_CHANGED");
     await endAllSessions(userId);
     return issueTokens(user);
   },

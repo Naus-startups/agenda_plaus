@@ -45,6 +45,7 @@ export const paymentsRepository = {
     amount: Prisma.Decimal | number;
     currency: string;
     method: PaymentMethod;
+    receivedById: string;
     proof?: NewPaymentProof;
   }) {
     const { proof, ...payment } = data;
@@ -94,11 +95,11 @@ export const paymentsRepository = {
 
   // The business confirming a pending payment: the payment must still be PENDING and its
   // appointment not cancelled — both decided inside one transaction holding the row lock.
-  markPaidIfAppointmentActive(paymentId: string, appointmentId: string) {
+  markPaidIfAppointmentActive(paymentId: string, appointmentId: string, receivedById: string) {
     return prisma.$transaction(async (tx) => {
       const status = await lockAppointmentStatus(tx, appointmentId);
       if (!status || CLOSED_STATUSES.has(status)) return { outcome: "appointment_cancelled" as const };
-      const { count } = await tx.payment.updateMany({ where: { id: paymentId, status: "PENDING" }, data: { status: "PAID", paidAt: new Date() } });
+      const { count } = await tx.payment.updateMany({ where: { id: paymentId, status: "PENDING" }, data: { status: "PAID", paidAt: new Date(), receivedById } });
       if (count !== 1) return { outcome: "not_pending" as const };
       return { outcome: "paid" as const, payment: await tx.payment.findUniqueOrThrow({ where: { id: paymentId }, include: withProof }) };
     });

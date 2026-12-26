@@ -10,6 +10,7 @@ import "./paths/professionals.paths";
 import "./paths/availability.paths";
 import "./paths/appointments.paths";
 import "./paths/payments.paths";
+import "./paths/staffActivity.paths";
 import "./paths/favorites.paths";
 import "./paths/reviews.paths";
 import "./paths/notifications.paths";

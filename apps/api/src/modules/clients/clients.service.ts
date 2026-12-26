@@ -1,6 +1,7 @@
 import type { BusinessMembershipDTO, ClientDTO, WalkInClientDTO } from "@slotix/types";
 import { ConflictError, NotFoundError } from "../../shared/errors";
 import { assertStaffOfBusiness } from "../../shared/authz";
+import { recordStaffActivity } from "../../shared/staffActivity";
 import { assertBusinessOwner, getBusinessOrThrow } from "../businesses";
 import { notificationsService } from "../notifications";
 import { clientsRepository } from "./clients.repository";
@@ -204,6 +205,7 @@ export const clientsService = {
     await assertStaffOfBusiness(input.businessId, requesterId);
 
     const client = await clientsRepository.createWalkIn(input);
+    await recordStaffActivity(requesterId, "CLIENT_CREATED", { details: client.name });
     return toWalkInClientDTO(client, { visits: 0, totalSpent: 0, lastVisit: null });
   },
 

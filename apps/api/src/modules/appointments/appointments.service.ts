@@ -5,13 +5,14 @@ import type { CreateWalkInAppointmentInput } from "./appointments.schema";
 import { AuthorizationError, ConflictError, NotFoundError, ValidationError } from "../../shared/errors";
 import { domainEvents, type AppointmentChange } from "../../shared/events/domainEvents";
 import { isFreeOfConflicts, isSlotAvailable, resolveDayHours, type TimeWindow } from "../../shared/utils/scheduling";
-import { weekdayOf, zonedDateKey } from "../../shared/utils/timezone";
+import { shortDateTime, weekdayOf, zonedDateKey } from "../../shared/utils/timezone";
 import { env } from "../../config/env";
 import { businessesRepository, getBusinessOrThrow } from "../businesses";
 import { getServiceOrThrow } from "../services";
 import { getProfessionalOrThrow, professionalsRepository } from "../professionals";
 import { getMemberClientOrThrow, getWalkInClientOrThrow } from "../clients";
 import { assertStaffOfBusiness } from "../../shared/authz";
+import { recordStaffActivity } from "../../shared/staffActivity";
 import { appointmentsRepository } from "./appointments.repository";
 import { paymentsRepository } from "../payments/payments.repository";
 import { assertDiscountsValidAt, priceBooking, recordBookingDiscounts, releaseForAppointment } from "../loyalty";
@@ -259,6 +260,7 @@ export const appointmentsService = {
       return created;
     });
 
+    await recordStaffActivity(requesterId, "APPOINTMENT_CREATED", { appointmentId: appointment.id });
     if (input.clientId) domainEvents.emitEvent("AppointmentBookedForClient", toAppointmentDTO(appointment));
     return announce(toAppointmentDTO(appointment), "created");
   },
@@ -301,6 +303,7 @@ export const appointmentsService = {
     });
     if (!updated) throw new ConflictError("Este agendamento já não pode ser cancelado.", "APPOINTMENT_NOT_CANCELLABLE");
     domainEvents.emitEvent("AppointmentCancelled", { ...toAppointmentDTO(updated), byClient: requesterRole === "CUSTOMER" });
+    await recordStaffActivity(requesterId, "APPOINTMENT_CANCELLED", { appointmentId: id });
     return announce(toAppointmentDTO(updated), "cancelled");
   },
 
@@ -315,6 +318,7 @@ export const appointmentsService = {
     const updated = await appointmentsRepository.updateIfStatus(id, ["PENDING"], { status: "CONFIRMED" });
     if (!updated) throw new ConflictError("Só é possível confirmar agendamentos pendentes.", "APPOINTMENT_NOT_PENDING");
     domainEvents.emitEvent("AppointmentConfirmed", toAppointmentDTO(updated));
+    await recordStaffActivity(requesterId, "APPOINTMENT_CONFIRMED", { appointmentId: id });
     return announce(toAppointmentDTO(updated), "confirmed");
   },
 
@@ -335,6 +339,7 @@ export const appointmentsService = {
 
     const updated = await appointmentsRepository.updateIfStatus(id, ["PENDING", "CONFIRMED"], { status: "COMPLETED" });
     if (!updated) throw new ConflictError("Este agendamento não pode ser concluído.", "APPOINTMENT_NOT_COMPLETABLE");
+    await recordStaffActivity(requesterId, "APPOINTMENT_COMPLETED", { appointmentId: id });
     return announce(toAppointmentDTO(updated), "completed");
   },
 
@@ -355,6 +360,7 @@ export const appointmentsService = {
       return missed;
     });
     if (!updated) throw new ConflictError("Este agendamento não pode ser marcado como falta.", "APPOINTMENT_NOT_NO_SHOWABLE");
+    await recordStaffActivity(requesterId, "APPOINTMENT_NO_SHOW", { appointmentId: id });
     return announce(toAppointmentDTO(updated), "no_show");
   },
 
@@ -380,6 +386,7 @@ export const appointmentsService = {
       if (!rescheduled) throw new ConflictError("Este agendamento não pode ser reagendado.", "APPOINTMENT_NOT_RESCHEDULABLE");
       return rescheduled;
     });
+    await recordStaffActivity(requesterId, "APPOINTMENT_RESCHEDULED", { appointmentId: id, details: `Era ${shortDateTime(appointment.scheduledAt, env.APP_TIMEZONE)}` });
     return announce(toAppointmentDTO(updated), "rescheduled");
   },
 };

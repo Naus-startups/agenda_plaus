@@ -73,6 +73,11 @@ const PAGES: Record<
     subtitle: "Receitas, pagamentos e desempenho financeiro",
   },
 
+  "/configuracoes/operadores": {
+    title: "Operadores de caixa",
+    subtitle: "O que cada operador recebeu e fez",
+  },
+
   "/configuracoes": {
     title: "Configurações",
     subtitle: "Dados do estabelecimento",

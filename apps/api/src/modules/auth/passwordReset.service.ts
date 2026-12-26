@@ -5,6 +5,7 @@ import { AppError, AuthorizationError, NotFoundError, ValidationError } from "..
 import { domainEvents } from "../../shared/events/domainEvents";
 import { sendEmail } from "../../shared/mailer";
 import { logSecurityEvent } from "../../shared/securityLog";
+import { recordStaffActivity } from "../../shared/staffActivity";
 import { forgetAllSessions, forgetSessionUser } from "../../shared/sessionUsers";
 import { hashPassword } from "../../shared/utils/password";
 import { authRepository } from "./auth.repository";
@@ -85,6 +86,7 @@ export const passwordResetService = {
     forgetSessionUser(result.userId);
     forgetAllSessions();
     logSecurityEvent("password_reset", { userId: result.userId });
+    if (result.role === "EMPLOYEE") await recordStaffActivity(result.userId, "PASSWORD_RESET");
     if (result.emailVerifiedNow) domainEvents.emitEvent("EmailVerified", { userId: result.userId, role: result.role });
     return { passwordReset: true, role: result.role };
   },

@@ -10,6 +10,7 @@ import { normalizeEmail } from "../../shared/utils/email";
 import { hashPassword, hashPasswordSync, verifyPassword } from "../../shared/utils/password";
 import { forgetAllSessions, forgetSession } from "../../shared/sessionUsers";
 import { logSecurityEvent } from "../../shared/securityLog";
+import { recordStaffActivity } from "../../shared/staffActivity";
 import { authRepository } from "./auth.repository";
 import type { AppleAuthInput, GoogleAuthInput, GoogleMobileExchangeInput, GoogleMobileStartInput, RegisterBody } from "./auth.schema";
 import { emailNotVerified, signPendingToken, verificationService } from "./verification.service";
@@ -273,6 +274,13 @@ export async function issueTokens(user: { id: string; role: UserDTO["role"]; ema
   return tokens;
 }
 
+// Someone signing in, as opposed to a session renewed or replaced by the API itself.
+async function signIn(user: Parameters<typeof issueTokens>[0]): Promise<AuthTokensDTO> {
+  const tokens = await issueTokens(user);
+  if (user.role === "EMPLOYEE") await recordStaffActivity(user.id, "LOGIN");
+  return tokens;
+}
+
 export const authService = {
   // Creates the account and emails the code. No session: that starts at the first login after
   // the address is confirmed.
@@ -306,7 +314,7 @@ export const authService = {
       throw new AuthenticationError();
     }
 
-    const tokens = await issueTokens(user);
+    const tokens = await signIn(user);
     return { ...tokens, user: toUserDTO(user) };
   },
 
@@ -341,7 +349,7 @@ export const authService = {
     const business = input.mode === "register" ? { company: input.company!, category: category! } : undefined;
     const user = await signInByVerifiedEmail(profile, input.mode, business);
 
-    const tokens = await issueTokens(user);
+    const tokens = await signIn(user);
     return { ...tokens, user: toUserDTO(user) };
   },
 
@@ -412,7 +420,7 @@ export const authService = {
     const user = await authRepository.findUserById(handoff.sub);
     if (!user) throw invalid;
 
-    const tokens = await issueTokens(user);
+    const tokens = await signIn(user);
     return { ...tokens, user: toUserDTO(user) };
   },
 
@@ -484,7 +492,7 @@ export const authService = {
     const email = await verifyAppleIdentityToken(input.identityToken, audiences);
     const user = await signInByVerifiedEmail({ email, name: input.name || email.split("@")[0] }, input.mode);
 
-    const tokens = await issueTokens(user);
+    const tokens = await signIn(user);
     return { ...tokens, user: toUserDTO(user) };
   },
 
@@ -549,8 +557,9 @@ export const authService = {
   // Ends only the session the request belongs to; other devices stay signed in.
   async logout(userId: string, sessionId: string | undefined, refreshToken?: string): Promise<void> {
     if (sessionId) {
-      await authRepository.revokeSession(userId, sessionId);
+      const { count } = await authRepository.revokeSession(userId, sessionId);
       forgetSession(sessionId);
+      if (count > 0) await recordStaffActivity(userId, "LOGOUT");
     } else if (refreshToken) {
       await authRepository.revokeRefreshTokenByHash(userId, hashToken(refreshToken));
     }

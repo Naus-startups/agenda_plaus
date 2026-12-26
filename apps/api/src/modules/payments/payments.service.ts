@@ -5,6 +5,7 @@ import { AuthorizationError, ConflictError, NotFoundError, ValidationError } fro
 import { domainEvents } from "../../shared/events/domainEvents";
 import { DEFAULT_CURRENCY } from "../../shared/constants";
 import { assertStaffOfBusiness } from "../../shared/authz";
+import { recordStaffActivity } from "../../shared/staffActivity";
 import { announceAppointmentChange, getAppointmentOrThrow } from "../appointments";
 import { getBusinessOrThrow } from "../businesses";
 import { professionalsRepository } from "../professionals";
@@ -208,6 +209,7 @@ export const paymentsService = {
         amount: appointment.price,
         currency: DEFAULT_CURRENCY,
         method: input.method,
+        receivedById: requesterId,
         proof:
           proofFile && stored && checked
             ? {
@@ -232,6 +234,7 @@ export const paymentsService = {
     domainEvents.emitEvent("PaymentPaid", toPaymentDTO(payment));
     await settleLoyalty(onAppointmentPaid(appointment.id));
     await announceAppointmentChange(appointment.id, "completed");
+    await recordStaffActivity(requesterId, "PAYMENT_RECEIVED", { appointmentId: appointment.id, amount: payment.amount.toNumber(), method: payment.method });
     return toPaymentDTO(payment);
   },
 
@@ -277,6 +280,7 @@ export const paymentsService = {
       await discardProof(stored);
       throw new ConflictError("Este pagamento já tem comprovativo.", "PAYMENT_PROOF_EXISTS");
     }
+    await recordStaffActivity(requesterId, "PAYMENT_PROOF_ADDED", { appointmentId: updated.appointmentId });
     return toPaymentDTO(updated);
   },
 
@@ -321,7 +325,7 @@ export const paymentsService = {
     }
 
     // paidAt is always server-generated — never accepted from the client.
-    const result = await paymentsRepository.markPaidIfAppointmentActive(id, payment.appointmentId);
+    const result = await paymentsRepository.markPaidIfAppointmentActive(id, payment.appointmentId, requesterId);
     if (result.outcome === "appointment_cancelled") {
       throw new ConflictError("O agendamento deste pagamento foi cancelado ou marcado como falta.", "PAYMENT_APPOINTMENT_CANCELLED");
     }

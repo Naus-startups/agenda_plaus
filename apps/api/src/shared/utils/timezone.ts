@@ -56,3 +56,10 @@ export function zonedDateKey(instant: Date, timeZone: string): string {
 export function weekdayOf(date: string): number {
   return new Date(`${date}T12:00:00Z`).getUTCDay();
 }
+
+// "05/11/2026 14:30" on the zone's clock, for texts read by people.
+export function shortDateTime(instant: Date, timeZone: string): string {
+  const p = parts(instant, timeZone);
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${two(p.day)}/${two(p.month)}/${p.year} ${two(p.hour)}:${two(p.minute)}`;
+}

@@ -32,7 +32,7 @@ const GUEST_ONLY = ["/", "/login"];
  * verificação rápida, pelo perfil do token, que aqui não se valida; a verdadeira está no
  * layout de app/(dashboard)/(owner) e nas rotas /api destas páginas (requireOwner).
  */
-const OWNER_ONLY = ["/equipe", "/galeria", "/financeiro"];
+const OWNER_ONLY = ["/equipe", "/galeria", "/financeiro", "/configuracoes/operadores"];
 
 function matches(pathname: string, prefixes: string[]) {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
