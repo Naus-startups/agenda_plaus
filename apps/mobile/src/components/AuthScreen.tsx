@@ -22,7 +22,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GroupedSection, TextButton, useIOSColors } from "@/components/ios";
+import { GroupedSection, useIOSColors } from "@/components/ios";
 import { BRAND_BLUE, BrandIcon } from "@/components/Brand";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { SocialAuthButtons } from "@/components/SocialAuthButtons";
@@ -378,6 +378,7 @@ function usePasswordToggle() {
 
 function LoginForm({ active, onSwitchMode }: { active: boolean; onSwitchMode: (mode: SocialMode) => void }) {
   const t = useT();
+  const colors = useIOSColors();
   const router = useRouter();
   const { refresh: refreshAuth } = useAuth();
   const { refresh: refreshFavorites } = useFavorites();
@@ -442,7 +443,7 @@ function LoginForm({ active, onSwitchMode }: { active: boolean; onSwitchMode: (m
   return (
     <PageScroll>
       <View importantForAccessibility={active ? "auto" : "no-hide-descendants"} accessibilityElementsHidden={!active}>
-        <GroupedSection error={error}>
+        <GroupedSection error={error} style={styles.loginFields}>
           <AuthField
             placeholder={t("E-mail")}
             value={email}
@@ -479,16 +480,21 @@ function LoginForm({ active, onSwitchMode }: { active: boolean; onSwitchMode: (m
           />
         </GroupedSection>
 
+        {/* Cinzento, por baixo do campo e à direita; fica azul enquanto se toca. */}
+        <Pressable accessibilityRole="link" disabled={loading} onPress={handleForgotPassword} hitSlop={10} style={styles.forgot}>
+          {({ pressed }) => (
+            <Text style={[styles.forgotText, { color: pressed ? colors.primary : colors.textSecondary }]}>
+              {t("Esqueceu-se da palavra-passe?")}
+            </Text>
+          )}
+        </Pressable>
+
         <SubmitButton
           title={t("Entrar")}
           onPress={handleLogin}
           loading={loading}
           ready={EMAIL_PATTERN.test(email.trim()) && password.length > 0}
         />
-
-        <View style={styles.centered}>
-          <TextButton title={t("Esqueceu-se da palavra-passe?")} disabled={loading} onPress={handleForgotPassword} />
-        </View>
 
         <SocialAuthButtons mode="login" disabled={loading} onBusyChange={setSocialBusy} onSwitchMode={onSwitchMode} />
       </View>
@@ -973,9 +979,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 4,
   },
-  centered: {
-    alignItems: "center",
-    marginTop: 20,
+  loginFields: {
+    marginBottom: 12,
+  },
+  forgot: {
+    alignSelf: "flex-end",
+    marginRight: 16,
+    marginBottom: 24,
+  },
+  forgotText: {
+    ...Typography.footnote,
+    fontWeight: "500",
   },
   strength: {
     marginTop: -24,

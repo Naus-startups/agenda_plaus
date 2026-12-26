@@ -166,21 +166,26 @@ export default function LoginPage() {
           disabled={busy}
         />
 
-        <PasswordField
-          id="password"
-          label="Palavra-passe"
-          action={
-            <Link href="/recuperar-palavra-passe" className="text-[13px] font-medium text-[var(--brand-text)] underline-offset-4 hover:underline">
+        <div>
+          <PasswordField
+            id="password"
+            label="Palavra-passe"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
+            readOnly={locked}
+            onFocus={() => setLocked(false)}
+            disabled={busy}
+          />
+          <div className="mt-2 flex justify-end">
+            <Link
+              href="/recuperar-palavra-passe"
+              className="rounded text-[13px] font-medium text-[var(--muted)] transition-colors duration-150 hover:text-[var(--brand-text)] focus-visible:text-[var(--brand-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
               Esqueceste-te da palavra-passe?
             </Link>
-          }
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          autoComplete="current-password"
-          readOnly={locked}
-          onFocus={() => setLocked(false)}
-          disabled={busy}
-        />
+          </div>
+        </div>
 
         <AuthButton type="submit" loading={loading} disabled={googleLoading} className="w-full">
           {loading ? "A entrar..." : "Entrar"}
