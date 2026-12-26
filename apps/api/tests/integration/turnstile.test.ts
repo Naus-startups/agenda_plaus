@@ -315,8 +315,8 @@ describe("segredos e registo", () => {
     const widget = readFileSync(resolve(web, "components/auth/Turnstile.tsx"), "utf8");
     expect(widget).toContain("NEXT_PUBLIC_TURNSTILE_SITE_KEY");
     expect(widget).not.toContain("TURNSTILE_SECRET_KEY");
-    for (const [page, action] of [["cadastro", "register"], ["login", "login"], ["verificar-email", "resend-verification"]]) {
-      expect(readFileSync(resolve(web, `app/(auth)/${page}/page.tsx`), "utf8")).toContain(`useTurnstile("${action}")`);
+    for (const [page, usage] of [["cadastro", 'action="register"'], ["login", 'useTurnstile("login")'], ["verificar-email", 'useTurnstile("resend-verification")']]) {
+      expect(readFileSync(resolve(web, `app/(auth)/${page}/page.tsx`), "utf8")).toContain(usage);
     }
   });
 });

@@ -49,6 +49,7 @@ export const authController = {
   // Opened by the phone's browser, not by the app: it answers with a redirect, not JSON.
   async googleMobileCallback(req: Request, res: Response) {
     const { code, state, error } = req.query as Record<string, string | undefined>;
+    // nosemgrep: ajinabraham.njsscan.redirect.open_redirect.express_open_redirect -- o destino vem do state assinado pela API e o esquema é revalidado em appReturnUrl.
     const target = await authService.googleMobileCallback({ code, state, error }, req.clientIp);
 
     if (!target) {
