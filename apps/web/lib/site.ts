@@ -64,14 +64,15 @@ export const PRODUCT_DESCRIPTION =
 
 /*
  * O instalador Android (APK) da app Agenda+ dos clientes (onde marcam), não do painel.
- * Por omissão é o artefacto da build "preview" do EAS (2fc4a030…, 03/12/2026): com ~103 MB não
+ * Por omissão é o artefacto da build "preview" do EAS (5392de22…, 26/12/2026), que o EAS apaga a
+ * 09/01/2027: antes disso, passar o ficheiro para um sítio permanente. Com ~103 MB não
  * cabe no repositório (o GitHub recusa ficheiros acima de 100 MB). Numa build nova, trocar este
  * link ou definir NEXT_PUBLIC_ANDROID_APK_URL na Vercel.
  * Aparece na barra das páginas públicas, na secção "A app do cliente" e em /app-do-cliente.
  */
 export const ANDROID_APK_URL =
   process.env.NEXT_PUBLIC_ANDROID_APK_URL ||
-  "https://expo.dev/artifacts/eas/LKtkm_79XY1rDy9WbNZJT_olt72pXdP7xW2890GO2kU.apk";
+  "https://expo.dev/artifacts/eas/LQI0X1MDnK14lc4egtlVB73tvyYkkzgK5_e5Z89vEDQ.apk";
 
 /*
  * As funcionalidades do painel, para a secção "Funcionalidades" da página inicial e para o
