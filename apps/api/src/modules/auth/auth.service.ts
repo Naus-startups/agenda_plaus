@@ -5,6 +5,7 @@ import type { LoginInput } from "@slotix/validation";
 import { matchBusinessCategory, type AuthTokensDTO, type LoginResponse, type RegisterResponse, type UserDTO } from "@slotix/types";
 import { env } from "../../config/env";
 import { AppError, AuthenticationError, AuthorizationError, ConflictError, EMAIL_NOT_VERIFIED_MESSAGE, ValidationError } from "../../shared/errors";
+import { withinSignupLimit } from "../../shared/middleware/rateLimit";
 import { signAccessToken, signRefreshToken, signTemporaryToken, verifyRefreshToken, verifyTemporaryToken } from "../../shared/utils/jwt";
 import { normalizeEmail } from "../../shared/utils/email";
 import { hashPassword, hashPasswordSync, verifyPassword } from "../../shared/utils/password";
@@ -86,6 +87,7 @@ function assertAppReturnUrl(returnUrl: string): void {
 async function signInByVerifiedEmail(
   profile: { email: string; name: string; picture?: string },
   mode: "login" | "register",
+  ip: string | undefined,
   business?: { company: string; category: string },
 ) {
   if (mode === "login") {
@@ -107,7 +109,7 @@ async function signInByVerifiedEmail(
   const passwordHash = await hashPassword(randomBytes(32).toString("hex"));
   const account = { name: profile.name, email: normalizeEmail(profile.email), passwordHash, avatarUrl: profile.picture, emailVerifiedAt: new Date() };
 
-  return business ? authRepository.createOwnerWithBusiness({ ...account, ...business }) : authRepository.createUser(account);
+  return withinSignupLimit(ip, async () => (business ? authRepository.createOwnerWithBusiness({ ...account, ...business }) : authRepository.createUser(account)));
 }
 
 // Apple's signing keys change rarely; fetched once an hour at most.
@@ -284,7 +286,7 @@ async function signIn(user: Parameters<typeof issueTokens>[0]): Promise<AuthToke
 export const authService = {
   // Creates the account and emails the code. No session: that starts at the first login after
   // the address is confirmed.
-  async register(input: RegisterBody): Promise<RegisterResponse> {
+  async register(input: RegisterBody, ip?: string): Promise<RegisterResponse> {
     const category = input.company ? matchBusinessCategory(input.category) : null;
     if (input.company && !category) throw new ValidationError("Escolha o tipo do seu espaço.", "CATEGORY_REQUIRED");
 
@@ -292,14 +294,15 @@ export const authService = {
       throw new ConflictError("Este email já está registado.", "EMAIL_ALREADY_REGISTERED");
     }
 
-    const passwordHash = await hashPassword(input.password);
-    const user = await authRepository.createUser({
-      name: input.name,
-      email: normalizeEmail(input.email),
-      passwordHash,
-      phone: input.phone,
-      pendingBusiness: input.company && category ? { name: input.company, category } : undefined,
-    });
+    const user = await withinSignupLimit(ip, async () =>
+      authRepository.createUser({
+        name: input.name,
+        email: normalizeEmail(input.email),
+        passwordHash: await hashPassword(input.password),
+        phone: input.phone,
+        pendingBusiness: input.company && category ? { name: input.company, category } : undefined,
+      }),
+    );
 
     const sent = await verificationService.send(user.id, "register");
     return { user: toUserDTO(user), emailVerificationRequired: true, emailSent: sent === "sent", verificationToken: signPendingToken(user.id) };
@@ -335,7 +338,7 @@ export const authService = {
     return url.toString();
   },
 
-  async googleSignIn(input: GoogleAuthInput): Promise<LoginResponse> {
+  async googleSignIn(input: GoogleAuthInput, ip?: string): Promise<LoginResponse> {
     assertTrustedRedirect(input.redirectUri);
 
     // Checked before the code is spent: a code can only be exchanged once.
@@ -347,7 +350,7 @@ export const authService = {
 
     const profile = await fetchGoogleProfile(input.code, input.redirectUri);
     const business = input.mode === "register" ? { company: input.company!, category: category! } : undefined;
-    const user = await signInByVerifiedEmail(profile, input.mode, business);
+    const user = await signInByVerifiedEmail(profile, input.mode, ip, business);
 
     const tokens = await signIn(user);
     return { ...tokens, user: toUserDTO(user) };
@@ -382,7 +385,7 @@ export const authService = {
   // App, step 2: Google sends the phone's browser here. Returns the deep link to send it
   // on to — back into the app, carrying either a short-lived handoff or an error code — or
   // null when the request didn't come from a flow this API started.
-  async googleMobileCallback(query: { code?: string; state?: string; error?: string }): Promise<string | null> {
+  async googleMobileCallback(query: { code?: string; state?: string; error?: string }, ip?: string): Promise<string | null> {
     let state: MobileState;
     try {
       state = verifyTemporaryToken<MobileState>(query.state ?? "", MOBILE_STATE_AUDIENCE);
@@ -396,7 +399,7 @@ export const authService = {
 
     try {
       const profile = await fetchGoogleProfile(query.code, state.redirectUri);
-      const user = await signInByVerifiedEmail(profile, state.mode);
+      const user = await signInByVerifiedEmail(profile, state.mode, ip);
       return back({ handoff: signHandoff(user.id, state.challenge) });
     } catch (error) {
       if (!(error instanceof AppError)) console.error("Google OAuth (app): falhou.", error);
@@ -452,7 +455,7 @@ export const authService = {
     return { url: url.toString(), verifier };
   },
 
-  async appleMobileCallback(form: { id_token?: string; state?: string; error?: string; user?: string }): Promise<string | null> {
+  async appleMobileCallback(form: { id_token?: string; state?: string; error?: string; user?: string }, ip?: string): Promise<string | null> {
     let state: MobileState;
     try {
       state = verifyTemporaryToken<MobileState>(form.state ?? "", APPLE_STATE_AUDIENCE);
@@ -475,7 +478,7 @@ export const authService = {
         // no name: falls back to the email's first part
       }
 
-      const user = await signInByVerifiedEmail({ email, name: name || email.split("@")[0] }, state.mode);
+      const user = await signInByVerifiedEmail({ email, name: name || email.split("@")[0] }, state.mode, ip);
       return back({ handoff: signHandoff(user.id, state.challenge) });
     } catch (error) {
       if (!(error instanceof AppError)) console.error("Apple (app, browser): falhou.", error);
@@ -483,14 +486,14 @@ export const authService = {
     }
   },
 
-  async appleSignIn(input: AppleAuthInput): Promise<LoginResponse> {
+  async appleSignIn(input: AppleAuthInput, ip?: string): Promise<LoginResponse> {
     // In development the app usually runs inside Expo Go, whose tokens are issued to it.
     const audiences = [
       ...env.APPLE_CLIENT_IDS.split(",").map((id) => id.trim()).filter(Boolean),
       ...(env.NODE_ENV === "development" ? ["host.exp.Exponent"] : []),
     ];
     const email = await verifyAppleIdentityToken(input.identityToken, audiences);
-    const user = await signInByVerifiedEmail({ email, name: input.name || email.split("@")[0] }, input.mode);
+    const user = await signInByVerifiedEmail({ email, name: input.name || email.split("@")[0] }, input.mode, ip);
 
     const tokens = await signIn(user);
     return { ...tokens, user: toUserDTO(user) };

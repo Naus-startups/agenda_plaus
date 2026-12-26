@@ -40,6 +40,13 @@ function verified(req: Request, secret: string): { clientIp?: string } | null {
   return { clientIp: clientIp || undefined };
 }
 
+// The address of whoever connected: as the edge in front of the API reports it, when there is
+// one to trust (EDGE_CLIENT_IP_HEADER), or as TRUST_PROXY works it out.
+function connectingIp(req: Request): string | undefined {
+  const reported = env.EDGE_CLIENT_IP_HEADER ? req.get(env.EDGE_CLIENT_IP_HEADER)?.trim() : undefined;
+  return reported && isIP(reported) ? reported : req.ip;
+}
+
 export function internalProxy(req: Request, _res: Response, next: NextFunction): void {
   const proxied = env.INTERNAL_PROXY_SECRET ? verified(req, env.INTERNAL_PROXY_SECRET) : null;
   if (proxied) {
@@ -47,7 +54,7 @@ export function internalProxy(req: Request, _res: Response, next: NextFunction):
     req.clientIp = proxied.clientIp;
   } else {
     req.viaInternalProxy = false;
-    req.clientIp = req.ip;
+    req.clientIp = connectingIp(req);
   }
   next();
 }

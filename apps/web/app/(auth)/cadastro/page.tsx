@@ -7,6 +7,7 @@ import { BUSINESS_CATEGORIES, BUSINESS_CATEGORY_DESCRIPTIONS } from "@slotix/typ
 import { Check } from "lucide-react";
 import { AuthHeader, AuthShell } from "@/components/auth/AuthShell";
 import { AuthButton, Divider, FormAlert, GoogleButton, PasswordField, TextField } from "@/components/auth/fields";
+import { TURNSTILE_PENDING, useTurnstile } from "@/components/auth/Turnstile";
 import { categoryImage } from "@/lib/category-images";
 
 type RegisterResponse = {
@@ -43,6 +44,8 @@ export default function CadastroPage() {
   const [errorMessage, setErrorMessage] = useState("");
 
   const [successMessage, setSuccessMessage] = useState("");
+
+  const turnstile = useTurnstile("register");
 
   /*ERROS DO CALLBACK GOOGLE
    */
@@ -121,6 +124,12 @@ export default function CadastroPage() {
       case "terms_required":
         setErrorMessage(
           "É necessário aceitar os Termos de utilização e a Política de privacidade.",
+        );
+        break;
+
+      case "too_many_attempts":
+        setErrorMessage(
+          "Já foram criadas demasiadas contas a partir desta ligação. Tenta novamente mais tarde.",
         );
         break;
 
@@ -226,6 +235,11 @@ export default function CadastroPage() {
       return;
     }
 
+    if (!turnstile.ready) {
+      setErrorMessage(TURNSTILE_PENDING);
+      return;
+    }
+
     setErrorMessage("");
     setSuccessMessage("");
 
@@ -253,6 +267,8 @@ export default function CadastroPage() {
           email: normalizedEmail,
 
           password,
+
+          turnstileToken: turnstile.token ?? undefined,
         }),
       });
 
@@ -318,6 +334,8 @@ export default function CadastroPage() {
           : "Não foi possível criar a conta.",
       );
 
+      // O token só serve uma vez.
+      turnstile.reset();
       setLoading(false);
     }
   }
@@ -572,6 +590,8 @@ export default function CadastroPage() {
               );
             })}
           </div>
+
+          {via === "email" && <div className="mt-6">{turnstile.widget}</div>}
 
           <div className="mt-8 flex gap-3">
             <AuthButton

@@ -1,13 +1,21 @@
 import { z } from "zod";
 
-import { newPassword, registerSchema as accountSchema } from "@slotix/validation";
+import { loginSchema as credentialsSchema, newPassword, registerSchema as accountSchema } from "@slotix/validation";
+import { TURNSTILE_TOKEN_MAX } from "../../shared/turnstile";
 
-export { loginSchema, refreshSchema } from "@slotix/validation";
+export { refreshSchema } from "@slotix/validation";
+
+// From the Cloudflare Turnstile widget. Optional here: whether a request needs one depends on
+// where it comes from (see auth.routes.ts).
+const turnstileToken = z.string().max(TURNSTILE_TOKEN_MAX).optional();
+
+export const loginSchema = credentialsSchema.extend({ turnstileToken });
 
 // The dashboard's sign-up also sends the space, created once the email is confirmed.
 export const registerSchema = accountSchema.extend({
   company: z.string().trim().min(2).max(120).optional(),
   category: z.string().max(60).optional(),
+  turnstileToken,
 });
 export type RegisterBody = z.infer<typeof registerSchema>;
 
@@ -21,7 +29,7 @@ export const confirmEmailSchema = z.union([
   z.object({ token: z.string().min(1).max(200) }),
 ]);
 export const pendingVerificationSchema = z.object({ verificationToken });
-export const resendVerificationSchema = z.union([z.object({ verificationToken }), z.object({ email: emailAddress })]);
+export const resendVerificationSchema = z.union([z.object({ verificationToken }), z.object({ email: emailAddress, turnstileToken })]);
 export const changeUnverifiedEmailSchema = z.object({ verificationToken, password: z.string().min(1).max(128), email: emailAddress });
 
 export type ConfirmEmailInput = z.infer<typeof confirmEmailSchema>;

@@ -11,6 +11,8 @@ function recordRefusal(req: Request, err: AppError): void {
   const path = req.originalUrl.split("?")[0];
   // Someone with the right password who hasn't confirmed their address isn't probing.
   if (err.code === "EMAIL_NOT_VERIFIED") return;
+  // Already recorded, with Cloudflare's reason (see shared/turnstile.ts).
+  if (err.code.startsWith("TURNSTILE_")) return;
   let event: SecurityEvent | null = null;
   if (err.statusCode === 429) event = "rate_limited";
   else if (err.statusCode === 403) event = "access_denied";

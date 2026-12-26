@@ -14,6 +14,7 @@ const ERROR_BY_API_CODE: Record<string, string> = {
   EMAIL_NOT_VERIFIED: "email_not_verified",
   COMPANY_REQUIRED: "company_required",
   CATEGORY_REQUIRED: "company_invalid",
+  RATE_LIMITED: "too_many_attempts",
 };
 
 // Step 2: Google sends the browser back here with a one-time code. apps/api trades it for

@@ -91,7 +91,7 @@ O tamanho (5 MB), o tipo e os **bytes reais** da imagem já eram verificados (um
 2. **Verificar contas de demonstração em produção.** Procure no Neon por `owner@slotix.dev`, `employee@slotix.dev` e `customer@slotix.dev`. Se existirem, apague-as ou troque as senhas.
 3. **Separar o banco de desenvolvimento.** O `apps/api/.env` local está em `NODE_ENV=development` mas aponta para o **Neon de produção** com o utilizador dono (`neondb_owner`). Crie um *branch* de desenvolvimento no Neon (ou use o Postgres do Docker) e, em produção, um utilizador com permissões mínimas.
 4. **Rotação de chaves:** como nada vazou no git, **não há chave comprometida a revogar**. Se o seu computador ou o `.env` foram partilhados com alguém (ou com ferramentas na nuvem), troque `JWT_*_SECRET` (isso termina todas as sessões), `GOOGLE_CLIENT_SECRET` e a senha do Neon.
-5. **Configurar em produção (Render/Vercel):** `INTERNAL_PROXY_SECRET` (o mesmo valor nos dois), `TRUSTED_CLIENT_IP_HEADER=x-real-ip` na Vercel, `TRUST_PROXY=1` no Render e `JWT_OAUTH_SECRET`. Depois do deploy, veja os logs: qualquer linha `[segurança]` aponta uma configuração a corrigir.
+5. **Configurar em produção (Render/Vercel):** `INTERNAL_PROXY_SECRET` (o mesmo valor nos dois), `TRUSTED_CLIENT_IP_HEADER=x-real-ip` na Vercel, `EDGE_CLIENT_IP_HEADER=cf-connecting-ip` no Render (em vez de adivinhar o número de proxies em `TRUST_PROXY`; ver o README) e `JWT_OAUTH_SECRET`. Depois do deploy, veja os logs: qualquer linha `[segurança]` aponta uma configuração a corrigir.
 6. **Criar um alerta nos logs** do Render para o texto `suspicious_activity`.
 
 ## Recomendações para depois (não feitas: exigem decisões ou migrações)

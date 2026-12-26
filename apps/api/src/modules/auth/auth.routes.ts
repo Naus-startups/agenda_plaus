@@ -1,4 +1,5 @@
-import { byBodyEmail, byIp, byRefreshToken, rateLimit } from "../../shared/middleware/rateLimit";
+import { byBodyEmail, byIp, byRefreshToken, hasManyLoginFailures, rateLimit } from "../../shared/middleware/rateLimit";
+import { turnstile, turnstileExpected, turnstileToken } from "../../shared/turnstile";
 import express, { Router, type Request } from "express";
 import { authenticate } from "../../shared/middleware/authenticate";
 import { validate, validateQuery } from "../../shared/middleware/validate";
@@ -54,13 +55,24 @@ const changeEmailLimit = rateLimit("change-unverified-email", { windowMs: 60 * M
 const forgotPasswordLimit = rateLimit("forgot-password", { windowMs: 60 * MINUTE, max: 5, key: byBodyEmail }, { windowMs: 60 * MINUTE, max: 20, key: byIp });
 const resetPasswordLimit = rateLimit("reset-forgotten-password", { windowMs: 15 * MINUTE, max: 100, key: byIp });
 
-authRoutes.post("/register", validate(registerSchema), registerLimit, authController.register);
-authRoutes.post("/login", validate(loginSchema), loginLimit, authController.login);
+// Creating an account with a space is only done in the dashboard, so it always needs the check,
+// even when someone calls the API directly.
+const registerCheck = turnstile("register", {
+  when: (req) => turnstileExpected(req) || (req.body as { company?: string }).company !== undefined || turnstileToken(req) !== undefined,
+  ifUnavailable: "refuse",
+});
+// Only after several wrong passwords; if Cloudflare is down, loginLimit still protects it.
+const loginCheck = turnstile("login", { when: (req) => turnstileExpected(req) && hasManyLoginFailures(req), ifUnavailable: "allow" });
+// For an address anyone can type. Whoever holds the account's pending token proved its password.
+const resendCheck = turnstile("resend-verification", { when: (req) => turnstileExpected(req) && "email" in (req.body as object), ifUnavailable: "refuse" });
+
+authRoutes.post("/register", validate(registerSchema), registerLimit, registerCheck, authController.register);
+authRoutes.post("/login", validate(loginSchema), loginLimit, loginCheck, authController.login);
 // Confirming an email address. All POST: opening a link never changes anything by itself, and
 // the codes and tokens stay out of the API's URLs and logs.
 authRoutes.post("/email-verification/confirm", confirmLimit, validate(confirmEmailSchema), verificationController.confirm);
 authRoutes.post("/email-verification/status", validate(pendingVerificationSchema), verificationStatusLimit, verificationController.status);
-authRoutes.post("/email-verification/resend", validate(resendVerificationSchema), resendLimit, verificationController.resend);
+authRoutes.post("/email-verification/resend", validate(resendVerificationSchema), resendLimit, resendCheck, verificationController.resend);
 authRoutes.post("/email-verification/change-email", validate(changeUnverifiedEmailSchema), changeEmailLimit, verificationController.changeEmail);
 // A forgotten password: ask for the link, then choose a new one with it.
 authRoutes.post("/password-reset/request", validate(forgotPasswordSchema), forgotPasswordLimit, passwordResetController.request);

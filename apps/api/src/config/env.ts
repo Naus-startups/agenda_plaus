@@ -32,11 +32,21 @@ const envSchema = z.object({
   // (X-Forwarded-For), e.g. "1". Unset = the socket's address is the client's. Used by the
   // per-IP request limits; never set it when the API is reachable without the proxy.
   TRUST_PROXY: z.coerce.number().int().min(0).max(10).optional(),
+  // Instead of counting hops: the header Cloudflare, in front of the host (Render), sets with
+  // the client's IP. Only when every request comes through Cloudflare, which refuses the ones
+  // that bring this header themselves. See shared/internalProxy.ts.
+  EDGE_CLIENT_IP_HEADER: z.enum(["cf-connecting-ip"]).optional(),
   // The Swagger docs (/api/v1/docs) are off in production unless this is "true".
   ENABLE_API_DOCS: z.enum(["true", "false"]).optional(),
   // Shared with the web dashboard's server (never the browser): it signs the requests it
   // forwards, so the API can trust the end user's IP it reports. See shared/internalProxy.ts.
   INTERNAL_PROXY_SECRET: z.string().min(32).optional(),
+  // Cloudflare Turnstile's secret key (only here, never in the web or the app; the web has the
+  // public site key). Unset = the check is off. See shared/turnstile.ts.
+  TURNSTILE_SECRET_KEY: z.string().optional(),
+  // "true" asks the app for a token too. Only once the version that sends one is in use: the
+  // older ones could no longer create accounts.
+  TURNSTILE_ENFORCE_APP: z.enum(["true", "false"]).optional(),
   MOBILE_APP_SCHEME: z.string().optional(),
   // The clients' time zone: decides what "today" and "tomorrow" mean in the appointment
   // reminders, and the hour written in them (the server itself runs in UTC).
@@ -88,6 +98,8 @@ export const env = parsed.data;
 
 // The placeholder values the example files and docker-compose ship with.
 const PLACEHOLDER_SECRET = /change-me|dev-only|secret$/i;
+// Cloudflare's public test keys: they accept or refuse everyone.
+const TURNSTILE_TEST_SECRET = /^[123]x0{20,}AA$/;
 const LOCAL_DATABASE_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "db", "postgres"]);
 
 // Warnings rather than a refusal to boot, so an existing deployment keeps running: but each
@@ -125,6 +137,13 @@ export function productionWarnings(config: Env): string[] {
   }
   const appUrl = config.APP_URL ?? config.WEB_URL;
   if (!appUrl?.startsWith("https://")) warnings.push("APP_URL (ou WEB_URL) tem de ser o endereço https do painel: é o da página de verificação indicada nos e-mails.");
+
+  if (!config.TURNSTILE_SECRET_KEY) {
+    warnings.push("TURNSTILE_SECRET_KEY em falta: o cadastro não está protegido contra robôs.");
+  } else {
+    if (TURNSTILE_TEST_SECRET.test(config.TURNSTILE_SECRET_KEY)) warnings.push("TURNSTILE_SECRET_KEY é uma chave de teste da Cloudflare: o cadastro vai ser recusado até ter a chave real.");
+    if (!config.INTERNAL_PROXY_SECRET) warnings.push("INTERNAL_PROXY_SECRET em falta: sem ele o Turnstile só protege o cadastro com espaço, não o login nem o reenvio do código.");
+  }
 
   if (config.ENABLE_API_DOCS === "true") warnings.push("ENABLE_API_DOCS=true: o mapa completo da API está público em /api/v1/docs.");
   return warnings;

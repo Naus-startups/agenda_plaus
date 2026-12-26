@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { GOOGLE_OAUTH_COOKIE, googleApiFetch, googleErrorUrl, googleRedirectUri, type GoogleOAuthPending } from "@/lib/google-oauth";
+import { GOOGLE_OAUTH_COOKIE, canonicalGoogleStart, googleApiFetch, googleErrorUrl, googleRedirectUri, type GoogleOAuthPending } from "@/lib/google-oauth";
 
 // Step 1 of "Continuar com Google": remember what was asked, then send the browser to
 // Google. The Google client id and secret live in apps/api, which builds the address.
 export async function GET(request: NextRequest) {
+  const canonical = canonicalGoogleStart(request.url, request.headers.get("host"));
+  if (canonical) return NextResponse.redirect(canonical);
+
   const params = request.nextUrl.searchParams;
   const mode = params.get("mode") === "register" ? "register" : "login";
 

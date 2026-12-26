@@ -3,7 +3,7 @@ import { clearPendingVerification, writePendingVerification } from "@/lib/email-
 
 export async function POST(request: Request) {
   const body = await request.text();
-  const response = await apiProxyFetch("/auth/login", { method: "POST", body }).catch(() => null);
+  const response = await apiProxyFetch("/auth/login", { method: "POST", body }, { withSession: false }).catch(() => null);
   const json = response ? await response.json().catch(() => null) : null;
 
   if (!response || !json) {

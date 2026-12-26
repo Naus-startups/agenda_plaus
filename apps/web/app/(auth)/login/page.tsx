@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AuthHeader, AuthShell } from "@/components/auth/AuthShell";
 import { postVerification } from "@/lib/verification-client";
 import { AuthButton, Divider, FormAlert, GoogleButton, PasswordField, TextField } from "@/components/auth/fields";
+import { TURNSTILE_PENDING, useTurnstile } from "@/components/auth/Turnstile";
 
 const EMAIL_NOT_VERIFIED =
   "O teu endereço de e-mail ainda não foi verificado. Enviámos uma mensagem para a tua caixa de entrada. Verifica o teu e-mail para continuares.";
@@ -38,6 +39,10 @@ export default function LoginPage() {
   const [unverified, setUnverified] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendNotice, setResendNotice] = useState("");
+
+  // Depois de várias palavras-passe erradas, a API passa a pedir a verificação anti-robôs.
+  const [challenged, setChallenged] = useState(false);
+  const turnstile = useTurnstile("login");
 
   // O navegador preenche sozinho o email e a palavra-passe guardados assim que a página abre
   // (por exemplo, logo a seguir ao logout). Campos só de leitura não são preenchidos; ao clicar
@@ -84,6 +89,11 @@ export default function LoginPage() {
       return;
     }
 
+    if (challenged && !turnstile.ready) {
+      setError(TURNSTILE_PENDING);
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -91,14 +101,17 @@ export default function LoginPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ email: cleanEmail, password }),
+        body: JSON.stringify({ email: cleanEmail, password, turnstileToken: turnstile.token ?? undefined }),
       });
 
       const data = await response.json().catch(() => null);
 
+      if (data?.code === "TURNSTILE_REQUIRED") setChallenged(true);
+
       if (data?.code === "EMAIL_NOT_VERIFIED") {
         setError(data.error);
         setUnverified(true);
+        turnstile.reset();
         setLoading(false);
         return;
       }
@@ -112,6 +125,8 @@ export default function LoginPage() {
       console.error("Erro ao fazer login:", error);
 
       setError(error instanceof Error ? error.message : "Não foi possível realizar o login.");
+      // O token só serve uma vez.
+      turnstile.reset();
       setLoading(false);
     }
   }
@@ -201,6 +216,8 @@ export default function LoginPage() {
             </Link>
           </div>
         </div>
+
+        {challenged && turnstile.widget}
 
         <AuthButton type="submit" loading={loading} disabled={googleLoading} className="w-full">
           {loading ? "A entrar..." : "Entrar"}

@@ -283,7 +283,10 @@ versionados (o `apps/web/.env.production` só tem URLs públicos).
 | `EMAIL_FROM` | Remetente num domínio verificado no Resend, ex. `Agenda+ <nao-responder@exemplo.ao>` |
 | `APP_URL` | Endereço público do painel, da página onde se escreve o código (`<APP_URL>/verificar-email`). Vazio = `WEB_URL` |
 | `CORS_ORIGINS` | Só se a versão **web** da app Expo for publicada: a sua origem. O painel e as apps nativas não precisam |
-| `TRUST_PROXY` | Número de proxies à frente da API (ex. `1`), só se a API não for acessível sem eles |
+| `TRUST_PROXY` | Número de proxies à frente da API, só se a API não for acessível sem eles. Medir antes de definir: baixo demais junta pessoas diferentes no mesmo limite, alto demais deixa forjar o IP |
+| `EDGE_CLIENT_IP_HEADER` | No Render, em alternativa a contar proxies: `cf-connecting-ip`, posto pela Cloudflare que está à frente e que recusa quem o envia. Validar nos logs (`login_failed`) que mostra o IP real |
+| `TURNSTILE_SECRET_KEY` | Secret Key do Cloudflare Turnstile. **Só na API**, nunca na web nem em ficheiros. Vazia = verificação desligada. Definir só depois de a web com a site key estar publicada |
+| `TURNSTILE_ENFORCE_APP` | Deixar vazio até a versão da app que envia `turnstileToken` estar em uso; `true` passa a exigi-lo também aos pedidos feitos diretamente à API |
 | `ENABLE_API_DOCS` | Deixar vazio (Swagger desligado) |
 | `JWT_ACCESS_EXPIRES_IN` | `15m` recomendado. A app mobile antiga não renova tokens: um valor longo aumenta a janela de um token roubado |
 
@@ -295,6 +298,27 @@ Variáveis definidas mas vazias contam como não definidas; valores inválidos i
 |---|---|
 | `INTERNAL_PROXY_SECRET` | O mesmo valor da API. Assina os pedidos que o servidor do painel reencaminha, para a API contar os limites por IP de cada utilizador |
 | `TRUSTED_CLIENT_IP_HEADER` | O cabeçalho que a plataforma define com o IP real e que o cliente não consegue forjar (ex. `x-real-ip` na Vercel). Sem ele, os limites por IP não se aplicam aos pedidos do painel (os limites por conta continuam) |
+
+Pública, incluída no build (mudar exige novo deploy): `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, a Site Key do
+Cloudflare Turnstile. Sem ela o widget não aparece; se a API tiver a Secret Key, o cadastro é recusado.
+
+### Proteção contra robôs (Turnstile)
+
+- **Cadastro:** token obrigatório nos pedidos do painel e em qualquer registo com espaço.
+- **Login:** só depois de 3 palavras-passe erradas em 15 minutos, por conta ou por ligação.
+- **Reenvio do código:** obrigatório quando o endereço é escrito à mão.
+- **Cliente que passa a dono** (`POST /businesses`): obrigatório, venha o pedido de onde vier. Um dono
+  acrescenta espaços sem ele; funcionários e administradores são recusados.
+- **Contas novas:** no máximo 10 por hora e 30 por dia por ligação (IPv4 ou /64 de IPv6), contando só
+  as que foram mesmo criadas. Os contadores estão em memória: recomeçam quando a API reinicia.
+- **Desligar:** apagar `TURNSTILE_SECRET_KEY` na API.
+- **Em desenvolvimento**, usar as chaves de teste da Cloudflare: site key `1x00000000000000000000AA`,
+  secret `1x0000000000000000000000000000000AA`. Em produção estas são recusadas.
+- **Registo:** `turnstile_failed`, `turnstile_unavailable`, `signup_limit` e `signup_spike`, nos logs `[security]`.
+
+A app móvel ainda não envia token: os registos de cliente feitos diretamente à API só têm os limites.
+Para a segunda fase, a app envia `turnstileToken` nos mesmos endpoints (o widget corre num WebView) e
+liga-se `TURNSTILE_ENFORCE_APP`.
 
 ### Base de dados
 

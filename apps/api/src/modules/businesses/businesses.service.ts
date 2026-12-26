@@ -117,6 +117,8 @@ export const businessesService = {
     // authenticate already refuses unverified accounts; checked again on the fresh row, before
     // anything is created.
     if (!user.emailVerified) throw new EmailNotVerifiedError();
+    // An employee must not make an owner of themselves, nor an admin lose their role.
+    if (user.role !== "OWNER" && user.role !== "CUSTOMER") throw new AuthorizationError();
 
     const business =
       user.role === "OWNER"

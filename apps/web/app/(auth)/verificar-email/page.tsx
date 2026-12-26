@@ -6,6 +6,7 @@ import { CircleCheck, Loader2 } from "lucide-react";
 
 import { AuthHeader, AuthShell } from "@/components/auth/AuthShell";
 import { AuthButton, FormAlert, TextField } from "@/components/auth/fields";
+import { TURNSTILE_PENDING, useTurnstile } from "@/components/auth/Turnstile";
 import {
   fetchVerificationStatus,
   onVerificationRefresh,
@@ -237,6 +238,7 @@ function CodeForm({
     sendFailed ? { ok: false, message: "A tua conta foi criada, mas não foi possível enviar o e-mail. Pede um novo envio." } : null,
   );
   const codeRef = useRef<HTMLInputElement>(null);
+  const turnstile = useTurnstile("resend-verification");
 
   // A conta que este browser tem por confirmar, a menos que o e-mail aberto seja de outra. Sem
   // ela (outro computador, um funcionário), a pessoa indica o endereço e não se sabe o prazo.
@@ -283,11 +285,14 @@ function CodeForm({
   async function resend() {
     if (busy) return;
     if (!email) return setNotice({ ok: false, message: "Indica o teu e-mail." });
+    // Só para um endereço escrito à mão; a conta deste browser já provou a palavra-passe.
+    if (!knownEmail && !turnstile.ready) return setNotice({ ok: false, message: TURNSTILE_PENDING });
 
     setBusy("resend");
     setNotice(null);
-    const result = await postVerification("resend", knownEmail ? {} : { email });
+    const result = await postVerification("resend", knownEmail ? {} : { email, ...(turnstile.token ? { turnstileToken: turnstile.token } : {}) });
     setBusy(null);
+    turnstile.reset();
     setNotice(result);
     if (result.ok) {
       setCode("");
@@ -370,6 +375,8 @@ function CodeForm({
           Confirmar código
         </AuthButton>
       </form>
+
+      {!knownEmail && <div className="mt-5">{turnstile.widget}</div>}
 
       <div className="mt-3">
         <AuthButton

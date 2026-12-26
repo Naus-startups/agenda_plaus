@@ -17,6 +17,10 @@ export const testEnv = {
   // Segredo fictício partilhado com o código da web nos testes do proxy interno.
   INTERNAL_PROXY_SECRET: "test-internal-proxy-secret-0123456789abcdef",
   TRUSTED_CLIENT_IP_HEADER: "x-real-ip",
+  EDGE_CLIENT_IP_HEADER: "",
+  // Desligado por omissão; turnstile.test.ts liga-o e substitui a Cloudflare por um mock.
+  TURNSTILE_SECRET_KEY: "",
+  TURNSTILE_ENFORCE_APP: "",
   // Vazias de propósito: nenhum teste envia e-mails a sério. email-verification.test.ts
   // preenche-as e substitui o pedido ao Resend por um mock.
   RESEND_API_KEY: "",

@@ -1,5 +1,7 @@
 import type { Request, Response } from "express";
 import type { LoginInput, RefreshInput } from "@slotix/validation";
+import { AppError } from "../../shared/errors";
+import { clearLoginFailures, recordLoginFailure } from "../../shared/middleware/rateLimit";
 import { sendSuccess } from "../../shared/utils/apiResponse";
 import { usersService } from "../users";
 import type { AppleAuthInput, GoogleAuthInput, GoogleMobileExchangeInput, GoogleMobileStartInput, GoogleUrlQuery, RegisterBody } from "./auth.schema";
@@ -15,13 +17,19 @@ import { authService } from "./auth.service";
 
 export const authController = {
   async register(req: Request, res: Response) {
-    const result = await authService.register(req.body as RegisterBody);
+    const result = await authService.register(req.body as RegisterBody, req.clientIp);
     sendSuccess(res, result, 201);
   },
 
   async login(req: Request, res: Response) {
-    const result = await authService.login(req.body as LoginInput);
-    sendSuccess(res, result);
+    try {
+      const result = await authService.login(req.body as LoginInput);
+      clearLoginFailures(req);
+      sendSuccess(res, result);
+    } catch (error) {
+      if (error instanceof AppError && error.statusCode === 401) recordLoginFailure(req);
+      throw error;
+    }
   },
 
   googleUrl(req: Request, res: Response) {
@@ -30,7 +38,7 @@ export const authController = {
   },
 
   async google(req: Request, res: Response) {
-    const result = await authService.googleSignIn(req.body as GoogleAuthInput);
+    const result = await authService.googleSignIn(req.body as GoogleAuthInput, req.clientIp);
     sendSuccess(res, result);
   },
 
@@ -41,7 +49,7 @@ export const authController = {
   // Opened by the phone's browser, not by the app: it answers with a redirect, not JSON.
   async googleMobileCallback(req: Request, res: Response) {
     const { code, state, error } = req.query as Record<string, string | undefined>;
-    const target = await authService.googleMobileCallback({ code, state, error });
+    const target = await authService.googleMobileCallback({ code, state, error }, req.clientIp);
 
     if (!target) {
       res.status(400).type("text/plain").send("Pedido inválido ou expirado. Volte à aplicação e tente novamente.");
@@ -58,7 +66,7 @@ export const authController = {
   // navigation to the app's deep link.
   async appleMobileCallback(req: Request, res: Response) {
     // nosemgrep: ajinabraham.njsscan.redirect.open_redirect.express_open_redirect -- o destino vem do state assinado pela API e o esquema é revalidado em appReturnUrl.
-    const target = await authService.appleMobileCallback((req.body ?? {}) as Record<string, string | undefined>);
+    const target = await authService.appleMobileCallback((req.body ?? {}) as Record<string, string | undefined>, req.clientIp);
 
     if (!target) {
       res.status(400).type("text/plain").send("Pedido inválido ou expirado. Volte à aplicação e tente novamente.");
@@ -73,7 +81,7 @@ export const authController = {
   },
 
   async apple(req: Request, res: Response) {
-    const result = await authService.appleSignIn(req.body as AppleAuthInput);
+    const result = await authService.appleSignIn(req.body as AppleAuthInput, req.clientIp);
     sendSuccess(res, result);
   },
 

@@ -36,9 +36,11 @@ export async function clearSession(): Promise<void> {
 // Never throws on a non-2xx response — callers decide what to do with the status.
 // An expired access token (15 minutes) is renewed once with the refresh token and the
 // call retried, so the dashboard session lasts as long as the refresh token does.
-export async function apiProxyFetch(path: string, init: RequestInit = {}): Promise<Response> {
+// `withSession: false` leaves an old session out of it: for a login, whose 401 is a wrong
+// password and whose Turnstile token can't be sent twice.
+export async function apiProxyFetch(path: string, init: RequestInit = {}, { withSession = true } = {}): Promise<Response> {
   assertSafeApiPath(path);
-  const session = await readSession();
+  const session = withSession ? await readSession() : null;
   const clientIp = clientIpFrom(await headers());
 
   const send = (tokens: SessionTokens | null) =>

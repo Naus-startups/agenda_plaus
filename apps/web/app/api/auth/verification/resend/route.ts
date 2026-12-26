@@ -4,7 +4,7 @@ import { readPendingVerification } from "@/lib/email-verification";
 // Two ways to ask for another email: with an address typed by anyone (the API's answer is the
 // same whether or not it has an account), or for the account this browser is waiting on.
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as { email?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { email?: unknown; turnstileToken?: unknown } | null;
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const verificationToken = email ? null : await readPendingVerification();
 
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 
   const response = await apiProxyFetch("/auth/email-verification/resend", {
     method: "POST",
-    body: JSON.stringify(email ? { email } : { verificationToken }),
+    body: JSON.stringify(email ? { email, turnstileToken: body?.turnstileToken } : { verificationToken }),
   }).catch(() => null);
   const json = response ? await response.json().catch(() => null) : null;
 

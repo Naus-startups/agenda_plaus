@@ -1,4 +1,3 @@
-import { loginSchema, refreshSchema } from "@slotix/validation";
 import { z } from "zod";
 import {
   appleAuthSchema,
@@ -10,7 +9,9 @@ import {
   googleMobileExchangeSchema,
   googleMobileStartSchema,
   googleUrlQuerySchema,
+  loginSchema,
   pendingVerificationSchema,
+  refreshSchema,
   registerSchema,
   resendVerificationSchema,
   resetPasswordSchema,
@@ -24,11 +25,13 @@ registry.registerPath({
   tags: ["Auth"],
   summary: "Criar conta (cliente)",
   description:
-    "A conta fica por verificar e sem sessão: a API envia um e-mail com um código de 6 dígitos, válido durante 10 minutos. Com `company` e `category` (registo no painel), o espaço é criado quando o e-mail for confirmado.",
+    "A conta fica por verificar e sem sessão: a API envia um e-mail com um código de 6 dígitos, válido durante 10 minutos. Com `company` e `category` (registo no painel), o espaço é criado quando o e-mail for confirmado. `turnstileToken` (Cloudflare Turnstile) é obrigatório no registo pelo painel e em qualquer registo com `company`.",
   request: { body: { content: { "application/json": { schema: registerSchema } } } },
   responses: {
     201: successResponse(registerResponseSchema, "Conta criada, e-mail por verificar"),
     ...commonErrors,
+    403: { description: "TURNSTILE_REQUIRED ou TURNSTILE_FAILED" },
+    503: { description: "TURNSTILE_UNAVAILABLE" },
   },
 });
 
@@ -42,7 +45,7 @@ registry.registerPath({
     200: successResponse(loginResponseSchema, "Autenticado"),
     ...commonErrors,
     401: authErrors[401],
-    403: { description: "E-mail por verificar (EMAIL_NOT_VERIFIED, com `error.details.verificationToken`)" },
+    403: { description: "E-mail por verificar (EMAIL_NOT_VERIFIED, com `error.details.verificationToken`) ou, depois de várias falhas no painel, TURNSTILE_REQUIRED / TURNSTILE_FAILED" },
   },
 });
 

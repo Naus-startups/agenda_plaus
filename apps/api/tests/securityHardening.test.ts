@@ -91,6 +91,8 @@ describe("S-04: avisos de configuração em produção", () => {
       WEB_URL: "https://painel.example",
       RESEND_API_KEY: "chave-de-teste",
       EMAIL_FROM: "Agenda+ <nao-responder@painel.example>",
+      TURNSTILE_SECRET_KEY: "chave-ficticia",
+      INTERNAL_PROXY_SECRET: "p".repeat(32),
       ...extra,
     });
     if (!parsed.success) throw new Error("env inválido no teste");
@@ -112,6 +114,12 @@ describe("S-04: avisos de configuração em produção", () => {
     expect(warnings({ RESEND_API_KEY: "" }).join(" ")).toContain("RESEND_API_KEY");
     expect(warnings({ EMAIL_FROM: "" }).join(" ")).toContain("EMAIL_FROM");
     expect(warnings({ APP_URL: "http://painel.example" }).join(" ")).toContain("APP_URL");
+  });
+
+  it("avisa quando o Turnstile está desligado, com chave de teste ou sem os pedidos do painel assinados", () => {
+    expect(warnings({ TURNSTILE_SECRET_KEY: "" }).join(" ")).toContain("TURNSTILE_SECRET_KEY em falta");
+    expect(warnings({ TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" }).join(" ")).toContain("chave de teste");
+    expect(warnings({ INTERNAL_PROXY_SECRET: "" }).join(" ")).toContain("INTERNAL_PROXY_SECRET em falta");
   });
 
   it("fora de produção não avisa", () => {

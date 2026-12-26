@@ -20,6 +20,23 @@ export function googleRedirectUri(request: NextRequest): string {
   return `${origin}/api/auth/google/callback`;
 }
 
+/*
+ * Google only comes back to NEXT_APP_URL, and the cookie that proves this browser asked
+ * belongs to the domain that set it. Someone starting on another of the site's domains is
+ * therefore sent to that one first, keeping what they chose; null when already there. The
+ * marker stops it from repeating if a proxy hides the domain in use.
+ */
+export function canonicalGoogleStart(requestUrl: string, host: string | null): URL | null {
+  if (!process.env.NEXT_APP_URL) return null;
+  const current = new URL(requestUrl);
+  const target = new URL(process.env.NEXT_APP_URL);
+  target.pathname = current.pathname;
+  target.search = current.search;
+  if (target.host === (host ?? current.host) || current.searchParams.has("canonical")) return null;
+  target.searchParams.set("canonical", "1");
+  return target;
+}
+
 // Called without the session's token on purpose: apiProxyFetch retries a 401 after
 // refreshing a stale session, and Google's one-time code can't be sent twice.
 export function googleApiFetch(request: NextRequest, path: string, init: RequestInit = {}): Promise<Response> {

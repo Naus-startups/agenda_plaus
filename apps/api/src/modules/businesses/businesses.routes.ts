@@ -2,7 +2,9 @@ import { Router } from "express";
 import { imageUpload as upload } from "../../shared/middleware/upload";
 import { authenticate, optionalAuthenticate } from "../../shared/middleware/authenticate";
 import { authorize } from "../../shared/middleware/authorize";
+import { byUser, rateLimit } from "../../shared/middleware/rateLimit";
 import { validate, validateQuery } from "../../shared/middleware/validate";
+import { turnstile } from "../../shared/turnstile";
 import { businessesController } from "./businesses.controller";
 import { createBusinessSchema, getBusinessQuerySchema, listBusinessesQuerySchema, setBusinessHoursSchema, updateBusinessSchema } from "./businesses.schema";
 
@@ -17,9 +19,14 @@ businessesRoutes.get("/localities", businessesController.listLocalities);
 businessesRoutes.get("/:id", optionalAuthenticate, validateQuery(getBusinessQuerySchema), businessesController.getById);
 businessesRoutes.get("/:id/hours", businessesController.getHours);
 
-// No authorize("OWNER") here on purpose: creating a business is how a CUSTOMER becomes
-// an OWNER (see businessesService.create) — gating it behind OWNER would be circular.
-businessesRoutes.post("/", authenticate, validate(createBusinessSchema), businessesController.create);
+// An OWNER adds another space freely. A CUSTOMER becomes an OWNER here, the same step as
+// signing up with a space, so it needs the same check (`turnstileToken`), whoever is calling:
+// a plain sign-up through the API needs none, and would otherwise be the way around it. The
+// other roles are refused by the service. Sign-ups in the dashboard don't come through here:
+// their space is created when the email is confirmed (or by Google's sign-up).
+const createLimit = rateLimit("create-business", { windowMs: 60 * 60_000, max: 10, key: byUser });
+const createCheck = turnstile("create-business", { when: (req) => req.user?.role === "CUSTOMER", ifUnavailable: "refuse" });
+businessesRoutes.post("/", authenticate, authorize("OWNER", "CUSTOMER"), createLimit, createCheck, validate(createBusinessSchema), businessesController.create);
 businessesRoutes.patch("/:id", authenticate, authorize("OWNER"), validate(updateBusinessSchema), businessesController.update);
 businessesRoutes.post("/:id/logo", authenticate, authorize("OWNER"), upload.single("file"), businessesController.uploadLogo);
 businessesRoutes.put("/:id/hours", authenticate, authorize("OWNER"), validate(setBusinessHoursSchema), businessesController.setHours);

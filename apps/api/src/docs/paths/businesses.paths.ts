@@ -78,9 +78,9 @@ registry.registerPath({
   method: "post",
   path: "/businesses",
   tags: ["Businesses"],
-  summary: "Criar negócio (qualquer utilizador autenticado; promove a OWNER se ainda não for)",
+  summary: "Criar negócio (OWNER, ou CUSTOMER, que passa a OWNER)",
   description:
-    "Não exige role OWNER: é assim que um CUSTOMER se torna dono. Devolve tokens novos porque o token de acesso atual do chamador ainda carrega o role antigo.",
+    "Um CUSTOMER torna-se dono e tem de enviar também `turnstileToken` (Cloudflare Turnstile, ação `create-business`): sem ele a resposta é 403 TURNSTILE_REQUIRED. EMPLOYEE e ADMIN são recusados. Devolve tokens novos porque o token de acesso atual do chamador ainda carrega o role antigo.",
   security: bearerAuth,
   request: { body: { content: { "application/json": { schema: createBusinessSchema } } } },
   responses: {

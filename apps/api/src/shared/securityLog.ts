@@ -26,6 +26,10 @@ export type SecurityEvent =
   | "email_verified"
   | "unverified_email_changed"
   | "unverified_email_released"
+  | "turnstile_failed"
+  | "turnstile_unavailable"
+  | "signup_limit"
+  | "signup_spike"
   | "suspicious_activity";
 
 export interface SecurityDetails {
@@ -39,7 +43,7 @@ export interface SecurityDetails {
 }
 
 // Events that say someone may be probing: these feed the per-IP / per-account counters.
-const FAILURES: ReadonlySet<SecurityEvent> = new Set(["login_failed", "token_rejected", "access_denied", "rate_limited", "csrf_rejected"]);
+const FAILURES: ReadonlySet<SecurityEvent> = new Set(["login_failed", "token_rejected", "access_denied", "rate_limited", "csrf_rejected", "turnstile_failed"]);
 
 const WINDOW_MS = 15 * 60_000;
 export const SUSPICIOUS_THRESHOLD = 20;
