@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { AuthButton } from "@/components/auth/fields";
 
 /*
  * O widget anti-robôs da Cloudflare (Turnstile). Só entrega um token; quem decide se é válido
@@ -65,7 +66,8 @@ function TurnstileWidget({ siteKey, action, onToken, onRetry }: { siteKey: strin
           sitekey: siteKey,
           action,
           theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
-          size: "flexible",
+          // O formato largo precisa de 300px.
+          size: container.current.clientWidth < 300 ? "compact" : "flexible",
           callback: (token: string) => {
             setFailed(false);
             onToken(token);
@@ -102,6 +104,56 @@ function TurnstileWidget({ siteKey, action, onToken, onRetry }: { siteKey: strin
         </p>
       )}
     </div>
+  );
+}
+
+export const turnstileEnabled = Boolean(SITE_KEY);
+
+// Tempo para a pessoa ver o visto verde antes de a janela fechar.
+const VERIFIED_PAUSE_MS = 700;
+
+/*
+ * A verificação numa janela por cima da página. Monta-se quando é precisa, por isso cada
+ * abertura pede um token novo; `onVerified` é chamado uma vez, com o token.
+ */
+export function TurnstileDialog({ action, description, onVerified, onClose }: { action: TurnstileAction; description: string; onVerified: (token: string) => void; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { token, widget } = useTurnstile(action);
+  const verified = useRef(onVerified);
+
+  useEffect(() => {
+    verified.current = onVerified;
+  });
+
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal();
+  }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    const timer = window.setTimeout(() => verified.current(token), VERIFIED_PAUSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [token]);
+
+  return (
+    <dialog
+      ref={dialog}
+      onClose={onClose}
+      aria-labelledby="turnstile-title"
+      aria-describedby="turnstile-description"
+      className="m-auto w-[calc(100%-2rem)] max-w-[380px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--foreground)] shadow-xl backdrop:bg-black/60"
+    >
+      <h2 id="turnstile-title" className="text-xl font-semibold tracking-[-0.02em]">
+        Confirma que não és um robô
+      </h2>
+      <p id="turnstile-description" className="mt-2 mb-5 text-[15px] leading-relaxed text-[var(--muted)]">
+        {description}
+      </p>
+      {widget}
+      <AuthButton type="button" variant="secondary" onClick={onClose} className="mt-5 w-full">
+        Cancelar
+      </AuthButton>
+    </dialog>
   );
 }
 

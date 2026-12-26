@@ -1187,6 +1187,8 @@ export const en: Record<string, string> = {
   "Adicionar na Equipa": "Add in Team",
   "Sem atividade neste período.": "No activity in this period.",
   "Mostrar mais": "Show more",
+  "Confirma que não és um robô": "Confirm you're not a robot",
+  "Depois desta verificação, enviamos um código para o teu e-mail.": "After this check, we'll send a code to your email.",
   "Confirma que não és um robô e tenta novamente.": "Confirm you're not a robot and try again.",
   "Não foi possível confirmar que não és um robô. Tenta novamente.": "We couldn't confirm you're not a robot. Try again.",
   "Não foi possível carregar a verificação de segurança.": "The security check could not be loaded.",

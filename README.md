@@ -305,6 +305,7 @@ Cloudflare Turnstile. Sem ela o widget não aparece; se a API tiver a Secret Key
 ### Proteção contra robôs (Turnstile)
 
 - **Cadastro:** token obrigatório nos pedidos do painel e em qualquer registo com espaço.
+  No painel, a verificação abre numa janela depois de "Criar conta"; a conta e o e-mail só vêm depois dela.
 - **Login:** só depois de 3 palavras-passe erradas em 15 minutos, por conta ou por ligação.
 - **Reenvio do código:** obrigatório quando o endereço é escrito à mão.
 - **Cliente que passa a dono** (`POST /businesses`): obrigatório, venha o pedido de onde vier. Um dono

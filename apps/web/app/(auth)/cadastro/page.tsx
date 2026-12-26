@@ -7,7 +7,7 @@ import { BUSINESS_CATEGORIES, BUSINESS_CATEGORY_DESCRIPTIONS } from "@slotix/typ
 import { Check } from "lucide-react";
 import { AuthHeader, AuthShell } from "@/components/auth/AuthShell";
 import { AuthButton, Divider, FormAlert, GoogleButton, PasswordField, TextField } from "@/components/auth/fields";
-import { TURNSTILE_PENDING, useTurnstile } from "@/components/auth/Turnstile";
+import { TurnstileDialog, turnstileEnabled } from "@/components/auth/Turnstile";
 import { categoryImage } from "@/lib/category-images";
 
 type RegisterResponse = {
@@ -45,7 +45,8 @@ export default function CadastroPage() {
 
   const [successMessage, setSuccessMessage] = useState("");
 
-  const turnstile = useTurnstile("register");
+  // A janela "não és um robô", entre o botão "Criar conta" e o pedido à API.
+  const [checkingHuman, setCheckingHuman] = useState(false);
 
   /*ERROS DO CALLBACK GOOGLE
    */
@@ -230,15 +231,22 @@ export default function CadastroPage() {
  CRIAR A CONTA (depois de escolhido o tipo de espaço)
   */
 
-  async function createAccount() {
+  function requestAccount() {
     if (loading || googleLoading || !category) {
       return;
     }
 
-    if (!turnstile.ready) {
-      setErrorMessage(TURNSTILE_PENDING);
-      return;
+    setErrorMessage("");
+
+    if (turnstileEnabled) {
+      setCheckingHuman(true);
+    } else {
+      void createAccount();
     }
+  }
+
+  async function createAccount(turnstileToken?: string) {
+    setCheckingHuman(false);
 
     setErrorMessage("");
     setSuccessMessage("");
@@ -268,7 +276,7 @@ export default function CadastroPage() {
 
           password,
 
-          turnstileToken: turnstile.token ?? undefined,
+          turnstileToken,
         }),
       });
 
@@ -334,8 +342,6 @@ export default function CadastroPage() {
           : "Não foi possível criar a conta.",
       );
 
-      // O token só serve uma vez.
-      turnstile.reset();
       setLoading(false);
     }
   }
@@ -591,7 +597,14 @@ export default function CadastroPage() {
             })}
           </div>
 
-          {via === "email" && <div className="mt-6">{turnstile.widget}</div>}
+          {checkingHuman && (
+            <TurnstileDialog
+              action="register"
+              description="Depois desta verificação, enviamos um código para o teu e-mail."
+              onVerified={createAccount}
+              onClose={() => setCheckingHuman(false)}
+            />
+          )}
 
           <div className="mt-8 flex gap-3">
             <AuthButton
@@ -610,7 +623,7 @@ export default function CadastroPage() {
               type="button"
               loading={busy}
               disabled={!category}
-              onClick={via === "google" ? continueWithGoogle : createAccount}
+              onClick={via === "google" ? continueWithGoogle : requestAccount}
               className="flex-1"
             >
               {googleLoading ? "A ligar ao Google..." : loading ? "A criar conta..." : via === "google" ? "Continuar com Google" : "Criar conta"}
