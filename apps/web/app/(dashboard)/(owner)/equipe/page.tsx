@@ -3,14 +3,19 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
+import { toast } from "sonner";
 
 import TeamHeader from "@/components/equipe/TeamHeader";
 import TeamStats from "@/components/equipe/TeamStats";
 import TeamList, {
   TeamMember,
 } from "@/components/equipe/TeamList";
+
+// Reserva, se o aviso em tempo real não chegar (ligação em baixo).
+const VERIFICATION_REFRESH_MS = 15_000;
 
 export default function EquipePage() {
   const [members, setMembers] =
@@ -100,6 +105,73 @@ export default function EquipePage() {
   useEffect(() => {
     loadMembers();
   }, [loadMembers]);
+
+  /*
+   VERIFICAÇÃO DO E-MAIL EM TEMPO REAL
+
+   Quando um funcionário introduz o código, a etiqueta passa a "Email verificado" sem
+   recarregar a página. Só esse campo é atualizado, para não desfazer uma edição ou
+   remoção feita enquanto o pedido estava a caminho.
+  */
+
+  const membersRef = useRef(members);
+
+  useEffect(() => {
+    membersRef.current = members;
+  }, [members]);
+
+  const refreshVerification = useCallback(async () => {
+    if (!membersRef.current.some((member) => !member.emailVerified)) return;
+
+    try {
+      const response = await fetch("/api/professionals", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data)) return;
+
+      const verifiedIds = new Set(
+        data.filter((item) => item.emailVerified === true).map((item) => String(item.id)),
+      );
+      const confirmed = membersRef.current.filter(
+        (member) => !member.emailVerified && verifiedIds.has(member.id),
+      );
+      if (confirmed.length === 0) return;
+
+      const markVerified = (list: TeamMember[]) =>
+        list.map((member) =>
+          !member.emailVerified && verifiedIds.has(member.id) ? { ...member, emailVerified: true } : member,
+        );
+      // Já aqui, para dois pedidos ao mesmo tempo não avisarem duas vezes.
+      membersRef.current = markVerified(membersRef.current);
+      setMembers(markVerified);
+
+      for (const member of confirmed) {
+        toast.success(`${member.name} confirmou o e-mail. A conta está verificada.`);
+      }
+    } catch {
+      // Sem rede: tenta outra vez no próximo aviso ou intervalo.
+    }
+  }, []);
+
+  const hasUnverified = members.some((member) => !member.emailVerified);
+
+  useEffect(() => {
+    if (!hasUnverified) return;
+
+    const refresh = () => void refreshVerification();
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+
+    window.addEventListener("team:changed", refresh);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    const timer = window.setInterval(refreshIfVisible, VERIFICATION_REFRESH_MS);
+
+    return () => {
+      window.removeEventListener("team:changed", refresh);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+      window.clearInterval(timer);
+    };
+  }, [hasUnverified, refreshVerification]);
 
   function handleMemberCreated(
     member: TeamMember,

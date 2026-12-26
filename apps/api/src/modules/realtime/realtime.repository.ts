@@ -9,4 +9,8 @@ export const realtimeRepository = {
     if (!business) return [];
     return [business.ownerId, ...business.professionals.map((p) => p.userId)];
   },
+
+  findProfessionalByUserId(userId: string) {
+    return prisma.professional.findUnique({ where: { userId }, select: { id: true, businessId: true, business: { select: { ownerId: true } } } });
+  },
 };

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Role } from "@slotix/types";
 import { env } from "../../config/env";
 import { AppError, NotFoundError, ValidationError } from "../../shared/errors";
+import { domainEvents } from "../../shared/events/domainEvents";
 import { sendEmail } from "../../shared/mailer";
 import { logSecurityEvent } from "../../shared/securityLog";
 import { forgetAllSessions, forgetSessionUser } from "../../shared/sessionUsers";
@@ -83,6 +84,7 @@ export const passwordResetService = {
     forgetSessionUser(result.userId);
     forgetAllSessions();
     logSecurityEvent("password_reset", { userId: result.userId });
+    if (result.emailVerifiedNow) domainEvents.emitEvent("EmailVerified", { userId: result.userId, role: result.role });
     return { passwordReset: true, role: result.role };
   },
 };

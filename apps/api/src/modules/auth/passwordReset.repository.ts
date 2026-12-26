@@ -5,7 +5,7 @@ import { markEmailVerified } from "./verification.repository";
 
 export type IssueResult = { status: "issued"; tokenId: string; email: string; name: string } | { status: "cooldown" } | { status: "not-found" };
 export type ResetTokenState = "valid" | "invalid" | "used" | "expired";
-export type ResetResult = { status: "reset"; userId: string; role: Role } | { status: Exclude<ResetTokenState, "valid"> };
+export type ResetResult = { status: "reset"; userId: string; role: Role; emailVerifiedNow: boolean } | { status: Exclude<ResetTokenState, "valid"> };
 
 function stateOf(token: { usedAt: Date | null; expiresAt: Date } | null, now: Date): ResetTokenState {
   if (!token) return "invalid";
@@ -70,7 +70,7 @@ export const passwordResetRepository = {
       }
       await tx.refreshToken.updateMany({ where: { userId: token.userId, revokedAt: null }, data: { revokedAt: now } });
       const updated = await tx.user.update({ where: { id: token.userId }, data: { passwordHash }, select: { id: true, role: true } });
-      return { status: "reset", userId: updated.id, role: updated.role };
+      return { status: "reset", userId: updated.id, role: updated.role, emailVerifiedNow: !user.emailVerified };
     });
   },
 };

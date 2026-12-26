@@ -8,7 +8,8 @@ const connections = new Map<string, Set<Response>>();
 
 export type RealtimeEvent =
   | { type: "notification"; data: { id: string; type: string; title: string; message: string; read: boolean; createdAt: string } }
-  | { type: "appointment"; data: { id: string; businessId: string; status: string; scheduledAt: string; change: string } };
+  | { type: "appointment"; data: { id: string; businessId: string; status: string; scheduledAt: string; change: string } }
+  | { type: "team"; data: { professionalId: string; businessId: string; change: "email_verified" } };
 
 export const realtimeHub = {
   count(userId: string): number {

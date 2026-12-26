@@ -3,6 +3,8 @@ import request from "supertest";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "../../src/config/env";
 import { issueTokens } from "../../src/modules/auth/auth.service";
+import { realtimeHub, registerRealtimeListeners } from "../../src/modules/realtime";
+import { domainEvents } from "../../src/shared/events/domainEvents";
 import { resetRateLimits } from "../../src/shared/middleware/rateLimit";
 import { forgetSessionUser } from "../../src/shared/sessionUsers";
 import { signAccessToken } from "../../src/shared/utils/jwt";
@@ -510,6 +512,24 @@ describe("funcionários", () => {
     expect((await login(employeeEmail, temporaryPassword)).body.error.code).toBe("EMAIL_NOT_VERIFIED");
     expect((await confirm(codeOf(outbox[0]), employeeEmail)).body.data).toEqual({ emailVerified: true, role: "EMPLOYEE" });
     expect((await login(employeeEmail, temporaryPassword)).status).toBe(200);
+  });
+
+  it("ao confirmar o código, o painel do dono é avisado em tempo real, e só o dele", async () => {
+    domainEvents.removeAllListeners("EmailVerified");
+    registerRealtimeListeners();
+    const send = vi.spyOn(realtimeHub, "send");
+    const { fx, response } = await invite();
+    const code = codeOf(outbox[0]);
+
+    expect((await confirm(wrongFor(code), employeeEmail)).status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+
+    expect((await confirm(code, employeeEmail)).status).toBe(200);
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(send).toHaveBeenCalledWith([fx.owner.user.id], {
+      type: "team",
+      data: { professionalId: response.body.data.professional.id, businessId: fx.business.id, change: "email_verified" },
+    });
   });
 
   it("recusa um endereço com formato inválido sem criar nada", async () => {

@@ -359,6 +359,7 @@ export function NotificationsProvider({
     const onReady = () => {
       void refreshNotifications();
       window.dispatchEvent(new Event("appointments:changed"));
+      window.dispatchEvent(new Event("team:changed"));
     };
 
     const onNotification = (event: MessageEvent<string>) => {
@@ -394,9 +395,15 @@ export function NotificationsProvider({
       window.dispatchEvent(new Event("appointments:changed"));
     };
 
+    // Um funcionário confirmou o e-mail: a página da equipa atualiza-se sozinha.
+    const onTeam = () => {
+      window.dispatchEvent(new Event("team:changed"));
+    };
+
     events.addEventListener("ready", onReady);
     events.addEventListener("notification", onNotification as EventListener);
     events.addEventListener("appointment", onAppointment);
+    events.addEventListener("team", onTeam);
 
     return () => {
       events.close();

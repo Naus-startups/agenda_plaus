@@ -2,6 +2,7 @@ import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from "
 import type { EmailVerificationStatusDTO, Role } from "@slotix/types";
 import { env } from "../../config/env";
 import { AppError, AuthenticationError, AuthorizationError, ConflictError, EmailNotVerifiedError, ValidationError } from "../../shared/errors";
+import { domainEvents } from "../../shared/events/domainEvents";
 import { sendEmail } from "../../shared/mailer";
 import { logSecurityEvent } from "../../shared/securityLog";
 import { forgetSessionUser } from "../../shared/sessionUsers";
@@ -72,6 +73,7 @@ function verificationPage(email: string): string {
 function confirmed(result: { userId: string; role: Role }): { emailVerified: true; role: Role } {
   forgetSessionUser(result.userId);
   logSecurityEvent("email_verified", { userId: result.userId });
+  domainEvents.emitEvent("EmailVerified", { userId: result.userId, role: result.role });
   return { emailVerified: true, role: result.role };
 }
 

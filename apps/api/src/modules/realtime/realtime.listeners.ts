@@ -21,8 +21,23 @@ async function broadcastAppointment(appointment: AppointmentDTO, change: string)
   });
 }
 
+// Only the owner sees whether an employee's address is confirmed.
+async function broadcastEmployeeVerified(userId: string) {
+  const professional = await realtimeRepository.findProfessionalByUserId(userId);
+  if (!professional) return;
+
+  realtimeHub.send([professional.business.ownerId], {
+    type: "team",
+    data: { professionalId: professional.id, businessId: professional.businessId, change: "email_verified" },
+  });
+}
+
 export function registerRealtimeListeners(): void {
   domainEvents.onEvent("AppointmentChanged", ({ appointment, change }) => {
     broadcastAppointment(appointment, change).catch((error) => console.error("Falha ao enviar atualização em tempo real:", error));
+  });
+  domainEvents.onEvent("EmailVerified", ({ userId, role }) => {
+    if (role !== "EMPLOYEE") return;
+    broadcastEmployeeVerified(userId).catch((error) => console.error("Falha ao enviar atualização da equipa em tempo real:", error));
   });
 }

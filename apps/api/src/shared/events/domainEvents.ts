@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import type { AppointmentDTO, PaymentDTO } from "@slotix/types";
+import type { AppointmentDTO, PaymentDTO, Role } from "@slotix/types";
 
 export type AppointmentChange = "created" | "confirmed" | "cancelled" | "completed" | "no_show" | "rescheduled";
 
@@ -13,6 +13,8 @@ export interface DomainEvents {
   // Any change to an appointment (created by the client or the business, confirmed,
   // cancelled, completed, no-show, rescheduled), for the live views (realtime module).
   AppointmentChanged: { appointment: AppointmentDTO; change: AppointmentChange };
+  // An account's address was confirmed (code, link or password reset), after the commit.
+  EmailVerified: { userId: string; role: Role };
   PaymentCreated: PaymentDTO;
   PaymentPaid: PaymentDTO;
   PaymentFailed: PaymentDTO;
