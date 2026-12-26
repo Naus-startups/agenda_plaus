@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   appleAuthSchema,
   changeUnverifiedEmailSchema,
+  checkResetLinkSchema,
   confirmEmailSchema,
   forgotPasswordSchema,
   googleAuthSchema,
@@ -109,11 +110,26 @@ registry.registerPath({
   path: "/auth/password-reset/request",
   tags: ["Auth"],
   summary: "Pedir o link para escolher uma nova palavra-passe",
-  description: "A resposta (202) é sempre a mesma, exista ou não a conta. O link é válido durante 60 minutos e só serve uma vez.",
+  description: "Só envia se o e-mail tiver conta. O link é válido durante 60 minutos e só serve uma vez.",
   request: { body: { content: { "application/json": { schema: forgotPasswordSchema } } } },
   responses: {
-    202: { description: "Pedido recebido" },
+    200: successResponse(z.object({ message: z.string() }), "E-mail enviado"),
     ...commonErrors,
+    404: { description: "EMAIL_NOT_REGISTERED" },
+    429: { description: "RESET_RECENTLY_SENT ou RATE_LIMITED" },
+    502: { description: "EMAIL_SEND_FAILED" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/password-reset/check",
+  tags: ["Auth"],
+  summary: "Saber se o link recebido ainda serve, sem o gastar",
+  request: { body: { content: { "application/json": { schema: checkResetLinkSchema } } } },
+  responses: {
+    200: successResponse(z.object({ valid: z.literal(true) })),
+    400: { description: "RESET_TOKEN_INVALID, RESET_TOKEN_USED ou RESET_TOKEN_EXPIRED" },
     429: { description: "RATE_LIMITED" },
   },
 });

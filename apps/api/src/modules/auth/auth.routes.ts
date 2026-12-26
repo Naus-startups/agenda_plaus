@@ -9,6 +9,7 @@ import { readPendingToken } from "./verification.service";
 import {
   appleAuthSchema,
   changeUnverifiedEmailSchema,
+  checkResetLinkSchema,
   confirmEmailSchema,
   forgotPasswordSchema,
   googleAuthSchema,
@@ -48,8 +49,9 @@ const resendLimit = rateLimit(
 );
 const changeEmailLimit = rateLimit("change-unverified-email", { windowMs: 60 * MINUTE, max: 5, key: byPendingAccount }, { windowMs: 60 * MINUTE, max: 50, key: byIp });
 
-// Counted for every address, with or without an account, so the limit gives nothing away either.
-const forgotPasswordLimit = rateLimit("forgot-password", { windowMs: 60 * MINUTE, max: 5, key: byBodyEmail }, { windowMs: 60 * MINUTE, max: 50, key: byIp });
+// The answer says whether the address has an account: the limit per IP is what stops someone
+// from checking a list of them.
+const forgotPasswordLimit = rateLimit("forgot-password", { windowMs: 60 * MINUTE, max: 5, key: byBodyEmail }, { windowMs: 60 * MINUTE, max: 20, key: byIp });
 const resetPasswordLimit = rateLimit("reset-forgotten-password", { windowMs: 15 * MINUTE, max: 100, key: byIp });
 
 authRoutes.post("/register", validate(registerSchema), registerLimit, authController.register);
@@ -62,6 +64,7 @@ authRoutes.post("/email-verification/resend", validate(resendVerificationSchema)
 authRoutes.post("/email-verification/change-email", validate(changeUnverifiedEmailSchema), changeEmailLimit, verificationController.changeEmail);
 // A forgotten password: ask for the link, then choose a new one with it.
 authRoutes.post("/password-reset/request", validate(forgotPasswordSchema), forgotPasswordLimit, passwordResetController.request);
+authRoutes.post("/password-reset/check", resetPasswordLimit, validate(checkResetLinkSchema), passwordResetController.check);
 authRoutes.post("/password-reset/confirm", resetPasswordLimit, validate(resetPasswordSchema), passwordResetController.confirm);
 authRoutes.get("/google/url", oauthLimit, validateQuery(googleUrlQuerySchema), authController.googleUrl);
 authRoutes.post("/google", oauthLimit, validate(googleAuthSchema), authController.google);

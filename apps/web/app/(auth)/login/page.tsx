@@ -18,6 +18,12 @@ const GOOGLE_ERRORS: Record<string, string> = {
   email_not_verified: EMAIL_NOT_VERIFIED,
 };
 
+// De onde se volta depois de escolher uma nova palavra-passe (?senha=).
+const PASSWORD_CHANGED: Record<string, string> = {
+  alterada: "Palavra-passe alterada. Já podes entrar com a palavra-passe nova.",
+  "alterada-app": "Palavra-passe alterada. Volta à app Agenda+ e entra com a palavra-passe nova.",
+};
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,6 +32,7 @@ export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const [error, setError] = useState("");
+  const [passwordChanged, setPasswordChanged] = useState("");
 
   // Conta por verificar: a API recusou a sessão e o aviso dá a opção de pedir outro e-mail.
   const [unverified, setUnverified] = useState(false);
@@ -54,6 +61,13 @@ export default function LoginPage() {
     const code = new URLSearchParams(window.location.search).get("error");
     if (code && GOOGLE_ERRORS[code]) setError(GOOGLE_ERRORS[code]);
     if (code === "email_not_verified") setUnverified(true);
+
+    const changed = PASSWORD_CHANGED[new URLSearchParams(window.location.search).get("senha") ?? ""];
+    if (changed) {
+      setPasswordChanged(changed);
+      // Só se mostra uma vez: ao atualizar a página já não aparece.
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
   }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -124,6 +138,8 @@ export default function LoginPage() {
   return (
     <AuthShell>
       <AuthHeader title="Entrar na sua conta" description="Use o email e a palavra-passe com que se registou." />
+
+      {passwordChanged && !error && <FormAlert tone="success">{passwordChanged}</FormAlert>}
 
       {error && (
         <FormAlert>

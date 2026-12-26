@@ -5,8 +5,7 @@ import { type FormEvent, useState } from "react";
 import { AuthButton, FormAlert, TextField } from "@/components/auth/fields";
 import { postPasswordReset } from "@/lib/password-reset-client";
 
-// Pede o link para escolher uma nova palavra-passe. A resposta é a mesma quer o endereço tenha
-// conta, quer não.
+// Pede o link para escolher uma nova palavra-passe. Só é enviado se o e-mail tiver conta.
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);

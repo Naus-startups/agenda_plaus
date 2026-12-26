@@ -81,7 +81,7 @@ O tamanho (5 MB), o tipo e os **bytes reais** da imagem já eram verificados (um
 | **Segredos no histórico do git** | 48 commits analisados, incluindo comparação direta com os valores reais dos seus `.env`: **nenhum segredo vazado** (só placeholders `change-me`) |
 | **App mobile** | Tokens no SecureStore (cofre do sistema) |
 | **Senhas temporárias de funcionários** | 72 bits aleatórios criptográficos, mostradas uma única vez |
-| **Links de redefinição de senha** | Token aleatório de 256 bits, de uso único, só o hash é guardado, expira em 60 min; redefinir termina todas as sessões; a resposta ao pedido é igual exista ou não a conta |
+| **Links de redefinição de senha** | Token aleatório de 256 bits, de uso único, só o hash é guardado, expira em 60 min; redefinir termina todas as sessões. O pedido diz se o e-mail não tem conta (decisão de produto; o registo já o dizia), com limite de 20 pedidos por hora e por IP |
 
 ---
 

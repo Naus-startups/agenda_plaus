@@ -1,4 +1,4 @@
-import { apiProxyFetch } from "@/lib/api-proxy";
+import { apiProxyFetch, clearSession } from "@/lib/api-proxy";
 
 // The link in the email opens /redefinir-palavra-passe, which sends its token here with the
 // new password. Only the API decides whether the token is valid.
@@ -24,5 +24,8 @@ export async function POST(request: Request) {
       { status: response.ok ? 502 : response.status },
     );
   }
+  // The API has just ended every session of the account. A cookie left here would send the
+  // person from the login page to a dashboard that no longer lets them in.
+  await clearSession();
   return Response.json({ passwordReset: true, role: json.data.role });
 }

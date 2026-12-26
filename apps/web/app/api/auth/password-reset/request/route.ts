@@ -1,7 +1,7 @@
 import { apiProxyFetch } from "@/lib/api-proxy";
 
-// Asks for the link to choose a new password. The API's answer is the same whether or not the
-// address has an account.
+// Asks for the link to choose a new password. The API only sends it to an address with an
+// account, and says so when there is none.
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { email?: unknown } | null;
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";

@@ -30,9 +30,11 @@ export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
 export type ChangeUnverifiedEmailInput = z.infer<typeof changeUnverifiedEmailSchema>;
 
 export const forgotPasswordSchema = z.object({ email: emailAddress });
+export const checkResetLinkSchema = z.object({ token: z.string().min(1).max(200) });
 export const resetPasswordSchema = z.object({ token: z.string().min(1).max(200), newPassword });
 
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type CheckResetLinkInput = z.infer<typeof checkResetLinkSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 // Where Google sends the browser back to: the dashboard's own callback route.

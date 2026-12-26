@@ -1,7 +1,7 @@
 // Browser side of "esqueci a palavra-passe": calls to this app's own /api/auth/password-reset.
 export type PasswordResetResult = { ok: boolean; message: string; code?: string; role?: string };
 
-export async function postPasswordReset(action: "request" | "confirm", body: Record<string, string>): Promise<PasswordResetResult> {
+export async function postPasswordReset(action: "request" | "check" | "confirm", body: Record<string, string>): Promise<PasswordResetResult> {
   try {
     const response = await fetch(`/api/auth/password-reset/${action}`, {
       method: "POST",

@@ -104,8 +104,8 @@ export async function signInWithApple(mode: SocialMode): Promise<LoginResponse |
   return signIn("/auth/apple", { identityToken: credential.identityToken, mode, ...(name ? { name } : {}) });
 }
 
-// Pede o link para escolher uma nova palavra-passe, que se abre no navegador. A resposta é a
-// mesma quer o endereço tenha conta, quer não.
+// Pede o link para escolher uma nova palavra-passe, que se abre no navegador. Só é enviado se
+// o e-mail tiver conta (EMAIL_NOT_REGISTERED caso contrário).
 export function requestPasswordReset(email: string): Promise<{ message: string }> {
   return apiFetch("/auth/password-reset/request", { method: "POST", body: JSON.stringify({ email }) });
 }

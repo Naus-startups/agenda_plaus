@@ -3,6 +3,7 @@ import { prisma } from "../../config/database";
 import { requireId } from "../../shared/utils/requireId";
 import { markEmailVerified } from "./verification.repository";
 
+export type IssueResult = { status: "issued"; tokenId: string; email: string; name: string } | { status: "cooldown" } | { status: "not-found" };
 export type ResetTokenState = "valid" | "invalid" | "used" | "expired";
 export type ResetResult = { status: "reset"; userId: string; role: Role } | { status: Exclude<ResetTokenState, "valid"> };
 
@@ -13,26 +14,25 @@ function stateOf(token: { usedAt: Date | null; expiresAt: Date } | null, now: Da
 }
 
 export const passwordResetRepository = {
-  // Replaces the account's unused link by a new one, or returns null (account gone, or a link
-  // sent moments ago). The user row is locked, so two requests at once can neither leave two
-  // live links nor get around the cooldown.
-  issueToken(userId: string, data: { tokenHash: string; expiresAt: Date; now: Date; cooldownMs: number }): Promise<{ tokenId: string; email: string; name: string } | null> {
-    return prisma.$transaction(async (tx) => {
+  // Replaces the account's unused link by a new one. The user row is locked, so two requests
+  // at once can neither leave two live links nor get around the cooldown.
+  issueToken(userId: string, data: { tokenHash: string; expiresAt: Date; now: Date; cooldownMs: number }): Promise<IssueResult> {
+    return prisma.$transaction(async (tx): Promise<IssueResult> => {
       const [user] = await tx.$queryRaw<{ email: string; name: string }[]>`
         SELECT "email", "name" FROM "users" WHERE "id" = ${requireId(userId, "userId")} AND "deletedAt" IS NULL FOR UPDATE`;
-      if (!user) return null;
+      if (!user) return { status: "not-found" };
 
       const recent = await tx.passwordResetToken.findFirst({
         where: { userId, usedAt: null, createdAt: { gt: new Date(data.now.getTime() - data.cooldownMs) } },
         select: { id: true },
       });
-      if (recent) return null;
+      if (recent) return { status: "cooldown" };
 
       await tx.passwordResetToken.deleteMany({ where: { userId, usedAt: null } });
       const token = await tx.passwordResetToken.create({
         data: { userId, email: user.email, tokenHash: data.tokenHash, expiresAt: data.expiresAt, createdAt: data.now },
       });
-      return { tokenId: token.id, email: user.email, name: user.name };
+      return { status: "issued", tokenId: token.id, email: user.email, name: user.name };
     });
   },
 

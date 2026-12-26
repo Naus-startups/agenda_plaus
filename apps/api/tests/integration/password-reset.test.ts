@@ -59,13 +59,11 @@ const reset = (token: string, newPassword = NEW_PASSWORD) => post("/auth/passwor
 const login = (password: string, email = EMAIL) => post("/auth/login", { email, password });
 const linkToken = (email: SentEmail) => new URL(/https:\/\/painel\.example\.test\/redefinir-palavra-passe\?token=\S+/.exec(email.text)![0]).searchParams.get("token")!;
 const skipCooldown = () => prisma.passwordResetToken.updateMany({ where: { usedAt: null }, data: { createdAt: new Date(Date.now() - 61_000) } });
-// A resposta é dada antes de o envio terminar.
-const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
 
 async function requestLink(): Promise<string> {
   const before = outbox.length;
-  expect((await forgot()).status).toBe(202);
-  await vi.waitFor(() => expect(outbox).toHaveLength(before + 1));
+  expect((await forgot()).status).toBe(200);
+  expect(outbox).toHaveLength(before + 1);
   return linkToken(outbox[before]);
 }
 
@@ -88,22 +86,25 @@ describe("pedir o link", () => {
     expect(securityLog.join()).not.toContain(token);
   });
 
-  it("responde o mesmo a um endereço sem conta, e não envia nada", async () => {
-    await createUser("CUSTOMER", { email: EMAIL });
-    const known = await forgot();
+  it("diz que o e-mail não está registado, e não envia nem guarda nada", async () => {
+    const { user } = await createUser("CUSTOMER", { email: EMAIL });
     const unknown = await forgot("ninguem@example.test");
-    expect(unknown.status).toBe(known.status);
-    expect(unknown.body).toEqual(known.body);
-    await vi.waitFor(() => expect(outbox).toHaveLength(1));
-    await settle();
-    expect(outbox).toHaveLength(1);
+    expect(unknown.status).toBe(404);
+    expect(unknown.body.error.code).toBe("EMAIL_NOT_REGISTERED");
+
+    await prisma.user.update({ where: { id: user.id }, data: { deletedAt: new Date() } });
+    expect((await forgot()).body.error.code).toBe("EMAIL_NOT_REGISTERED");
+
+    expect(outbox).toHaveLength(0);
+    expect(await prisma.passwordResetToken.count()).toBe(0);
   });
 
   it("não envia dois e-mails no mesmo minuto; depois, o link novo substitui o anterior", async () => {
     await createUser("CUSTOMER", { email: EMAIL });
     const first = await requestLink();
-    expect((await forgot()).status).toBe(202);
-    await settle();
+    const again = await forgot();
+    expect(again.status).toBe(429);
+    expect(again.body.error.code).toBe("RESET_RECENTLY_SENT");
     expect(outbox).toHaveLength(1);
 
     await skipCooldown();
@@ -113,22 +114,34 @@ describe("pedir o link", () => {
   });
 
   it("limita os pedidos por endereço, tenha ou não conta", async () => {
-    for (let i = 0; i < 5; i++) expect((await forgot("ninguem@example.test")).status).toBe(202);
+    for (let i = 0; i < 5; i++) expect((await forgot("ninguem@example.test")).status).toBe(404);
     expect((await forgot(" Ninguem@Example.test ")).status).toBe(429);
   });
 
   it("se o Resend recusar, o link não fica guardado e pode pedir-se logo outro", async () => {
     await createUser("CUSTOMER", { email: EMAIL });
     resendStatus = 403;
-    await forgot();
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
-    await vi.waitFor(async () => expect(await prisma.passwordResetToken.count()).toBe(0));
+    const failed = await forgot();
+    expect(failed.status).toBe(502);
+    expect(failed.body.error.code).toBe("EMAIL_SEND_FAILED");
+    expect(await prisma.passwordResetToken.count()).toBe(0);
     resendStatus = 200;
     await requestLink();
   });
 });
 
 describe("escolher a nova palavra-passe", () => {
+  it("diz se o link ainda serve sem o gastar", async () => {
+    const check = (token: string) => post("/auth/password-reset/check", { token });
+    await createUser("CUSTOMER", { email: EMAIL });
+    const token = await requestLink();
+    expect((await check(token)).body.data).toEqual({ valid: true });
+    expect((await check(token)).status).toBe(200);
+    expect((await check("inventado")).body.error.code).toBe("RESET_TOKEN_INVALID");
+    expect((await reset(token)).status).toBe(200);
+    expect((await check(token)).body.error.code).toBe("RESET_TOKEN_USED");
+  });
+
   it("muda a palavra-passe, termina todas as sessões e não inicia nenhuma", async () => {
     const { token: access } = await createUser("CUSTOMER", { email: EMAIL });
     const refreshToken = (await login(PASSWORD)).body.data.refreshToken;
