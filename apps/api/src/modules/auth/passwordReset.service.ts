@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Role } from "@slotix/types";
 import { env } from "../../config/env";
-import { AppError, NotFoundError, ValidationError } from "../../shared/errors";
+import { AppError, AuthorizationError, NotFoundError, ValidationError } from "../../shared/errors";
 import { domainEvents } from "../../shared/events/domainEvents";
 import { sendEmail } from "../../shared/mailer";
 import { logSecurityEvent } from "../../shared/securityLog";
@@ -44,6 +44,7 @@ export const passwordResetService = {
   async request(email: string): Promise<void> {
     const user = await authRepository.findUserByEmail(email);
     if (!user) throw notRegistered();
+    if (!user.loginEnabled) throw new AuthorizationError("Esta conta é de funcionário e não tem palavra-passe. Fala com o responsável do espaço.", "LOGIN_NOT_ALLOWED");
 
     const token = randomBytes(32).toString("base64url");
     const now = new Date();

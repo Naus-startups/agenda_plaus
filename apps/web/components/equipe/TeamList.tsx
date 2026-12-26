@@ -28,6 +28,8 @@ export interface TeamMember {
   photo?: string | null;
   active: boolean;
   emailVerified: boolean;
+  // Operador de caixa: tem palavra-passe e entra no painel. Os outros só confirmam o e-mail.
+  cashier: boolean;
   businessId: string;
   userId?: string | null;
   createdAt: string;
@@ -335,6 +337,8 @@ export default function TeamList({
 
         emailVerified: professional.emailVerified === true,
 
+        cashier: editingMember.cashier,
+
         businessId: String(professional.businessId ?? editingMember.businessId),
 
         userId: professional.userId ?? editingMember.userId ?? null,
@@ -585,6 +589,12 @@ export default function TeamList({
 
                       {member.active ? <ProfessionalStatusPill status={statuses[member.id]} /> : null}
 
+                      {/* TIPO */}
+
+                      <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                        {member.cashier ? "Operador de caixa" : "Funcionário normal"}
+                      </span>
+
                       {/* EMAIL */}
 
                       {member.email &&
@@ -726,7 +736,7 @@ export default function TeamList({
                 </h2>
 
                 <p className="mt-1 text-sm text-gray-500">
-                  Atualize os dados ou defina uma nova palavra-passe.
+                  {editingMember.cashier ? "Atualize os dados ou defina uma nova palavra-passe." : "Atualize os dados do profissional."}
                 </p>
               </div>
 
@@ -829,8 +839,9 @@ export default function TeamList({
                 allowRemove={!editingMember.photo}
               />
 
-              {/* SENHA */}
+              {/* SENHA: só o operador de caixa tem uma */}
 
+              {editingMember.cashier && (
               <div className="flex items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white">
                   <KeyRound size={20} className="text-gray-600" />
@@ -873,6 +884,7 @@ export default function TeamList({
                   )}
                 </div>
               </div>
+              )}
             </div>
 
             {/* BOTÕES */}

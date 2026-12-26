@@ -107,6 +107,8 @@ export interface ProfessionalAccountDTO {
   email: string;
   phone: string | null;
   emailVerified: boolean;
+  // Signs in to the dashboard; anyone else on the team only confirms their email.
+  cashier: boolean;
 }
 
 export interface BusinessDTO {

@@ -64,17 +64,20 @@ function codeMatches(token: { id: string; tokenHash: string }, code: string): bo
 }
 
 // Where the code is typed, for whoever doesn't have that page open (an employee, an older app).
-// The address goes after the #, which browsers never send to a server.
-function verificationPage(email: string): string {
+// The address goes after the #, which browsers never send to a server. "equipa" tells the page
+// it is an employee, who only confirms the address and isn't offered the login.
+function verificationPage(email: string, employee: boolean): string {
   const base = (env.APP_URL ?? env.WEB_URL ?? "http://localhost:3001").replace(/\/$/, "");
-  return `${base}/verificar-email#email=${encodeURIComponent(email)}`;
+  return `${base}/verificar-email#email=${encodeURIComponent(email)}${employee ? "&equipa=1" : ""}`;
 }
 
-function confirmed(result: { userId: string; role: Role }): { emailVerified: true; role: Role } {
+type Confirmed = { emailVerified: true; role: Role; loginEnabled: boolean };
+
+function confirmed(result: { userId: string; role: Role; loginEnabled: boolean }): Confirmed {
   forgetSessionUser(result.userId);
   logSecurityEvent("email_verified", { userId: result.userId });
   domainEvents.emitEvent("EmailVerified", { userId: result.userId, role: result.role });
-  return { emailVerified: true, role: result.role };
+  return { emailVerified: true, role: result.role, loginEnabled: result.loginEnabled };
 }
 
 async function pendingUser(token: string) {
@@ -83,6 +86,8 @@ async function pendingUser(token: string) {
   if (!user) throw new AuthenticationError("Este pedido de verificação expirou. Entra na tua conta para continuares.", "VERIFICATION_SESSION_INVALID");
   return user;
 }
+
+const kindFor = (user: { role: Role }): VerificationEmailKind => (user.role === "EMPLOYEE" ? "employee" : "register");
 
 type SendResult = "sent" | "failed" | "cooldown" | "limited" | "verified" | "not-found";
 
@@ -103,7 +108,7 @@ export const verificationService = {
     });
     if (issued.status !== "issued") return issued.status;
 
-    const message = verificationEmail({ kind, name: issued.name, code, pageUrl: verificationPage(issued.email), validMinutes: CODE_VALID_MINUTES, businessName: options.businessName });
+    const message = verificationEmail({ kind, name: issued.name, code, pageUrl: verificationPage(issued.email, kind === "employee"), validMinutes: CODE_VALID_MINUTES, loginEnabled: issued.loginEnabled, businessName: options.businessName });
     const sent = await sendEmail({ to: issued.email, ...message, idempotencyKey: `email-verification/${id}` });
     if (sent) return "sent";
 
@@ -117,7 +122,7 @@ export const verificationService = {
    * answer. "Used" and "expired" are only said to whoever typed the right code, and running
    * out of attempts only to whoever also holds the account's pending token.
    */
-  async confirmCode(input: { email: string; code: string; verificationToken?: string }): Promise<{ emailVerified: true; role: Role }> {
+  async confirmCode(input: { email: string; code: string; verificationToken?: string }): Promise<Confirmed> {
     const invalid = new ValidationError("Código incorreto ou já sem validade. Confirma os números ou pede um novo código.", "VERIFICATION_CODE_INVALID");
     const user = await authRepository.findUserByEmail(input.email);
     if (!user) throw invalid;
@@ -142,7 +147,7 @@ export const verificationService = {
     }
   },
 
-  async confirmLink(token: string): Promise<{ emailVerified: true; role: Role }> {
+  async confirmLink(token: string): Promise<Confirmed> {
     const result = await verificationRepository.consumeToken(hashToken(token), new Date());
     switch (result.status) {
       case "invalid":
@@ -177,7 +182,7 @@ export const verificationService = {
   // For whoever proved the password: says what really happened.
   async resend(verificationToken: string): Promise<{ emailVerified: boolean; sent: boolean }> {
     const user = await pendingUser(verificationToken);
-    const result = await verificationService.send(user.id, "register");
+    const result = await verificationService.send(user.id, kindFor(user));
     if (result === "cooldown") throw new AppError("VERIFICATION_RECENTLY_SENT", "Acabámos de te enviar um e-mail. Espera um minuto antes de pedires outro.", 429);
     if (result === "limited") throw new AppError("VERIFICATION_SEND_LIMIT", "Já pediste demasiados códigos. Tenta novamente mais tarde.", 429);
     if (result === "failed") throw new AppError("EMAIL_SEND_FAILED", "Não foi possível enviar o e-mail agora. Tenta novamente daqui a pouco.", 502);
@@ -189,7 +194,7 @@ export const verificationService = {
   resendByEmail(email: string): void {
     void (async () => {
       const user = await authRepository.findUserByEmail(email);
-      if (user && !user.emailVerified) await verificationService.send(user.id, "register");
+      if (user && !user.emailVerified) await verificationService.send(user.id, kindFor(user));
     })().catch((error) => console.error("[email] reenvio da verificação falhou.", error));
   },
 

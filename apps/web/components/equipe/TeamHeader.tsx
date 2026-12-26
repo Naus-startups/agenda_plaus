@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   Plus,
   X,
@@ -21,6 +22,19 @@ interface TeamHeaderProps {
   onMemberCreated: (member: TeamMember) => void;
 }
 
+const STAFF_TYPES = [
+  {
+    cashier: true,
+    title: "Operador de caixa",
+    description: "Entra no painel. A palavra-passe é gerada ao cadastrar, para lhe entregar, e funciona depois de ele confirmar o e-mail.",
+  },
+  {
+    cashier: false,
+    title: "Funcionário normal",
+    description: "Não entra no painel e não tem palavra-passe. Só confirma o e-mail com o código que recebe.",
+  },
+];
+
 export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
   const [open, setOpen] = useState(false);
   const examples = useCategoryExamples();
@@ -34,6 +48,8 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
   const [phone, setPhone] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [photo, setPhoto] = useState("");
+  // Sem escolha feita à partida: o dono tem de dizer que tipo de funcionário é.
+  const [cashier, setCashier] = useState<boolean | null>(null);
 
   
   // CREDENCIAIS CRIADAS
@@ -73,6 +89,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
     setPhone("");
     setSpecialty("");
     setPhoto("");
+    setCashier(null);
 
 
 
@@ -191,6 +208,13 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
       return;
     }
 
+    // VALIDAR TIPO
+
+    if (cashier === null) {
+      setError("Escolha o tipo de funcionário: operador de caixa ou funcionário normal.");
+      return;
+    }
+
     // ENVIAR PARA API
     
 
@@ -215,6 +239,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
           specialty: cleanSpecialty,
 
           photo,
+          cashier,
         }),
       });
 
@@ -260,6 +285,8 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
         active: professional.active === true,
 
         emailVerified: professional.emailVerified === true,
+
+        cashier: professional.cashier !== false,
 
         businessId: String(professional.businessId ?? ""),
 
@@ -326,19 +353,14 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
     
 
 
-      setSuccess(data?.message || "Profissional cadastrado com sucesso.");
+      if (data?.verificationEmailSent === false) {
+        toast.error("O funcionário foi cadastrado, mas não foi possível enviar o código. Use «Reenviar verificação» no menu do profissional.", { duration: 10000 });
+      } else {
+        toast.success("Funcionário cadastrado. Enviámos um código para o e-mail dele: basta confirmá-lo para a conta ficar verificada.", { duration: 8000 });
+      }
 
-      setName("");
-      setEmail("");
-      setPhone("");
-      setSpecialty("");
-
-
-
-      setTimeout(() => {
-        setOpen(false);
-        resetForm();
-      }, 1500);
+      setOpen(false);
+      resetForm();
     } catch (error) {
       console.error("Erro ao cadastrar profissional:", error);
 
@@ -528,25 +550,37 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
 
                 <PhotoField value={photo} onChange={setPhoto} disabled={loading} />
 
-                {/* ACESSO AO SISTEMA */}
+                {/* TIPO DE FUNCIONÁRIO */}
 
-                <div className="flex items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white">
-                    <KeyRound size={20} className="text-gray-600" />
+                <fieldset disabled={loading}>
+                  <legend className="mb-2 block text-sm font-semibold text-gray-700">
+                    Tipo de funcionário
+                  </legend>
+
+                  <div className="space-y-3">
+                    {STAFF_TYPES.map((type) => (
+                      <label
+                        key={type.title}
+                        className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${
+                          cashier === type.cashier ? "border-blue-500 bg-blue-50" : "border-gray-200 bg-white hover:bg-gray-50"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="staff-type"
+                          checked={cashier === type.cashier}
+                          onChange={() => setCashier(type.cashier)}
+                          className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
+                        />
+
+                        <span>
+                          <span className="block text-sm font-semibold text-gray-800">{type.title}</span>
+                          <span className="mt-1 block text-xs leading-5 text-gray-500">{type.description}</span>
+                        </span>
+                      </label>
+                    ))}
                   </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-gray-800">
-                      Acesso ao sistema
-                    </p>
-
-                    <p className="mt-1 text-xs leading-5 text-gray-500">
-                      A senha é gerada automaticamente e mostrada depois de
-                      cadastrar, para entregar ao funcionário. Ele pode
-                      alterá-la na própria conta.
-                    </p>
-                  </div>
-                </div>
+                </fieldset>
 
                 {/* 
                     BOTÕES

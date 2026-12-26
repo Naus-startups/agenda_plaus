@@ -4,7 +4,7 @@ import ms from "../../shared/utils/ms";
 import type { LoginInput } from "@slotix/validation";
 import { matchBusinessCategory, type AuthTokensDTO, type LoginResponse, type RegisterResponse, type UserDTO } from "@slotix/types";
 import { env } from "../../config/env";
-import { AppError, AuthenticationError, ConflictError, EMAIL_NOT_VERIFIED_MESSAGE, ValidationError } from "../../shared/errors";
+import { AppError, AuthenticationError, AuthorizationError, ConflictError, EMAIL_NOT_VERIFIED_MESSAGE, ValidationError } from "../../shared/errors";
 import { signAccessToken, signRefreshToken, signTemporaryToken, verifyRefreshToken, verifyTemporaryToken } from "../../shared/utils/jwt";
 import { normalizeEmail } from "../../shared/utils/email";
 import { hashPassword, hashPasswordSync, verifyPassword } from "../../shared/utils/password";
@@ -258,9 +258,14 @@ function signPair(user: { id: string; role: UserDTO["role"] }, sessionId: string
 
 const refreshExpiry = () => new Date(Date.now() + ms(env.JWT_REFRESH_EXPIRES_IN));
 
+// An employee who isn't a cashier: the account exists, but not to sign in.
+export const loginNotAllowed = () =>
+  new AuthorizationError("Esta conta é de funcionário e não tem acesso ao painel. Fala com o responsável do espaço.", "LOGIN_NOT_ALLOWED");
+
 // A new login starts a session: one refresh_tokens row whose id is the session id (sid).
 // Every session starts here, so this is where an unverified email is refused one.
-export async function issueTokens(user: { id: string; role: UserDTO["role"]; emailVerified: boolean }): Promise<AuthTokensDTO> {
+export async function issueTokens(user: { id: string; role: UserDTO["role"]; emailVerified: boolean; loginEnabled: boolean }): Promise<AuthTokensDTO> {
+  if (!user.loginEnabled) throw loginNotAllowed();
   if (!user.emailVerified) throw emailNotVerified(user.id);
   const sessionId = randomUUID();
   const tokens = signPair(user, sessionId);

@@ -23,5 +23,5 @@ export async function POST(request: Request) {
       { status: response.ok ? 502 : response.status },
     );
   }
-  return Response.json({ emailVerified: true, role: json.data.role });
+  return Response.json({ emailVerified: true, role: json.data.role, loginEnabled: json.data.loginEnabled !== false });
 }

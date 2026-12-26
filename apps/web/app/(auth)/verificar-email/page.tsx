@@ -11,23 +11,40 @@ import {
   onVerificationRefresh,
   postVerification,
   refreshVerificationStatus,
+  type VerificationResult,
   type VerificationStatus,
 } from "@/lib/verification-client";
 
 /*
  * Onde se escreve o código recebido por e-mail. Chega-se aqui do cadastro, do login recusado ou
- * do próprio e-mail (#email=…, para quem não tem esta página aberta, como um funcionário).
- * Quem valida o código é sempre a API; confirmar não inicia sessão, leva ao login.
+ * do próprio e-mail (#email=…, para quem não tem esta página aberta; &equipa=1 é um funcionário).
+ * Quem valida o código é sempre a API. Confirmar não inicia sessão: leva ao login quem se
+ * cadastrou; um funcionário, que não se cadastrou, só fica a saber que a conta está verificada.
  *
  * ?token=… é o dos links enviados antes de haver códigos. Abrir a página não os confirma: há
  * antivírus e pré-visualizações que abrem os links dos e-mails sozinhos.
  */
+type AccountKind = "customer" | "owner" | "cashier" | "staff";
+
+function accountKind(result: { role?: string; loginEnabled?: boolean }): AccountKind {
+  if (result.role === "CUSTOMER") return "customer";
+  if (result.role !== "EMPLOYEE") return "owner";
+  return result.loginEnabled === false ? "staff" : "cashier";
+}
+
+const VERIFIED_TEXT: Record<AccountKind, string> = {
+  customer: "A tua conta está ativa. Volta à app Agenda+ e entra na tua conta.",
+  owner: "A tua conta está ativa. Vamos levar-te para o início de sessão: entra com o e-mail e a palavra-passe da tua conta.",
+  cashier: "A tua conta está verificada e já podes fechar esta página. Para entrares no painel, usa este e-mail e a palavra-passe que o responsável do espaço te entregou.",
+  staff: "A tua conta está verificada. Não precisas de fazer mais nada: já podes fechar esta página.",
+};
+
 type View =
   | { name: "loading" }
-  | { name: "code"; status: VerificationStatus | null; email: string; sendFailed: boolean }
+  | { name: "code"; status: VerificationStatus | null; email: string; employee: boolean; sendFailed: boolean }
   | { name: "confirm"; sending: boolean }
-  | { name: "verified"; customer: boolean }
-  | { name: "used" }
+  | { name: "verified"; account: AccountKind }
+  | { name: "used"; employee: boolean }
   | { name: "invalid"; message: string }
   | { name: "unavailable"; message: string };
 
@@ -47,8 +64,8 @@ export default function VerifyEmailPage() {
     window.history.replaceState({}, document.title, window.location.pathname);
     const result = await postVerification("confirm", { token: token.current });
 
-    if (result.ok) setView({ name: "verified", customer: result.role === "CUSTOMER" });
-    else if (result.code === "VERIFICATION_TOKEN_USED") setView({ name: "used" });
+    if (result.ok) setView({ name: "verified", account: accountKind(result) });
+    else if (result.code === "VERIFICATION_TOKEN_USED") setView({ name: "used", employee: false });
     else if (result.code === "UNAVAILABLE" || result.code === "RATE_LIMITED") setView({ name: "unavailable", message: result.message });
     else setView({ name: "invalid", message: result.message });
 
@@ -61,19 +78,20 @@ export default function VerifyEmailPage() {
 
     const params = new URLSearchParams(window.location.search);
     token.current = params.get("token") ?? "";
-    const linkedEmail = new URLSearchParams(window.location.hash.slice(1)).get("email")?.trim().toLowerCase() ?? "";
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const linkedEmail = hash.get("email")?.trim().toLowerCase() ?? "";
 
     void fetchVerificationStatus().then((status) =>
       setView(
         token.current
           ? { name: "confirm", sending: false }
-          : { name: "code", status, email: linkedEmail, sendFailed: params.get("envio") === "falhou" },
+          : { name: "code", status, email: linkedEmail, employee: hash.get("equipa") === "1", sendFailed: params.get("envio") === "falhou" },
       ),
     );
   }, []);
 
-  // Confirmado: segue para o login. A quem criou a conta na app diz-se para lá voltar.
-  const goToLogin = view.name === "verified" && !view.customer;
+  // Confirmado: só quem se cadastrou no painel segue para o login.
+  const goToLogin = view.name === "verified" && view.account === "owner";
   useEffect(() => {
     if (!goToLogin) return;
     const timer = window.setTimeout(() => window.location.replace("/login"), LOGIN_REDIRECT_MS);
@@ -105,13 +123,14 @@ export default function VerifyEmailPage() {
         <CodeForm
           initialStatus={view.status}
           linkedEmail={view.email}
+          employee={view.employee}
           sendFailed={view.sendFailed}
-          onVerified={(role) => {
-            setView({ name: "verified", customer: role === "CUSTOMER" });
+          onVerified={(result) => {
+            setView({ name: "verified", account: accountKind(result) });
             refreshVerificationStatus();
           }}
           onUsed={() => {
-            setView({ name: "used" });
+            setView({ name: "used", employee: view.employee });
             refreshVerificationStatus();
           }}
         />
@@ -121,9 +140,9 @@ export default function VerifyEmailPage() {
         <>
           <AuthHeader
             title="E-mail verificado"
-            description={view.customer ? "A tua conta está ativa. Volta à app Agenda+ e entra na tua conta." : "A tua conta está ativa. Vamos levar-te para o início de sessão: entra com o e-mail e a palavra-passe da tua conta."}
+            description={VERIFIED_TEXT[view.account]}
           />
-          {!view.customer && (
+          {view.account === "owner" && (
             <Link href="/login" className={primaryLink}>
               Entrar na minha conta
             </Link>
@@ -133,10 +152,15 @@ export default function VerifyEmailPage() {
 
       {view.name === "used" && (
         <>
-          <AuthHeader title="Este e-mail já foi confirmado" description="Se já confirmaste o teu e-mail, basta entrares na tua conta." />
-          <Link href="/login" className={primaryLink}>
-            Entrar na minha conta
-          </Link>
+          <AuthHeader
+            title="Este e-mail já foi confirmado"
+            description={view.employee ? "A tua conta já está verificada. Podes fechar esta página." : "Se já confirmaste o teu e-mail, basta entrares na tua conta."}
+          />
+          {!view.employee && (
+            <Link href="/login" className={primaryLink}>
+              Entrar na minha conta
+            </Link>
+          )}
         </>
       )}
 
@@ -194,14 +218,16 @@ const deadlineIn = (seconds: number | null | undefined) => (seconds ? Date.now()
 function CodeForm({
   initialStatus,
   linkedEmail,
+  employee,
   sendFailed,
   onVerified,
   onUsed,
 }: {
   initialStatus: VerificationStatus | null;
   linkedEmail: string;
+  employee: boolean;
   sendFailed: boolean;
-  onVerified: (role?: string) => void;
+  onVerified: (result: VerificationResult) => void;
   onUsed: () => void;
 }) {
   const [status, setStatus] = useState(initialStatus);
@@ -248,7 +274,7 @@ function CodeForm({
     const result = await postVerification("confirm", { email, code });
     setBusy(null);
 
-    if (result.ok) return onVerified(result.role);
+    if (result.ok) return onVerified(result);
     if (result.code === "VERIFICATION_CODE_USED") return onUsed();
     setNotice(result);
     // Sem resposta do servidor o código pode estar certo: fica escrito para tentar de novo.
@@ -363,7 +389,7 @@ function CodeForm({
       </div>
 
       <p className="mt-4 text-[13px] text-[var(--muted)]">Não encontras o e-mail? Vê também a pasta de spam.</p>
-      <BackToLogin />
+      {!employee && <BackToLogin />}
     </>
   );
 }

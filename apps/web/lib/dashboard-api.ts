@@ -245,7 +245,7 @@ export async function loadProfessionalAccounts(businessId: string): Promise<Map<
 // phone are blank unless the caller already knows them (see loadProfessionalAccounts).
 export function formatProfessional(
   professional: ProfessionalDTO,
-  contact: { email?: string | null; phone?: string | null; emailVerified?: boolean } = {},
+  contact: { email?: string | null; phone?: string | null; emailVerified?: boolean; cashier?: boolean } = {},
 ) {
   return {
     id: professional.id,
@@ -256,6 +256,8 @@ export function formatProfessional(
     photo: professional.imageUrl,
     active: professional.active,
     emailVerified: contact.emailVerified === true,
+    // An API from before this choice doesn't send it: every employee could sign in.
+    cashier: contact.cashier !== false,
     businessId: professional.businessId,
     userId: professional.userId,
     createdAt: professional.createdAt,

@@ -124,7 +124,7 @@ export const businessesService = {
         : await businessesRepository.createAndPromoteOwner({ ownerId, ...input });
     forgetSessionUser(ownerId);
 
-    const tokens = await issueTokens({ id: ownerId, role: "OWNER", emailVerified: user.emailVerified });
+    const tokens = await issueTokens({ id: ownerId, role: "OWNER", emailVerified: user.emailVerified, loginEnabled: user.loginEnabled });
     return { business: toBusinessDTO(business), tokens };
   },
 

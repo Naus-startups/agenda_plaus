@@ -96,15 +96,17 @@ export const professionalsService = {
   // `create`, which links an *existing* user. The plaintext temporary password is
   // returned exactly once, here, for the owner to relay to the new hire; it is never
   // recoverable afterwards (only its hash is stored). It doesn't work until the employee
-  // opens the link sent to their own inbox: the owner can't confirm the address for them.
-  async invite(ownerId: string, input: InviteProfessionalInput): Promise<{ professional: ProfessionalDTO; temporaryPassword: string; emailVerified: false; emailSent: boolean }> {
+  // types the code sent to their own inbox: the owner can't confirm the address for them.
+  // Only a cashier signs in: for anyone else there is no password to hand over (null).
+  async invite(ownerId: string, input: InviteProfessionalInput): Promise<{ professional: ProfessionalDTO; temporaryPassword: string | null; emailVerified: false; emailSent: boolean }> {
     const business = await getBusinessOrThrow(input.businessId);
     assertBusinessOwner(business, ownerId);
 
     if (await authRepository.isEmailTaken(input.email)) throw new ConflictError("Este email já está registado.", "EMAIL_ALREADY_REGISTERED");
 
     const temporaryPassword = generateTemporaryPassword();
-    const passwordHash = await hashPassword(temporaryPassword);
+    // Without access, the stored hash is of a random value that is thrown away.
+    const passwordHash = await hashPassword(input.cashier ? temporaryPassword : randomBytes(32).toString("hex"));
 
     const professional = await professionalsRepository.createWithNewUser({
       businessId: input.businessId,
@@ -114,10 +116,11 @@ export const professionalsService = {
       phone: input.phone,
       specialty: input.specialty,
       imageUrl: input.imageUrl,
+      loginEnabled: input.cashier,
     });
 
     const sent = await verificationService.send(professional.userId, "employee", { businessName: business.name });
-    return { professional: toProfessionalDTO(professional), temporaryPassword, emailVerified: false, emailSent: sent === "sent" };
+    return { professional: toProfessionalDTO(professional), temporaryPassword: input.cashier ? temporaryPassword : null, emailVerified: false, emailSent: sent === "sent" };
   },
 
   // The login side of the team (address and whether it is confirmed), for the owner only: the
@@ -125,7 +128,7 @@ export const professionalsService = {
   async listAccounts(businessId: string, ownerId: string): Promise<ProfessionalAccountDTO[]> {
     assertBusinessOwner(await getBusinessOrThrow(businessId), ownerId);
     const professionals = await professionalsRepository.findByBusiness(businessId);
-    return professionals.map(({ id, user }) => ({ professionalId: id, email: user.email, phone: user.phone, emailVerified: user.emailVerified }));
+    return professionals.map(({ id, user }) => ({ professionalId: id, email: user.email, phone: user.phone, emailVerified: user.emailVerified, cashier: user.loginEnabled }));
   },
 
   // Sends a new code to the employee's inbox. It never says what the code is.
@@ -148,6 +151,7 @@ export const professionalsService = {
     const professional = await getProfessionalOrThrow(id);
     const business = await getBusinessOrThrow(professional.businessId);
     assertBusinessOwner(business, ownerId);
+    if (!professional.user.loginEnabled) throw new ConflictError("Só os operadores de caixa têm palavra-passe.", "LOGIN_NOT_ALLOWED");
 
     const temporaryPassword = generateTemporaryPassword();
     await usersRepository.updatePasswordHash(professional.userId, await hashPassword(temporaryPassword));

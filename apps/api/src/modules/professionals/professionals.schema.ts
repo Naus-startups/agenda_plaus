@@ -17,6 +17,9 @@ export const inviteProfessionalSchema = z.object({
   phone: phone.optional(),
   specialty: shortText(120).optional(),
   imageUrl: imageUrl.optional(),
+  // A cashier gets a password and signs in; anyone else only confirms their email. Panels from
+  // before this choice don't send it, and always created an account that signs in.
+  cashier: z.boolean().default(true),
 });
 
 export const updateProfessionalSchema = z.object({

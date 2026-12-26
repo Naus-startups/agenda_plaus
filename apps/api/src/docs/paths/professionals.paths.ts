@@ -54,11 +54,11 @@ registry.registerPath({
   path: "/professionals/invite",
   tags: ["Professionals"],
   summary: "Convidar funcionário novo (cria User + Professional, dono)",
-  description: "Ao contrário de POST /professionals, não exige um userId existente: cria a conta e devolve a senha temporária uma única vez. O funcionário só entra depois de confirmar o código enviado para o seu e-mail.",
+  description: "Ao contrário de POST /professionals, não exige um userId existente: cria a conta e devolve a senha temporária uma única vez. Com `cashier: false` (funcionário que não é operador de caixa) não há senha (`null`) nem login: só confirma o e-mail. O funcionário só entra depois de confirmar o código enviado para o seu e-mail.",
   security: bearerAuth,
   request: { body: { content: { "application/json": { schema: inviteProfessionalSchema } } } },
   responses: {
-    201: successResponse(z.object({ professional: professionalSchema, temporaryPassword: z.string(), emailVerified: z.literal(false), emailSent: z.boolean() })),
+    201: successResponse(z.object({ professional: professionalSchema, temporaryPassword: z.string().nullable(), emailVerified: z.literal(false), emailSent: z.boolean() })),
     ...commonErrors,
     ...authErrors,
     ...forbiddenError,
@@ -73,7 +73,7 @@ registry.registerPath({
   security: bearerAuth,
   request: { query: businessIdQuery },
   responses: {
-    200: successResponse(z.array(z.object({ professionalId: z.guid(), email: z.string(), phone: z.string().nullable(), emailVerified: z.boolean() }))),
+    200: successResponse(z.array(z.object({ professionalId: z.guid(), email: z.string(), phone: z.string().nullable(), emailVerified: z.boolean(), cashier: z.boolean() }))),
     ...commonErrors,
     ...authErrors,
     ...forbiddenError,

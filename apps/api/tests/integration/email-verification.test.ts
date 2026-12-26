@@ -164,7 +164,7 @@ describe("confirmação do código", () => {
     await register();
     const response = await confirm(codeOf(outbox[0]));
     expect(response.status).toBe(200);
-    expect(response.body.data).toEqual({ emailVerified: true, role: "CUSTOMER" });
+    expect(response.body.data).toEqual({ emailVerified: true, role: "CUSTOMER", loginEnabled: true });
     expect(await prisma.refreshToken.count()).toBe(0);
     const user = await userByEmail();
     expect(user.emailVerified).toBe(true);
@@ -273,7 +273,7 @@ describe("confirmação do código", () => {
     });
     expect((await status(verificationToken)).body.data.codeExpiresIn).toBeNull();
     expect((await confirmLink(`${token}x`)).body.error.code).toBe("VERIFICATION_TOKEN_INVALID");
-    expect((await confirmLink(token)).body.data).toEqual({ emailVerified: true, role: "CUSTOMER" });
+    expect((await confirmLink(token)).body.data).toEqual({ emailVerified: true, role: "CUSTOMER", loginEnabled: true });
     expect((await confirmLink(token)).body.error.code).toBe("VERIFICATION_TOKEN_USED");
   });
 
@@ -510,8 +510,30 @@ describe("funcionários", () => {
     expect(outbox[0].text).not.toContain(temporaryPassword);
 
     expect((await login(employeeEmail, temporaryPassword)).body.error.code).toBe("EMAIL_NOT_VERIFIED");
-    expect((await confirm(codeOf(outbox[0]), employeeEmail)).body.data).toEqual({ emailVerified: true, role: "EMPLOYEE" });
+    expect((await confirm(codeOf(outbox[0]), employeeEmail)).body.data).toEqual({ emailVerified: true, role: "EMPLOYEE", loginEnabled: true });
     expect((await login(employeeEmail, temporaryPassword)).status).toBe(200);
+  });
+
+  it("quem não é operador de caixa só confirma o e-mail: não recebe senha nem consegue ter sessão", async () => {
+    const fx = await createBusinessFixture("A");
+    const response = await post("/professionals/invite", { businessId: fx.business.id, name: "Bruno", email: employeeEmail, cashier: false }, fx.owner.token);
+    expect(response.status).toBe(201);
+    expect(response.body.data).toMatchObject({ temporaryPassword: null, emailSent: true });
+    expect(outbox[0].text).toContain("não precisas de palavra-passe");
+    expect(outbox[0].text).toContain("&equipa=1");
+
+    expect((await confirm(codeOf(outbox[0]), employeeEmail)).body.data).toEqual({ emailVerified: true, role: "EMPLOYEE", loginEnabled: false });
+    const accounts = await request(app).get(`${API}/professionals/accounts`).query({ businessId: fx.business.id }).set(auth(fx.owner.token));
+    expect(accounts.body.data).toContainEqual(expect.objectContaining({ email: employeeEmail, emailVerified: true, cashier: false }));
+
+    // Nenhum caminho lhe dá uma senha ou uma sessão.
+    const { id } = response.body.data.professional;
+    expect((await post(`/professionals/${id}/reset-password`, {}, fx.owner.token)).status).toBe(409);
+    expect((await post("/auth/password-reset/request", { email: employeeEmail })).body.error.code).toBe("LOGIN_NOT_ALLOWED");
+    expect(await prisma.passwordResetToken.count()).toBe(0);
+    await prisma.user.update({ where: { email: employeeEmail }, data: { passwordHash: fx.owner.user.passwordHash } });
+    expect((await login(employeeEmail)).body.error.code).toBe("LOGIN_NOT_ALLOWED");
+    expect(await prisma.refreshToken.count({ where: { user: { email: employeeEmail } } })).toBe(0);
   });
 
   it("ao confirmar o código, o painel do dono é avisado em tempo real, e só o dele", async () => {
@@ -545,7 +567,7 @@ describe("funcionários", () => {
     const { professional, temporaryPassword } = response.body.data;
 
     const accounts = await request(app).get(`${API}/professionals/accounts`).query({ businessId: fx.business.id }).set(auth(fx.owner.token));
-    expect(accounts.body.data).toContainEqual({ professionalId: professional.id, email: employeeEmail, phone: null, emailVerified: false });
+    expect(accounts.body.data).toContainEqual({ professionalId: professional.id, email: employeeEmail, phone: null, emailVerified: false, cashier: true });
 
     await skipCooldown();
     const again = await post(`/professionals/${professional.id}/resend-verification`, {}, fx.owner.token);
@@ -587,7 +609,7 @@ describe("criação de espaços", () => {
     expect(await prisma.business.count()).toBe(0);
 
     const code = codeOf(outbox[0]);
-    expect((await confirm(code)).body.data).toEqual({ emailVerified: true, role: "OWNER" });
+    expect((await confirm(code)).body.data).toEqual({ emailVerified: true, role: "OWNER", loginEnabled: true });
     await confirm(code);
     const businesses = await prisma.business.findMany();
     expect(businesses).toHaveLength(1);

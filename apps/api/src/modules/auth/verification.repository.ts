@@ -4,8 +4,8 @@ import { prisma } from "../../config/database";
 import { requireId } from "../../shared/utils/requireId";
 import { releaseAbandonedEmail } from "./pendingAccounts";
 
-export type IssueResult = { status: "issued"; email: string; name: string } | { status: "cooldown" | "limited" | "verified" | "not-found" };
-type Verified = { status: "verified"; userId: string; role: Role };
+export type IssueResult = { status: "issued"; email: string; name: string; loginEnabled: boolean } | { status: "cooldown" | "limited" | "verified" | "not-found" };
+type Verified = { status: "verified"; userId: string; role: Role; loginEnabled: boolean };
 export type ConsumeResult = Verified | { status: "invalid" | "used" | "expired" };
 export type ConsumeCodeResult = ConsumeResult | { status: "exhausted" };
 
@@ -43,8 +43,8 @@ async function verifyAccount(tx: Prisma.TransactionClient, token: { id: string; 
   // The account must still have the address the email was sent to.
   if (!(await markEmailVerified(tx, token.userId, token.email, now))) return { status: "invalid" };
 
-  const user = await tx.user.findUniqueOrThrow({ where: { id: token.userId }, select: { id: true, role: true } });
-  return { status: "verified", userId: user.id, role: user.role };
+  const user = await tx.user.findUniqueOrThrow({ where: { id: token.userId }, select: { id: true, role: true, loginEnabled: true } });
+  return { status: "verified", userId: user.id, role: user.role, loginEnabled: user.loginEnabled };
 }
 
 export const verificationRepository = {
@@ -55,8 +55,8 @@ export const verificationRepository = {
     data: { id: string; tokenHash: string; expiresAt: Date; now: Date; cooldownMs: number; maxPerHour: number; maxPerDay: number },
   ): Promise<IssueResult> {
     return prisma.$transaction(async (tx): Promise<IssueResult> => {
-      const [user] = await tx.$queryRaw<{ email: string; name: string; emailVerified: boolean }[]>`
-        SELECT "email", "name", "emailVerified" FROM "users" WHERE "id" = ${requireId(userId, "userId")} AND "deletedAt" IS NULL FOR UPDATE`;
+      const [user] = await tx.$queryRaw<{ email: string; name: string; emailVerified: boolean; loginEnabled: boolean }[]>`
+        SELECT "email", "name", "emailVerified", "loginEnabled" FROM "users" WHERE "id" = ${requireId(userId, "userId")} AND "deletedAt" IS NULL FOR UPDATE`;
       if (!user) return { status: "not-found" };
       if (user.emailVerified) return { status: "verified" };
 
@@ -74,7 +74,7 @@ export const verificationRepository = {
       await tx.emailVerificationToken.create({
         data: { id: data.id, userId, email: user.email, tokenHash: data.tokenHash, expiresAt: data.expiresAt, createdAt: data.now },
       });
-      return { status: "issued", email: user.email, name: user.name };
+      return { status: "issued", email: user.email, name: user.name, loginEnabled: user.loginEnabled };
     });
   },
 

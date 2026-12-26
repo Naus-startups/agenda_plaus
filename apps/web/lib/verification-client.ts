@@ -32,7 +32,7 @@ export async function fetchVerificationStatus(): Promise<VerificationStatus | nu
   }
 }
 
-export type VerificationResult = { ok: boolean; message: string; code?: string; role?: string };
+export type VerificationResult = { ok: boolean; message: string; code?: string; role?: string; loginEnabled?: boolean };
 
 export async function postVerification(action: "confirm" | "resend" | "change-email", body: Record<string, string> = {}): Promise<VerificationResult> {
   try {
@@ -48,6 +48,7 @@ export async function postVerification(action: "confirm" | "resend" | "change-em
       message: (response.ok ? data?.message : data?.error) ?? (response.ok ? "" : "Não foi possível concluir o pedido. Tenta novamente."),
       code: data?.code,
       role: data?.role,
+      loginEnabled: data?.loginEnabled,
     };
   } catch {
     return { ok: false, code: "UNAVAILABLE", message: "Sem ligação ao servidor. Verifica a tua internet e tenta novamente." };

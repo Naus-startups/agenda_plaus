@@ -55,7 +55,7 @@ registry.registerPath({
     "`email` e `code` (6 dígitos, 5 tentativas por código). Um endereço sem conta recebe a mesma resposta que um código errado. `token` serve só os links enviados antes de haver códigos.",
   request: { body: { content: { "application/json": { schema: confirmEmailSchema } } } },
   responses: {
-    200: successResponse(z.object({ emailVerified: z.literal(true), role: z.string() })),
+    200: successResponse(z.object({ emailVerified: z.literal(true), role: z.string(), loginEnabled: z.boolean() })),
     400: { description: "VERIFICATION_CODE_INVALID, VERIFICATION_CODE_USED ou VERIFICATION_CODE_EXPIRED (com `token`: VERIFICATION_TOKEN_*)" },
     429: { description: "RATE_LIMITED ou, só com `verificationToken`, VERIFICATION_ATTEMPTS_EXCEEDED" },
   },

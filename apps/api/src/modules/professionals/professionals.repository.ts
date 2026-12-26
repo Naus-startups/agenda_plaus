@@ -23,11 +23,12 @@ export const professionalsRepository = {
     phone?: string;
     specialty?: string;
     imageUrl?: string;
+    loginEnabled: boolean;
   }) {
     return prisma.$transaction(async (tx) => {
       await releaseAbandonedEmail(tx, data.email);
       const user = await tx.user.create({
-        data: { name: data.name, email: data.email, passwordHash: data.passwordHash, phone: data.phone, role: "EMPLOYEE" },
+        data: { name: data.name, email: data.email, passwordHash: data.passwordHash, phone: data.phone, role: "EMPLOYEE", loginEnabled: data.loginEnabled },
       });
       const professional = await tx.professional.create({
         data: { businessId: data.businessId, userId: user.id, specialty: data.specialty, imageUrl: data.imageUrl },

@@ -47,6 +47,9 @@ model User {
   // emailVerified with a null emailVerifiedAt = an account from before this existed.
   emailVerified     Boolean   @default(false)
   emailVerifiedAt   DateTime?
+  // False for an employee who isn't a cashier: the account only identifies them and confirms
+  // their address. It has no password anyone knows and never gets a session (issueTokens).
+  loginEnabled      Boolean   @default(true)
   name              String
   phone             String?
   role              Role      @default(CUSTOMER)

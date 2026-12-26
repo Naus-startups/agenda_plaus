@@ -72,6 +72,7 @@ export default function EquipePage() {
             active: item.active === true,
             emailVerified:
               item.emailVerified === true,
+            cashier: item.cashier !== false,
             businessId: String(
               item.businessId ?? "",
             ),
