@@ -12,7 +12,7 @@ export type VerificationStatus = {
 
 const REFRESH_EVENT = "email-verification:refresh";
 
-// Asks the bar to read the state again (after a refused login, a confirmation…).
+// Asks the code page to read the state again (after a new code is sent).
 export function refreshVerificationStatus() {
   window.dispatchEvent(new Event(REFRESH_EVENT));
 }

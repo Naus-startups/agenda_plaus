@@ -3,7 +3,6 @@ import { Figtree, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { NotificationsProvider } from "@/components/notifications/NotificationsProvider";
 import { ThemedToaster } from "@/components/theme/ThemedToaster";
-import { EmailVerificationBanner } from "@/components/auth/EmailVerificationBanner";
 import { Translator } from "@/components/i18n/Translator";
 import { SITE_DESCRIPTION, SITE_JSON_LD, SITE_NAME, SITE_URL, jsonLd } from "@/lib/site";
 
@@ -84,7 +83,6 @@ export default function RootLayout({
       >
         <ThemeProvider>
           <NotificationsProvider>
-            <EmailVerificationBanner />
             {children}
 
             <ThemedToaster />

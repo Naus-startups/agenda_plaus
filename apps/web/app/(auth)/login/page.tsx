@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthHeader, AuthShell } from "@/components/auth/AuthShell";
-import { refreshVerificationStatus, postVerification } from "@/lib/verification-client";
+import { postVerification } from "@/lib/verification-client";
 import { AuthButton, Divider, FormAlert, GoogleButton, PasswordField, TextField } from "@/components/auth/fields";
 
 const EMAIL_NOT_VERIFIED =
@@ -100,7 +100,6 @@ export default function LoginPage() {
         setError(data.error);
         setUnverified(true);
         setLoading(false);
-        refreshVerificationStatus();
         return;
       }
 

@@ -68,8 +68,6 @@ export default function VerifyEmailPage() {
     else if (result.code === "VERIFICATION_TOKEN_USED") setView({ name: "used", employee: false });
     else if (result.code === "UNAVAILABLE" || result.code === "RATE_LIMITED") setView({ name: "unavailable", message: result.message });
     else setView({ name: "invalid", message: result.message });
-
-    refreshVerificationStatus();
   }, []);
 
   useEffect(() => {
@@ -127,11 +125,9 @@ export default function VerifyEmailPage() {
           sendFailed={view.sendFailed}
           onVerified={(result) => {
             setView({ name: "verified", account: accountKind(result) });
-            refreshVerificationStatus();
           }}
           onUsed={() => {
             setView({ name: "used", employee: view.employee });
-            refreshVerificationStatus();
           }}
         />
       )}
@@ -250,7 +246,7 @@ function CodeForm({
   const secondsLeft = useSecondsLeft(expiresAt);
   const resendIn = useSecondsLeft(resendAt);
 
-  // Depois de um reenvio ou de corrigir o endereço (também na barra do topo).
+  // Depois de um reenvio.
   useEffect(
     () =>
       onVerificationRefresh(() => {
