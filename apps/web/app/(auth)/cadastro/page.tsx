@@ -18,8 +18,6 @@ type RegisterResponse = {
 };
 
 export default function CadastroPage() {
-  const [name, setName] = useState("");
-
   const [company, setCompany] = useState("");
 
   const [category, setCategory] = useState("");
@@ -155,8 +153,6 @@ export default function CadastroPage() {
     setErrorMessage("");
     setSuccessMessage("");
 
-    const normalizedName = name.trim();
-
     const normalizedCompany = company.trim();
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -166,13 +162,24 @@ export default function CadastroPage() {
     */
 
     if (
-      !normalizedName ||
       !normalizedCompany ||
       !normalizedEmail ||
       !password ||
       !confirmPassword
     ) {
       setErrorMessage("Preencha todos os campos obrigatórios.");
+
+      return;
+    }
+
+    if (normalizedCompany.length < 2) {
+      setErrorMessage("O nome do espaço deve ter pelo menos 2 caracteres.");
+
+      return;
+    }
+
+    if (normalizedCompany.length > 120) {
+      setErrorMessage("O nome do espaço é demasiado longo.");
 
       return;
     }
@@ -222,8 +229,6 @@ export default function CadastroPage() {
     setErrorMessage("");
     setSuccessMessage("");
 
-    const normalizedName = name.trim();
-
     const normalizedCompany = company.trim();
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -241,8 +246,6 @@ export default function CadastroPage() {
         credentials: "include",
 
         body: JSON.stringify({
-          name: normalizedName,
-
           company: normalizedCompany,
 
           category,
@@ -426,19 +429,6 @@ export default function CadastroPage() {
         <>
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
             <TextField
-              id="name"
-              label="Nome completo"
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                clearError();
-              }}
-              autoComplete="name"
-              autoFocus
-              disabled={busy}
-            />
-
-            <TextField
               id="company"
               label="Nome do espaço"
               value={company}
@@ -448,6 +438,7 @@ export default function CadastroPage() {
               }}
               placeholder="Ex.: Barbearia Central"
               autoComplete="organization"
+              autoFocus
               disabled={busy}
             />
 

@@ -6,8 +6,7 @@ import { writePendingVerification } from "@/lib/email-verification";
 // space's name and type go along with the registration; the API keeps them and creates the
 // space (and the OWNER role) when the person confirms the address.
 export async function POST(request: Request) {
-  const { name, company, email, password, category } = (await request.json()) as {
-    name: string;
+  const { company, email, password, category } = (await request.json()) as {
     company: string;
     email: string;
     password: string;
@@ -21,7 +20,8 @@ export async function POST(request: Request) {
 
   const response = await apiProxyFetch("/auth/register", {
     method: "POST",
-    body: JSON.stringify({ name, email, password, company, category: businessCategory }),
+    // The form only asks for the space's name; the API requires an account name, so it is used for both.
+    body: JSON.stringify({ name: company, email, password, company, category: businessCategory }),
   }).catch(() => null);
   const json = response ? await response.json().catch(() => null) : null;
 
