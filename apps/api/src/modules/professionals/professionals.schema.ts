@@ -20,6 +20,9 @@ export const inviteProfessionalSchema = z.object({
   // A cashier gets a password and signs in; anyone else only confirms their email. Panels from
   // before this choice don't send it, and always created an account that signs in.
   cashier: z.boolean().default(true),
+  // False when the panel first shows the password to the owner and only then, when they finish,
+  // asks for the email (resend-verification).
+  sendVerification: z.boolean().default(true),
 });
 
 export const updateProfessionalSchema = z.object({

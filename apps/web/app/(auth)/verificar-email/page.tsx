@@ -2,7 +2,7 @@
 
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { CircleCheck, Loader2 } from "lucide-react";
 
 import { AuthHeader, AuthShell } from "@/components/auth/AuthShell";
 import { AuthButton, FormAlert, TextField } from "@/components/auth/fields";
@@ -17,9 +17,9 @@ import {
 
 /*
  * Onde se escreve o código recebido por e-mail. Chega-se aqui do cadastro, do login recusado ou
- * do próprio e-mail (#email=…, para quem não tem esta página aberta; &equipa=1 é um funcionário).
- * Quem valida o código é sempre a API. Confirmar não inicia sessão: leva ao login quem se
- * cadastrou; um funcionário, que não se cadastrou, só fica a saber que a conta está verificada.
+ * do próprio e-mail (#email=…, para quem não tem esta página aberta; &equipa=1 é um funcionário sem login).
+ * Quem valida o código é sempre a API. Confirmar não inicia sessão: leva ao login quem entra no
+ * painel (dono e operador de caixa); o funcionário normal só vê que o e-mail ficou confirmado.
  *
  * ?token=… é o dos links enviados antes de haver códigos. Abrir a página não os confirma: há
  * antivírus e pré-visualizações que abrem os links dos e-mails sozinhos.
@@ -35,7 +35,7 @@ function accountKind(result: { role?: string; loginEnabled?: boolean }): Account
 const VERIFIED_TEXT: Record<AccountKind, string> = {
   customer: "A tua conta está ativa. Volta à app Agenda+ e entra na tua conta.",
   owner: "A tua conta está ativa. Vamos levar-te para o início de sessão: entra com o e-mail e a palavra-passe da tua conta.",
-  cashier: "A tua conta está verificada e já podes fechar esta página. Para entrares no painel, usa este e-mail e a palavra-passe que o responsável do espaço te entregou.",
+  cashier: "O teu e-mail está confirmado. Vamos levar-te para o início de sessão: entra com este e-mail e a palavra-passe que o responsável do espaço te entregou.",
   staff: "A tua conta está verificada. Não precisas de fazer mais nada: já podes fechar esta página.",
 };
 
@@ -90,8 +90,8 @@ export default function VerifyEmailPage() {
     );
   }, []);
 
-  // Confirmado: só quem se cadastrou no painel segue para o login.
-  const goToLogin = view.name === "verified" && view.account === "owner";
+  // Confirmado: quem entra no painel segue para o login.
+  const goToLogin = view.name === "verified" && (view.account === "owner" || view.account === "cashier");
   useEffect(() => {
     if (!goToLogin) return;
     const timer = window.setTimeout(() => window.location.replace("/login"), LOGIN_REDIRECT_MS);
@@ -138,11 +138,12 @@ export default function VerifyEmailPage() {
 
       {view.name === "verified" && (
         <>
+          <CircleCheck size={56} strokeWidth={1.75} aria-hidden="true" className="mb-5 text-emerald-600" />
           <AuthHeader
-            title="E-mail verificado"
+            title="E-mail confirmado"
             description={VERIFIED_TEXT[view.account]}
           />
-          {view.account === "owner" && (
+          {goToLogin && (
             <Link href="/login" className={primaryLink}>
               Entrar na minha conta
             </Link>

@@ -62,8 +62,11 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
 
   const [createdPassword, setCreatedPassword] = useState("");
 
-  // Indefinido quando a API ainda não faz a verificação do e-mail: não há nada a dizer.
-  const [verificationSent, setVerificationSent] = useState<boolean>();
+  const [createdId, setCreatedId] = useState("");
+
+  // O e-mail do operador de caixa só segue ao concluir. Verdadeiro se a API já o enviou ao
+  // criar a conta (uma versão anterior dela): não se pede outro.
+  const [verificationSent, setVerificationSent] = useState(false);
 
   const [showCreatedPassword, setShowCreatedPassword] = useState(true);
 
@@ -96,6 +99,8 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
 
     setCreatedEmail("");
     setCreatedPassword("");
+    setCreatedId("");
+    setVerificationSent(false);
 
     setShowCreatedPassword(true);
     setPasswordCopied(false);
@@ -110,6 +115,35 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
 
   function closeModal() {
     if (loading) return;
+
+    setOpen(false);
+    resetForm();
+  }
+
+
+  // CONCLUIR O CADASTRO DO OPERADOR DE CAIXA
+  //
+  // Só agora, com a palavra-passe já vista, segue o e-mail com o código. Fechar no X também
+  // conclui: a conta já existe e sem o código o funcionário não conseguiria entrar.
+
+
+  async function finishCreation() {
+    if (loading) return;
+
+    if (!verificationSent) {
+      setLoading(true);
+
+      try {
+        const response = await fetch(`/api/professionals/${createdId}/resend-verification`, { method: "POST", keepalive: true });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        toast.success("Enviámos o e-mail de verificação ao funcionário. Depois de confirmar o código, ele já pode entrar.", { duration: 8000 });
+      } catch (error) {
+        console.error("Erro ao enviar o e-mail de verificação:", error);
+        toast.error("Não foi possível enviar o e-mail de verificação. Use «Reenviar verificação» no menu do profissional: ele só consegue entrar depois de confirmar o e-mail com o código recebido.", { duration: 10000 });
+      } finally {
+        setLoading(false);
+      }
+    }
 
     setOpen(false);
     resetForm();
@@ -321,7 +355,9 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
 
         setCreatedPassword(temporaryPassword);
 
-        setVerificationSent(data?.verificationEmailSent);
+        setCreatedId(member.id);
+
+        setVerificationSent(data?.verificationEmailSent === true);
 
         setShowCreatedPassword(true);
 
@@ -437,7 +473,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
               <button
                 type="button"
                 disabled={loading}
-                onClick={closeModal}
+                onClick={createdPassword ? finishCreation : closeModal}
                 className="rounded-xl p-2 text-gray-500 transition hover:bg-gray-100 disabled:opacity-50"
                 aria-label="Fechar"
               >
@@ -731,17 +767,11 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
 
                 {/* VERIFICAÇÃO DO E-MAIL */}
 
-                {verificationSent !== undefined && (
-                  <div
-                    className={`mt-3 rounded-xl border p-3 text-xs leading-5 ${
-                      verificationSent ? "border-blue-200 bg-blue-50 text-blue-800" : "border-red-200 bg-red-50 text-red-800"
-                    }`}
-                  >
-                    {verificationSent
-                      ? "Enviámos um e-mail de verificação ao funcionário. Ele só consegue entrar depois de confirmar o e-mail com o código recebido."
-                      : "Não foi possível enviar o e-mail de verificação. Use «Reenviar verificação» no menu do profissional: ele só consegue entrar depois de confirmar o e-mail com o código recebido."}
-                  </div>
-                )}
+                <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-800">
+                  {verificationSent
+                    ? "Enviámos um e-mail de verificação ao funcionário. Ele só consegue entrar depois de confirmar o e-mail com o código recebido."
+                    : "O e-mail de verificação só é enviado ao funcionário quando carregar em «Concluir». Depois de confirmar o código, ele é levado para o login e entra com este e-mail e esta palavra-passe."}
+                </div>
 
                 <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
                   <p className="text-xs leading-5 text-amber-800">
@@ -759,10 +789,11 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                 <div className="mt-4 flex justify-end border-t border-gray-100 pt-3">
                   <button
                     type="button"
-                    onClick={closeModal}
-                    className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary-hover"
+                    disabled={loading}
+                    onClick={finishCreation}
+                    className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    Concluir
+                    {loading ? "A enviar..." : "Concluir"}
                   </button>
                 </div>
               </div>

@@ -1,9 +1,9 @@
 /*
  * The look of every account email: white page, one column, a large title, a single thing to do
  * and small print in grey. Tables and inline styles because that is what mail clients (Outlook,
- * Gmail) render reliably. The NAUS logo is an image of the site (apps/web/public), on its own
- * white background so it also reads in dark mode; clients that block images show its name. The
- * <style> block only adds what some clients support: narrow screens and dark mode.
+ * Gmail) render reliably. The <style> block only adds what some clients support: narrow screens
+ * and dark mode. The NAUS icon isn't here: the picture next to a sender is chosen by the mail
+ * client (the photo of the sender's account, or BIMI in the domain's DNS), not by the message.
  */
 const BRAND = "#1451D6";
 const FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -80,7 +80,6 @@ export function emailLayout(input: EmailLayoutInput): string {
 <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;">
 <tr><td align="center" style="padding:48px 24px 40px;font-family:${FONT};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:500px;">
-<tr><td align="center" style="padding:0 0 16px;"><img src="${origin}/naus-logo.png" width="192" height="139" alt="NAUS Digital" style="display:block;width:192px;height:139px;border:0;border-radius:18px;background:#ffffff;font-size:24px;line-height:139px;font-weight:700;color:#1d1d1f;text-align:center;"></td></tr>
 <tr><td align="center" class="brand" style="padding:0 0 40px;font-size:21px;line-height:1;font-weight:600;letter-spacing:-0.02em;color:#1d1d1f;">Agenda<span class="plus" style="color:${BRAND};">+</span></td></tr>
 <tr><td align="center" style="padding:0 0 28px;"><h1 class="title" style="margin:0;font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-0.02em;color:#1d1d1f;">${escapeHtml(input.title)}</h1></td></tr>
 <tr><td class="text" align="center" style="padding:0 0 32px;font-size:17px;line-height:1.5;color:#1d1d1f;">${escapeHtml(input.greeting)}<br>${escapeHtml(input.intro)}</td></tr>

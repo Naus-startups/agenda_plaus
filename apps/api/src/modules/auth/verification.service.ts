@@ -65,10 +65,10 @@ function codeMatches(token: { id: string; tokenHash: string }, code: string): bo
 
 // Where the code is typed, for whoever doesn't have that page open (an employee, an older app).
 // The address goes after the #, which browsers never send to a server. "equipa" tells the page
-// it is an employee, who only confirms the address and isn't offered the login.
-function verificationPage(email: string, employee: boolean): string {
+// it is an employee who only confirms the address and isn't offered the login; a cashier is.
+function verificationPage(email: string, withoutLogin: boolean): string {
   const base = (env.APP_URL ?? env.WEB_URL ?? "http://localhost:3001").replace(/\/$/, "");
-  return `${base}/verificar-email#email=${encodeURIComponent(email)}${employee ? "&equipa=1" : ""}`;
+  return `${base}/verificar-email#email=${encodeURIComponent(email)}${withoutLogin ? "&equipa=1" : ""}`;
 }
 
 type Confirmed = { emailVerified: true; role: Role; loginEnabled: boolean };
@@ -108,7 +108,7 @@ export const verificationService = {
     });
     if (issued.status !== "issued") return issued.status;
 
-    const message = verificationEmail({ kind, name: issued.name, code, pageUrl: verificationPage(issued.email, kind === "employee"), validMinutes: CODE_VALID_MINUTES, loginEnabled: issued.loginEnabled, businessName: options.businessName });
+    const message = verificationEmail({ kind, name: issued.name, code, pageUrl: verificationPage(issued.email, kind === "employee" && !issued.loginEnabled), validMinutes: CODE_VALID_MINUTES, loginEnabled: issued.loginEnabled, businessName: options.businessName });
     const sent = await sendEmail({ to: issued.email, ...message, idempotencyKey: `email-verification/${id}` });
     if (sent) return "sent";
 

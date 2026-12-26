@@ -50,6 +50,8 @@ export async function POST(request: Request) {
         name,
         email,
         cashier,
+        // A cashier's email waits until the owner has seen the password and finished.
+        sendVerification: !cashier,
         ...(phone ? { phone } : {}),
         ...(specialty ? { specialty } : {}),
         ...(photo ? { imageUrl: photo } : {}),

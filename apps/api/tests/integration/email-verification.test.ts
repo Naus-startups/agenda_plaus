@@ -514,6 +514,23 @@ describe("funcionários", () => {
     expect((await login(employeeEmail, temporaryPassword)).status).toBe(200);
   });
 
+  it("com sendVerification: false o código só é enviado quando o dono conclui o cadastro", async () => {
+    const fx = await createBusinessFixture("A");
+    const response = await post("/professionals/invite", { businessId: fx.business.id, name: "Bruno", email: employeeEmail, cashier: true, sendVerification: false }, fx.owner.token);
+    expect(response.status).toBe(201);
+    expect(response.body.data).toMatchObject({ emailVerified: false, emailSent: false });
+    expect(response.body.data.temporaryPassword).toEqual(expect.any(String));
+    expect(outbox).toHaveLength(0);
+
+    const finished = await post(`/professionals/${response.body.data.professional.id}/resend-verification`, {}, fx.owner.token);
+    expect(finished.body.data).toEqual({ emailVerified: false, sent: true });
+    expect(outbox).toHaveLength(1);
+    // O operador de caixa segue para o login depois de confirmar.
+    expect(outbox[0].text).not.toContain("equipa=1");
+    expect((await confirm(codeOf(outbox[0]), employeeEmail)).status).toBe(200);
+    expect((await login(employeeEmail, response.body.data.temporaryPassword)).status).toBe(200);
+  });
+
   it("quem não é operador de caixa só confirma o e-mail: não recebe senha nem consegue ter sessão", async () => {
     const fx = await createBusinessFixture("A");
     const response = await post("/professionals/invite", { businessId: fx.business.id, name: "Bruno", email: employeeEmail, cashier: false }, fx.owner.token);

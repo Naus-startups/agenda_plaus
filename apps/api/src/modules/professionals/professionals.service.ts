@@ -119,7 +119,7 @@ export const professionalsService = {
       loginEnabled: input.cashier,
     });
 
-    const sent = await verificationService.send(professional.userId, "employee", { businessName: business.name });
+    const sent = input.sendVerification ? await verificationService.send(professional.userId, "employee", { businessName: business.name }) : null;
     return { professional: toProfessionalDTO(professional), temporaryPassword: input.cashier ? temporaryPassword : null, emailVerified: false, emailSent: sent === "sent" };
   },
 
