@@ -726,10 +726,10 @@ export default function TeamList({
 
       {editingMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-8 w-full max-w-lg rounded-2xl bg-white shadow-xl">
+          <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
             {/*HEADER */}
 
-            <div className="flex items-center justify-between border-b border-gray-100 p-6">
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-3">
               <div>
                 <h2 className="text-xl font-bold text-gray-950">
                   Editar profissional
@@ -753,7 +753,7 @@ export default function TeamList({
 
             {/*CAMPOS */}
 
-            <div className="max-h-[70vh] space-y-5 overflow-y-auto p-6">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
               {/* ERRO */}
 
               {error && (
@@ -765,7 +765,7 @@ export default function TeamList({
               {/*NOME */}
 
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label className="mb-1 block text-sm font-semibold text-gray-700">
                   Nome
                 </label>
 
@@ -774,14 +774,14 @@ export default function TeamList({
                   value={editName}
                   disabled={loadingId === editingMember.id}
                   onChange={(event) => setEditName(event.target.value)}
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-blue-500 disabled:bg-gray-100"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base outline-none transition sm:text-sm focus:border-blue-500 disabled:bg-gray-100"
                 />
               </div>
 
               {/*EMAIL */}
 
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label className="mb-1 block text-sm font-semibold text-gray-700">
                   Email
                 </label>
 
@@ -790,7 +790,7 @@ export default function TeamList({
                   value={editEmail}
                   disabled
                   readOnly
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-blue-500 disabled:bg-gray-100"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base outline-none transition sm:text-sm focus:border-blue-500 disabled:bg-gray-100"
                 />
 
                 <p className="mt-1.5 text-xs text-gray-500">
@@ -801,7 +801,7 @@ export default function TeamList({
               {/*TELEFONE */}
 
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label className="mb-1 block text-sm font-semibold text-gray-700">
                   Telefone
                 </label>
 
@@ -810,14 +810,14 @@ export default function TeamList({
                   value={editPhone}
                   disabled={loadingId === editingMember.id}
                   onChange={(event) => setEditPhone(event.target.value)}
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-blue-500 disabled:bg-gray-100"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base outline-none transition sm:text-sm focus:border-blue-500 disabled:bg-gray-100"
                 />
               </div>
 
               {/*ESPECIALIDADE */}
 
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label className="mb-1 block text-sm font-semibold text-gray-700">
                   Especialidade
                 </label>
 
@@ -826,7 +826,7 @@ export default function TeamList({
                   value={editSpecialty}
                   disabled={loadingId === editingMember.id}
                   onChange={(event) => setEditSpecialty(event.target.value)}
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-blue-500 disabled:bg-gray-100"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base outline-none transition sm:text-sm focus:border-blue-500 disabled:bg-gray-100"
                 />
               </div>
 
@@ -889,7 +889,7 @@ export default function TeamList({
 
             {/* BOTÕES */}
 
-            <div className="flex justify-end gap-3 border-t border-gray-100 p-6">
+            <div className="flex shrink-0 justify-end gap-3 border-t border-gray-100 px-5 py-3">
               <button
                 type="button"
                 disabled={loadingId === editingMember.id}

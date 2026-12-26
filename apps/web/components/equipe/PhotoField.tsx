@@ -59,15 +59,15 @@ export function PhotoField({ value, onChange, disabled, allowRemove = true }: Ph
 
   return (
     <div>
-      <label className="mb-2 block text-sm font-semibold text-gray-700">Foto</label>
+      <label className="mb-1 block text-sm font-semibold text-gray-700">Foto</label>
 
       <div className="flex items-center gap-4">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-50">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gray-50">
           {value ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={value} alt="Foto do profissional" className="h-full w-full object-cover" />
           ) : (
-            <UserRound size={30} className="text-gray-400" />
+            <UserRound size={22} className="text-gray-400" />
           )}
         </div>
 
@@ -76,7 +76,7 @@ export function PhotoField({ value, onChange, disabled, allowRemove = true }: Ph
             type="button"
             disabled={disabled}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
           >
             <Camera size={18} />
             {value ? "Trocar foto" : "Escolher foto"}
@@ -87,7 +87,7 @@ export function PhotoField({ value, onChange, disabled, allowRemove = true }: Ph
               type="button"
               disabled={disabled}
               onClick={() => onChange("")}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
             >
               <Trash2 size={18} />
               Remover
@@ -98,7 +98,7 @@ export function PhotoField({ value, onChange, disabled, allowRemove = true }: Ph
         <input ref={inputRef} type="file" accept={ACCEPTED_IMAGE_TYPES} className="hidden" onChange={handleFile} />
       </div>
 
-      <p className="mt-2 text-xs text-gray-500">{error || "Aparece na app, na página do espaço e ao escolher o profissional."}</p>
+      <p className="mt-1 text-xs text-gray-500">{error || "Aparece na app, na página do espaço e ao escolher o profissional."}</p>
     </div>
   );
 }

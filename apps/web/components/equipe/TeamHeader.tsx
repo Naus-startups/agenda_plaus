@@ -26,12 +26,12 @@ const STAFF_TYPES = [
   {
     cashier: true,
     title: "Operador de caixa",
-    description: "Entra no painel. A palavra-passe é gerada ao cadastrar, para lhe entregar, e funciona depois de ele confirmar o e-mail.",
+    description: "Entra no painel com uma palavra-passe gerada ao cadastrar.",
   },
   {
     cashier: false,
     title: "Funcionário normal",
-    description: "Não entra no painel e não tem palavra-passe. Só confirma o e-mail com o código que recebe.",
+    description: "Só confirma o e-mail. Não tem palavra-passe nem login.",
   },
 ];
 
@@ -404,14 +404,14 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-8 w-full max-w-lg rounded-2xl bg-white shadow-xl">
+          <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
             {/* 
                 HEADER DO MODAL
              */}
 
-            <div className="flex items-center justify-between border-b border-gray-100 p-6">
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50">
                   {createdPassword ? (
                     <KeyRound size={22} className="text-blue-600" />
                   ) : (
@@ -420,13 +420,13 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                 </div>
 
                 <div>
-                  <h2 className="text-xl font-bold text-gray-950">
+                  <h2 className="text-lg font-bold text-gray-950">
                     {createdPassword
                       ? "Funcionário cadastrado"
                       : "Novo profissional"}
                   </h2>
 
-                  <p className="mt-1 text-sm text-gray-500">
+                  <p className="text-xs text-gray-500">
                     {createdPassword
                       ? "As credenciais de acesso estão prontas."
                       : "Preencha todos os campos."}
@@ -450,14 +450,16 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
              */}
 
             {!createdPassword && (
-              <form onSubmit={handleSubmit} className="space-y-5 p-6">
-                {/* ERRO */}
+              <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+                {/* ERRO: fora da zona que rola, para se ver sempre */}
 
                 {error && (
-                  <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-medium text-red-700">
+                  <div className="mx-5 mt-3 shrink-0 rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
                     {error}
                   </div>
                 )}
+
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
 
                 {/* SUCESSO */}
 
@@ -467,12 +469,13 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                   </div>
                 )}
 
+                <div className="grid gap-3 sm:grid-cols-2">
                 {/* 
                     NOME
                  */}
 
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  <label className="mb-1 block text-sm font-semibold text-gray-700">
                     Nome
                   </label>
 
@@ -483,7 +486,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                     placeholder="Nome completo"
                     disabled={loading}
                     autoComplete="name"
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-blue-500 disabled:bg-gray-100"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base outline-none transition sm:text-sm focus:border-blue-500 disabled:bg-gray-100"
                   />
                 </div>
 
@@ -492,7 +495,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                  */}
 
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  <label className="mb-1 block text-sm font-semibold text-gray-700">
                     Email
                   </label>
 
@@ -503,7 +506,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                     placeholder="profissional@email.com"
                     disabled={loading}
                     autoComplete="email"
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-blue-500 disabled:bg-gray-100"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base outline-none transition sm:text-sm focus:border-blue-500 disabled:bg-gray-100"
                   />
                 </div>
 
@@ -512,7 +515,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                  */}
 
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  <label className="mb-1 block text-sm font-semibold text-gray-700">
                     Telefone
                   </label>
 
@@ -523,7 +526,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                     placeholder="+244 9XX XXX XXX"
                     disabled={loading}
                     autoComplete="tel"
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-blue-500 disabled:bg-gray-100"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base outline-none transition sm:text-sm focus:border-blue-500 disabled:bg-gray-100"
                   />
                 </div>
 
@@ -532,7 +535,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                  */}
 
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  <label className="mb-1 block text-sm font-semibold text-gray-700">
                     Especialidade
                   </label>
 
@@ -542,8 +545,10 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                     onChange={(event) => setSpecialty(event.target.value)}
                     placeholder={examples.specialty}
                     disabled={loading}
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-blue-500 disabled:bg-gray-100"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base outline-none transition sm:text-sm focus:border-blue-500 disabled:bg-gray-100"
                   />
+                </div>
+
                 </div>
 
                 {/* FOTO */}
@@ -553,15 +558,15 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                 {/* TIPO DE FUNCIONÁRIO */}
 
                 <fieldset disabled={loading}>
-                  <legend className="mb-2 block text-sm font-semibold text-gray-700">
+                  <legend className="mb-1 block text-sm font-semibold text-gray-700">
                     Tipo de funcionário
                   </legend>
 
-                  <div className="space-y-3">
+                  <div className="grid gap-2 sm:grid-cols-2">
                     {STAFF_TYPES.map((type) => (
                       <label
                         key={type.title}
-                        className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${
+                        className={`flex cursor-pointer items-start gap-2 rounded-xl border p-3 transition ${
                           cashier === type.cashier ? "border-blue-500 bg-blue-50" : "border-gray-200 bg-white hover:bg-gray-50"
                         }`}
                       >
@@ -570,28 +575,29 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                           name="staff-type"
                           checked={cashier === type.cashier}
                           onChange={() => setCashier(type.cashier)}
-                          className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-blue-600"
                         />
 
                         <span>
                           <span className="block text-sm font-semibold text-gray-800">{type.title}</span>
-                          <span className="mt-1 block text-xs leading-5 text-gray-500">{type.description}</span>
+                          <span className="mt-0.5 block text-xs leading-4 text-gray-500">{type.description}</span>
                         </span>
                       </label>
                     ))}
                   </div>
                 </fieldset>
+                </div>
 
                 {/* 
                     BOTÕES
                  */}
 
-                <div className="flex justify-end gap-3 border-t border-gray-100 pt-5">
+                <div className="flex shrink-0 justify-end gap-3 border-t border-gray-100 px-5 py-3">
                   <button
                     type="button"
                     disabled={loading}
                     onClick={closeModal}
-                    className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+                    className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
                   >
                     Cancelar
                   </button>
@@ -599,7 +605,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {loading ? "A cadastrar..." : "Cadastrar profissional"}
                   </button>
@@ -612,10 +618,10 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
              */}
 
             {createdPassword && (
-              <div className="p-6">
+              <div className="min-h-0 overflow-y-auto p-5">
                 {/* SUCESSO */}
 
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3">
                   <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100">
                       <Check size={22} className="text-emerald-600" />
@@ -637,8 +643,8 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                     CREDENCIAIS
                  */}
 
-                <div className="mt-5 rounded-2xl border border-gray-200 bg-gray-50 p-5">
-                  <div className="mb-5">
+                <div className="mt-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
+                  <div className="mb-3">
                     <p className="text-xs font-bold uppercase tracking-wide text-gray-500">
                       Credenciais de acesso
                     </p>
@@ -655,7 +661,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                       EMAIL
                     </label>
 
-                    <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-900">
+                    <div className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-900">
                       {createdEmail}
                     </div>
                   </div>
@@ -673,7 +679,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                           type={showCreatedPassword ? "text" : "password"}
                           value={createdPassword}
                           readOnly
-                          className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 pr-12 font-mono text-sm font-semibold text-gray-900 outline-none"
+                          className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 pr-12 font-mono text-sm font-semibold text-gray-900 outline-none"
                         />
 
                         <button
@@ -701,7 +707,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                       <button
                         type="button"
                         onClick={copyCreatedPassword}
-                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
+                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
                       >
                         {passwordCopied ? (
                           <>
@@ -727,7 +733,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
 
                 {verificationSent !== undefined && (
                   <div
-                    className={`mt-4 rounded-xl border p-4 text-xs leading-5 ${
+                    className={`mt-3 rounded-xl border p-3 text-xs leading-5 ${
                       verificationSent ? "border-blue-200 bg-blue-50 text-blue-800" : "border-red-200 bg-red-50 text-red-800"
                     }`}
                   >
@@ -737,7 +743,7 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                   </div>
                 )}
 
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
                   <p className="text-xs leading-5 text-amber-800">
                     <strong>Importante:</strong> esta é a palavra-passe definida
                     para este funcionário. Guarde-a ou entregue-a ao funcionário
@@ -750,11 +756,11 @@ export default function TeamHeader({ onMemberCreated }: TeamHeaderProps) {
                     CONCLUIR
                  */}
 
-                <div className="mt-6 flex justify-end border-t border-gray-100 pt-5">
+                <div className="mt-4 flex justify-end border-t border-gray-100 pt-3">
                   <button
                     type="button"
                     onClick={closeModal}
-                    className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
+                    className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary-hover"
                   >
                     Concluir
                   </button>
