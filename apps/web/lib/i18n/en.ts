@@ -227,7 +227,7 @@ export const en: Record<string, string> = {
   "Ex.: Barbearia Central": "E.g. Central Barbershop",
   "nome@exemplo.com": "name@example.com",
   "Pelo menos 8 caracteres.": "At least 8 characters.",
-  "Indique antes o nome do espaço.": "Enter the space name first.",
+  "Indique antes o nome do espaço e aceite os termos.": "Enter the space name and accept the terms first.",
   "A criar conta...": "Creating account...",
   "ou": "or",
   "e a": "and the",

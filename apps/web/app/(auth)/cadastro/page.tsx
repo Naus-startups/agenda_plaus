@@ -120,6 +120,12 @@ export default function CadastroPage() {
         );
         break;
 
+      case "terms_required":
+        setErrorMessage(
+          "É necessário aceitar os Termos de utilização e a Política de privacidade.",
+        );
+        break;
+
       case "company_too_long":
         setErrorMessage("O nome do espaço é demasiado longo.");
         break;
@@ -347,6 +353,16 @@ export default function CadastroPage() {
       return;
     }
 
+    /* TERMOS*/
+
+    if (!acceptedTerms) {
+      setErrorMessage(
+        "É necessário aceitar os Termos de utilização e a Política de privacidade.",
+      );
+
+      return;
+    }
+
     /* PASSO SEGUINTE: TIPO DE ESPAÇO */
 
     setVia("google");
@@ -368,7 +384,7 @@ export default function CadastroPage() {
 
     const googleUrl = `/api/auth/google?mode=register&company=${encodeURIComponent(
       normalizedCompany,
-    )}&category=${encodeURIComponent(category)}`;
+    )}&category=${encodeURIComponent(category)}&terms=accepted`;
 
     window.location.href = googleUrl;
   }
@@ -510,7 +526,7 @@ export default function CadastroPage() {
           <GoogleButton onClick={handleGoogleRegister} disabled={busy}>
             Continuar com Google
           </GoogleButton>
-          <p className="mt-2 text-[13px] text-[var(--subtle)]">Indique antes o nome do espaço.</p>
+          <p className="mt-2 text-[13px] text-[var(--subtle)]">Indique antes o nome do espaço e aceite os termos.</p>
 
           <p className="mt-8 text-sm text-[var(--muted)]">
             Já tem uma conta?{" "}

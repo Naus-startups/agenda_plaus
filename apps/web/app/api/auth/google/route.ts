@@ -16,6 +16,9 @@ export async function GET(request: NextRequest) {
     if (pending.company.length < 2 || pending.company.length > 120) {
       return NextResponse.redirect(googleErrorUrl(request, mode, pending.company ? "company_invalid" : "company_required"));
     }
+    if (params.get("terms") !== "accepted") {
+      return NextResponse.redirect(googleErrorUrl(request, mode, "terms_required"));
+    }
   }
 
   try {
