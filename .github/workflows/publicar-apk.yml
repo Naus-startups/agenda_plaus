@@ -1,0 +1,39 @@
+name: Publicar APK
+
+# Guarda o APK do EAS (que o apaga ao fim de 14 dias) numa Release, onde não expira.
+# O site usa sempre .../releases/latest/download/agenda-plus.apk, por isso não muda.
+#
+# Numa build nova, com o link do ficheiro .apk do EAS:
+#   git tag -a apk-AAAA-MM-DD -m "https://expo.dev/artifacts/eas/....apk"
+#   git push origin apk-AAAA-MM-DD
+on:
+  push:
+    tags: ["apk-*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Descarregar do EAS e verificar
+        run: |
+          set -euo pipefail
+          sha=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)
+          url=$(gh api "repos/$GH_REPO/git/tags/$sha" --jq .message | head -n 1 | tr -d '\r')
+          [[ "$url" =~ ^https://expo\.dev/artifacts/eas/[A-Za-z0-9_-]+\.apk$ ]] || { echo "A mensagem da tag tem de ser o link .apk do EAS."; exit 1; }
+          curl -fsSL --retry 5 --retry-all-errors -o agenda-plus.apk "$url"
+          unzip -tq agenda-plus.apk
+          unzip -l agenda-plus.apk | grep -q ' AndroidManifest.xml$'
+          sha256sum agenda-plus.apk | tee sha256.txt
+      - name: Criar a Release
+        run: |
+          set -euo pipefail
+          printf 'Instalador Android da app Agenda+.\n\nSHA-256: `%s`\n' "$(cut -d' ' -f1 sha256.txt)" > notas.md
+          gh release create "$TAG" agenda-plus.apk --verify-tag --latest --title "Agenda+ para Android ($TAG)" --notes-file notas.md
