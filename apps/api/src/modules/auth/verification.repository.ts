@@ -25,7 +25,9 @@ export async function markEmailVerified(tx: Prisma.TransactionClient, userId: st
 
   const pending = await tx.pendingBusiness.findUnique({ where: { userId } });
   if (pending) {
-    await tx.business.create({ data: { ownerId: userId, name: pending.name, category: pending.category } });
+    // The phone given at sign-up starts as the space's too; the owner can change it in Configurações.
+    const { phone } = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { phone: true } });
+    await tx.business.create({ data: { ownerId: userId, name: pending.name, category: pending.category, phone } });
     await tx.user.update({ where: { id: userId }, data: { role: "OWNER" } });
     await tx.pendingBusiness.delete({ where: { userId } });
   }

@@ -9,6 +9,7 @@ import { AuthHeader, AuthShell } from "@/components/auth/AuthShell";
 import { AuthButton, Divider, FormAlert, GoogleButton, PasswordField, TextField } from "@/components/auth/fields";
 import { TurnstileDialog, turnstileEnabled } from "@/components/auth/Turnstile";
 import { categoryImage } from "@/lib/category-images";
+import { isValidPhone } from "@/lib/phone";
 
 type RegisterResponse = {
   success?: boolean;
@@ -30,6 +31,8 @@ export default function CadastroPage() {
   const [via, setVia] = useState<"email" | "google">("email");
 
   const [email, setEmail] = useState("");
+
+  const [phone, setPhone] = useState("");
 
   const [password, setPassword] = useState("");
 
@@ -122,6 +125,10 @@ export default function CadastroPage() {
         );
         break;
 
+      case "phone_invalid":
+        setErrorMessage("O número de telefone não é válido.");
+        break;
+
       case "terms_required":
         setErrorMessage(
           "É necessário aceitar os Termos de utilização e a Política de privacidade.",
@@ -174,6 +181,7 @@ export default function CadastroPage() {
     if (
       !normalizedCompany ||
       !normalizedEmail ||
+      !phone.trim() ||
       !password ||
       !confirmPassword
     ) {
@@ -190,6 +198,14 @@ export default function CadastroPage() {
 
     if (normalizedCompany.length > 120) {
       setErrorMessage("O nome do espaço é demasiado longo.");
+
+      return;
+    }
+
+    /* TELEFONE */
+
+    if (!isValidPhone(phone.trim())) {
+      setErrorMessage("O número de telefone não é válido.");
 
       return;
     }
@@ -273,6 +289,8 @@ export default function CadastroPage() {
           category,
 
           email: normalizedEmail,
+
+          phone: phone.trim(),
 
           password,
 
@@ -380,6 +398,14 @@ export default function CadastroPage() {
       return;
     }
 
+    /* TELEFONE */
+
+    if (!isValidPhone(phone.trim())) {
+      setErrorMessage("O número de telefone não é válido.");
+
+      return;
+    }
+
     /* TERMOS*/
 
     if (!acceptedTerms) {
@@ -411,7 +437,7 @@ export default function CadastroPage() {
 
     const googleUrl = `/api/auth/google?mode=register&company=${encodeURIComponent(
       normalizedCompany,
-    )}&category=${encodeURIComponent(category)}&terms=accepted`;
+    )}&category=${encodeURIComponent(category)}&phone=${encodeURIComponent(phone.trim())}&terms=accepted`;
 
     window.location.href = googleUrl;
   }
@@ -481,6 +507,22 @@ export default function CadastroPage() {
               disabled={busy}
             />
 
+            <TextField
+              id="phone"
+              label="Telefone"
+              type="tel"
+              value={phone}
+              onChange={(event) => {
+                setPhone(event.target.value);
+                clearError();
+              }}
+              placeholder="+244 923 000 000"
+              autoComplete="tel"
+              inputMode="tel"
+              maxLength={40}
+              disabled={busy}
+            />
+
             <PasswordField
               id="password"
               label="Palavra-passe"
@@ -541,7 +583,7 @@ export default function CadastroPage() {
           <GoogleButton onClick={handleGoogleRegister} disabled={busy}>
             Continuar com Google
           </GoogleButton>
-          <p className="mt-2 text-[13px] text-[var(--subtle)]">Indique antes o nome do espaço e aceite os termos.</p>
+          <p className="mt-2 text-[13px] text-[var(--subtle)]">Indique antes o nome do espaço e o telefone, e aceite os termos.</p>
 
           <p className="mt-8 text-sm text-[var(--muted)]">
             Já tem uma conta?{" "}

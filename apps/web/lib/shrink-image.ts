@@ -15,6 +15,10 @@ export async function shrinkImage(file: File, { maxSide = MAX_IMAGE_SIDE, qualit
 
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Não foi possível preparar a imagem.");
+  // JPEG has no transparency: without this, a transparent PNG (most logos) gets a black
+  // background, and a dark logo disappears into it.
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
 

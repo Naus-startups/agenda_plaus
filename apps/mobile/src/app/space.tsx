@@ -433,6 +433,7 @@ const SpaceScreen = () => {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
           <PhotoCarousel
             photos={photos}
+            logo={business.logoUrl}
             name={business.name}
             location={business.address ?? t(business.category)}
             likes={likes}

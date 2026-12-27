@@ -38,14 +38,17 @@ function toHoursForm(hours: BusinessHoursEntryDTO[]) {
   };
 }
 
-// email, slotInterval and rules have no equivalent in the API's Business, so they are
-// always returned empty/default and ignored on save.
+// slotInterval and rules have no equivalent in the API's Business, so they are always
+// returned empty/default and ignored on save. The email is the owner's account email, only
+// shown here. A space whose phone was never set shows the one of the owner's account; one
+// the owner cleared ("") stays empty.
 async function businessPayload(businessId: string) {
   const query = `businessId=${businessId}`;
   const count = (list: Promise<unknown[]>) => list.then((items) => items.length).catch(() => 0);
 
-  const [business, hours, clients, professionals, services, appointments] = await Promise.all([
+  const [business, account, hours, clients, professionals, services, appointments] = await Promise.all([
     apiCall<BusinessDTO>(`/businesses/${businessId}`),
+    apiCall<UserDTO>("/users/me"),
     apiCall<BusinessHoursEntryDTO[]>(`/businesses/${businessId}/hours`),
     count(apiCall<WalkInClientDTO[]>(`/clients/walk-in?${query}`)),
     count(apiCall<ProfessionalDTO[]>(`/professionals?${query}`)),
@@ -62,8 +65,8 @@ async function businessPayload(businessId: string) {
       name: business.name,
       // Empty when the space has none yet (created before the type was asked at signup).
       category: matchBusinessCategory(business.category) ?? "",
-      email: "",
-      phone: business.phone ?? "",
+      email: account.email,
+      phone: business.phone ?? account.phone ?? "",
       address: business.address ?? "",
       provincia: business.provincia ?? "",
       municipio: business.municipio ?? "",

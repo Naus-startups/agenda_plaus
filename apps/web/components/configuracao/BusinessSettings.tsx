@@ -139,13 +139,11 @@ export function BusinessSettings({ business, setBusiness }: BusinessSettingsProp
                 E-mail
               </label>
 
-              <input
-                type="email"
-                value={business.email}
-                onChange={(e) => updateField("email", e.target.value)}
-                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
-                placeholder="contato@empresa.com"
-              />
+              <p className="flex h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 text-sm text-[var(--muted)]">
+                <span className="truncate">{business.email}</span>
+              </p>
+
+              <p className="mt-2 text-xs text-[var(--muted)]">É o e-mail com que entra na conta.</p>
             </div>
           </div>
         </div>

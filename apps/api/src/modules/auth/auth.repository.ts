@@ -81,13 +81,14 @@ export const authRepository = {
   },
 
   // A Google sign-up from the dashboard: the owner and their first business are created
-  // together, so a failure never leaves an account that can't open the dashboard.
-  createOwnerWithBusiness(data: { name: string; email: string; passwordHash: string; avatarUrl?: string; emailVerifiedAt: Date; company: string; category: string }) {
+  // together, so a failure never leaves an account that can't open the dashboard. The phone
+  // given is both the owner's and, until they change it, the space's.
+  createOwnerWithBusiness(data: { name: string; email: string; passwordHash: string; avatarUrl?: string; emailVerifiedAt: Date; company: string; category: string; phone?: string }) {
     const { company, category, ...user } = data;
     return prisma.$transaction(async (tx) => {
       await releaseAbandonedEmail(tx, user.email);
       return tx.user.create({
-        data: { ...user, emailVerified: true, role: "OWNER", ownedBusinesses: { create: { name: company, category } } },
+        data: { ...user, emailVerified: true, role: "OWNER", ownedBusinesses: { create: { name: company, category, phone: user.phone } } },
       });
     });
   },

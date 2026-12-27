@@ -618,7 +618,7 @@ describe("funcionários", () => {
 
 describe("criação de espaços", () => {
   it("o espaço pedido no registo só é criado quando o e-mail é verificado, e uma única vez", async () => {
-    const response = await register({ company: "Barbearia Central", category: "Barbearia" });
+    const response = await register({ company: "Barbearia Central", category: "Barbearia", phone: "+244 923 111 222" });
     expect(response.status).toBe(201);
     expect(await prisma.business.count()).toBe(0);
     expect((await userByEmail()).role).toBe("CUSTOMER");
@@ -630,7 +630,7 @@ describe("criação de espaços", () => {
     await confirm(code);
     const businesses = await prisma.business.findMany();
     expect(businesses).toHaveLength(1);
-    expect(businesses[0]).toMatchObject({ name: "Barbearia Central", category: "Barbearia", ownerId: (await userByEmail()).id });
+    expect(businesses[0]).toMatchObject({ name: "Barbearia Central", category: "Barbearia", phone: "+244 923 111 222", ownerId: (await userByEmail()).id });
     expect(await prisma.pendingBusiness.count()).toBe(0);
 
     const session = (await login()).body.data;
@@ -728,9 +728,10 @@ describe("endereço preso numa conta nunca confirmada", () => {
     Object.assign(env, { GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "segredo", WEB_URL: "http://localhost:3001" });
 
     expect((await post("/auth/google", { code: "c", redirectUri, mode: "login" })).body.error.code).toBe("EMAIL_NOT_VERIFIED");
-    const response = await post("/auth/google", { code: "c", redirectUri, mode: "register", company: "Spa", category: "SPA" });
+    const response = await post("/auth/google", { code: "c", redirectUri, mode: "register", company: "Spa", category: "SPA", phone: "923111222" });
     expect(response.status).toBeLessThan(300);
-    expect(response.body.data.user).toMatchObject({ emailVerified: true, role: "OWNER" });
+    expect(response.body.data.user).toMatchObject({ emailVerified: true, role: "OWNER", phone: "923111222" });
+    expect(await prisma.business.findFirst({ where: { ownerId: response.body.data.user.id } })).toMatchObject({ name: "Spa", phone: "923111222" });
     expect(response.body.data.user.id).not.toBe(first.user.id);
     expect((await login(EMAIL, PASSWORD)).status).toBe(401);
   });

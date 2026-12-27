@@ -1,15 +1,17 @@
 import { matchBusinessCategory } from "@slotix/types";
 import { apiProxyFetch } from "@/lib/api-proxy";
 import { writePendingVerification } from "@/lib/email-verification";
+import { isValidPhone } from "@/lib/phone";
 
 // Creates the account and nothing else: there is no session until the email is verified. The
 // space's name and type go along with the registration; the API keeps them and creates the
 // space (and the OWNER role) when the person confirms the address.
 export async function POST(request: Request) {
-  const { company, email, password, category, turnstileToken } = (await request.json()) as {
+  const { company, email, password, category, turnstileToken, ...body } = (await request.json()) as {
     company: string;
     email: string;
     password: string;
+    phone?: string;
     category?: string;
     turnstileToken?: string;
   };
@@ -19,10 +21,15 @@ export async function POST(request: Request) {
     return Response.json({ error: "Escolha o tipo do seu espaço.", code: "CATEGORY_REQUIRED" }, { status: 400 });
   }
 
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  if (!isValidPhone(phone)) {
+    return Response.json({ error: "O número de telefone não é válido.", code: "PHONE_INVALID" }, { status: 400 });
+  }
+
   const response = await apiProxyFetch("/auth/register", {
     method: "POST",
     // The form only asks for the space's name; the API requires an account name, so it is used for both.
-    body: JSON.stringify({ name: company, email, password, company, category: businessCategory, turnstileToken }),
+    body: JSON.stringify({ name: company, email, password, phone, company, category: businessCategory, turnstileToken }),
   }).catch(() => null);
   const json = response ? await response.json().catch(() => null) : null;
 
@@ -40,14 +47,14 @@ export async function POST(request: Request) {
   // created here, as it always was. Lets this dashboard be published before the API; can go
   // once every API in use verifies emails.
   if (typeof json.data.accessToken === "string") {
-    return createBusinessWithSession(json.data.accessToken, { name: company, category: businessCategory });
+    return createBusinessWithSession(json.data.accessToken, { name: company, category: businessCategory, phone });
   }
 
   await writePendingVerification(json.data.verificationToken);
   return Response.json({ redirectTo: json.data.emailSent ? "/verificar-email" : "/verificar-email?envio=falhou" }, { status: 201 });
 }
 
-async function createBusinessWithSession(accessToken: string, business: { name: string; category: string }): Promise<Response> {
+async function createBusinessWithSession(accessToken: string, business: { name: string; category: string; phone: string }): Promise<Response> {
   // Retried on a server-side failure: giving up leaves an account with no business, which
   // can't sign in to the dashboard and can't register again with that email.
   for (let attempt = 0; attempt < 3; attempt++) {

@@ -307,8 +307,8 @@ export function UpcomingAppointmentCard({ item, onPress }: { item: UpcomingAppoi
               </View>
             </View>
 
-            {item.business?.imageUrl ? (
-              <Image source={{ uri: item.business.imageUrl }} style={styles.thumb} contentFit="cover" transition={200} />
+            {item.business?.logoUrl || item.business?.imageUrl ? (
+              <Image source={{ uri: item.business.logoUrl ?? item.business.imageUrl ?? undefined }} style={styles.thumb} contentFit="cover" transition={200} />
             ) : (
               <Ionicons name="chevron-forward" size={20} color="rgba(255,255,255,0.8)" />
             )}

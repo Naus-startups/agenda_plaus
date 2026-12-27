@@ -15,6 +15,7 @@ import { BlurView } from "expo-blur";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { SpaceLogo } from "@/components/SpaceCards";
 import { useT } from "@/i18n";
 
 import type { ScrollViewInstance } from "react-native";
@@ -23,6 +24,7 @@ const SLIDE_MS = 4500;
 
 interface PhotoCarouselProps {
   photos: string[];
+  logo: string | null;
   name: string;
   location: string | null;
   // A avaliação do espaço: quantas pessoas o têm nos favoritos.
@@ -40,7 +42,7 @@ interface PhotoCarouselProps {
  * - Avança sozinho; as barras no fundo enchem-se como um temporizador. Enquanto a
  *   pessoa arrasta, o avanço automático pára e recomeça quando larga.
  */
-export function PhotoCarousel({ photos, name, location, likes, favorite, onFavorite }: PhotoCarouselProps) {
+export function PhotoCarousel({ photos, logo, name, location, likes, favorite, onFavorite }: PhotoCarouselProps) {
   const t = useT();
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
@@ -171,6 +173,7 @@ export function PhotoCarousel({ photos, name, location, likes, favorite, onFavor
       ) : null}
 
       <View style={styles.bottom} pointerEvents="none">
+        {logo ? <SpaceLogo uri={logo} style={styles.logo} /> : null}
         <View style={styles.bottomText}>
           {location ? (
             <Text style={styles.location} numberOfLines={1}>
@@ -260,6 +263,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
+  },
+  logo: {
+    width: 64,
+    height: 64,
+    borderRadius: 16,
+    marginRight: 12,
   },
   bottomText: {
     flex: 1,

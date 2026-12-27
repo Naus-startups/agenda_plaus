@@ -248,8 +248,8 @@ export default function BookingServiceScreen() {
               style={styles.spaceGradient}
             >
               {/* O logótipo do espaço onde se está a marcar */}
-              {business.imageUrl ? (
-                <Image source={{ uri: business.imageUrl }} style={styles.spaceLogo} />
+              {business.logoUrl || business.imageUrl ? (
+                <Image source={{ uri: business.logoUrl ?? business.imageUrl ?? undefined }} style={styles.spaceLogo} />
               ) : (
                 <View style={styles.spaceIcon}>
                   <Ionicons name="storefront" size={18} color={tc.fg(COLORS.gold)} />

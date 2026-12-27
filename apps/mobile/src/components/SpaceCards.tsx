@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -47,6 +47,15 @@ function usePressScale(to = 0.97) {
   const spring = (toValue: number) =>
     Animated.spring(scale, { toValue, useNativeDriver: true, speed: 40, bounciness: toValue === 1 ? 6 : 0 }).start();
   return { scale, onPressIn: () => spring(to), onPressOut: () => spring(1) };
+}
+
+/* A logo do espaço, inteira (sem cortes) sobre fundo branco. */
+export function SpaceLogo({ uri, style }: { uri: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.logo, style]}>
+      <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain" transition={200} />
+    </View>
+  );
 }
 
 function Placeholder({ size = 34 }: { size?: number }) {
@@ -123,6 +132,8 @@ export function HeroSpaceCard({
           <Animated.View style={[styles.heroImage, parallax ? { transform: [{ translateX: parallax }] } : null]}>
             <Image source={{ uri: space.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
           </Animated.View>
+        ) : space.logoUrl ? (
+          <SpaceLogo uri={space.logoUrl} style={StyleSheet.absoluteFill} />
         ) : (
           <Placeholder size={44} />
         )}
@@ -145,6 +156,7 @@ export function HeroSpaceCard({
         </View>
 
         <View style={styles.heroBottom}>
+          {space.imageUrl && space.logoUrl ? <SpaceLogo uri={space.logoUrl} style={styles.heroLogo} /> : null}
           {space.category ? <Text style={styles.heroCategory}>{t(space.category).toUpperCase()}</Text> : null}
           <Text style={styles.heroTitle} numberOfLines={2}>
             {space.name}
@@ -184,9 +196,12 @@ export function SpaceTile({
         <View style={[styles.tileImage, { height: width * 0.72 }]}>
           {space.imageUrl ? (
             <Image source={{ uri: space.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
+          ) : space.logoUrl ? (
+            <SpaceLogo uri={space.logoUrl} style={StyleSheet.absoluteFill} />
           ) : (
             <Placeholder />
           )}
+          {space.imageUrl && space.logoUrl ? <SpaceLogo uri={space.logoUrl} style={styles.tileLogo} /> : null}
           <View style={styles.tileFavorite}>
             <FavoriteButton favorite={favorite} onPress={onFavorite} glass />
           </View>
@@ -249,7 +264,9 @@ export function SpaceRow({
             <Text style={[styles.rowRank, { color: rank <= 3 ? colors.text : colors.textTertiary }]}>{rank}</Text>
           ) : null}
           <View style={styles.rowImage}>
-            {space.imageUrl ? (
+            {space.logoUrl ? (
+              <SpaceLogo uri={space.logoUrl} style={StyleSheet.absoluteFill} />
+            ) : space.imageUrl ? (
               <Image source={{ uri: space.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
             ) : (
               <Placeholder size={22} />
@@ -310,7 +327,9 @@ export function SpaceListCard({
         ]}
       >
         <View style={styles.listCardImage}>
-          {space.imageUrl ? (
+          {space.logoUrl ? (
+            <SpaceLogo uri={space.logoUrl} style={StyleSheet.absoluteFill} />
+          ) : space.imageUrl ? (
             <Image source={{ uri: space.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
           ) : (
             <Placeholder size={26} />
@@ -393,6 +412,25 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
 }
 
 const styles = StyleSheet.create({
+  logo: {
+    overflow: 'hidden',
+    borderCurve: 'continuous',
+    backgroundColor: '#FFFFFF',
+  },
+  heroLogo: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    marginBottom: 6,
+  },
+  tileLogo: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+  },
   placeholder: {
     alignItems: 'center',
     justifyContent: 'center',

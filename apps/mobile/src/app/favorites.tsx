@@ -24,7 +24,7 @@ import { normalizeText } from "@slotix/types";
 import { Skeleton } from "@/components/HomeWidgets";
 import { useIOSColors } from "@/components/ios";
 import { CircleButton, CollapsingTopBar, Reveal } from "@/components/ScreenChrome";
-import { RowGroup, STAR_COLOR, SpaceRow, placeText } from "@/components/SpaceCards";
+import { RowGroup, STAR_COLOR, SpaceLogo, SpaceRow, placeText } from "@/components/SpaceCards";
 import { Typography } from "@/constants/theme";
 import { tapFeedback } from "@/services/haptics";
 import { useFavorites } from "../contexts/FavoritesContext";
@@ -101,6 +101,7 @@ function FavoriteCard({
         </View>
 
         <View style={styles.cardBottom}>
+          {space.imageUrl && space.logoUrl ? <SpaceLogo uri={space.logoUrl} style={styles.cardLogo} /> : null}
           {space.category ? <Text style={styles.cardCategory}>{t(space.category).toUpperCase()}</Text> : null}
           <Text style={styles.cardTitle} numberOfLines={2}>
             {space.name}
@@ -511,6 +512,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.12)",
+  },
+  cardLogo: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    marginBottom: 6,
   },
   cardBottom: {
     padding: 12,
