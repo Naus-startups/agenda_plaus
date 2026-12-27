@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Animated,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,6 +16,7 @@ import {
   type TextInputProps,
   type LayoutChangeEvent,
   type ScrollViewInstance,
+  type ViewInstance,
   type TextInputInstance,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -50,9 +52,30 @@ const MAX_WIDTH = 540;
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Espaço que se deixa por baixo do campo onde se escreve: chega para ver o campo seguinte.
+const FIELD_MARGIN = 64;
+
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    // O Android só avisa depois de o teclado abrir ou fechar.
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", () => setOpen(true));
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  return open;
+}
+
 export function AuthScreen({ initialMode }: { initialMode: SocialMode }) {
   const colors = useIOSColors();
   const isDark = useColorScheme() === "dark";
+  const keyboardOpen = useKeyboardOpen();
 
   const initialPage = PAGES.indexOf(initialMode);
   const [width, setWidth] = useState(0);
@@ -141,11 +164,11 @@ export function AuthScreen({ initialMode }: { initialMode: SocialMode }) {
       <BlueBackdrop />
 
       <SafeAreaView style={styles.flex} edges={["top"]}>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <KeyboardAvoidingView style={styles.flex} behavior="padding">
           <View style={styles.column} onLayout={onLayout}>
-            <Animated.View style={rise(0)}>
-              <Header progress={progress} />
-            </Animated.View>
+            {/* Com o teclado aberto o topo recolhe: num telefone pequeno, ou com um teclado alto,
+                não sobrava espaço para os campos. */}
+            <Animated.View style={rise(0)}>{keyboardOpen ? null : <Header progress={progress} />}</Animated.View>
 
             <Animated.View style={[styles.sheet, { backgroundColor: colors.background }, rise(1, 60)]}>
               <View style={[styles.grabber, { backgroundColor: colors.textTertiary }]} />
@@ -373,7 +396,7 @@ function usePasswordToggle() {
     </Pressable>
   );
 
-  return { visible, toggle };
+  return { visible, toggle, hide: () => setVisible(false) };
 }
 
 function LoginForm({ active, onSwitchMode }: { active: boolean; onSwitchMode: (mode: SocialMode) => void }) {
@@ -441,7 +464,7 @@ function LoginForm({ active, onSwitchMode }: { active: boolean; onSwitchMode: (m
   };
 
   return (
-    <PageScroll>
+    <PageScroll active={active}>
       <View importantForAccessibility={active ? "auto" : "no-hide-descendants"} accessibilityElementsHidden={!active}>
         <GroupedSection error={error} style={styles.loginFields}>
           <AuthField
@@ -509,6 +532,8 @@ function LoginForm({ active, onSwitchMode }: { active: boolean; onSwitchMode: (m
 type Field = "name" | "email" | "phone" | "password" | "confirmPassword";
 type Errors = Partial<Record<Field, string>>;
 
+const EMPTY_VALUES: Record<Field, string> = { name: "", email: "", phone: "", password: "", confirmPassword: "" };
+
 function validate(values: Record<Field, string>): Errors {
   const errors: Errors = {};
   const name = values.name.trim();
@@ -538,17 +563,11 @@ function RegisterForm({ active, onSwitchMode }: { active: boolean; onSwitchMode:
   const router = useRouter();
   const colors = useIOSColors();
 
-  const [values, setValues] = useState<Record<Field, string>>({
-    name: "",
-    email: "",
-    phone: "",
-    password: "",
-    confirmPassword: "",
-  });
+  const [values, setValues] = useState(EMPTY_VALUES);
   const [errors, setErrors] = useState<Errors>({});
   const [loading, setLoading] = useState(false);
   const [socialBusy, setSocialBusy] = useState(false);
-  const { visible: showPassword, toggle } = usePasswordToggle();
+  const { visible: showPassword, toggle, hide: hidePassword } = usePasswordToggle();
 
   const emailRef = useRef<TextInputInstance>(null);
   const phoneRef = useRef<TextInputInstance>(null);
@@ -578,6 +597,13 @@ function RegisterForm({ active, onSwitchMode }: { active: boolean; onSwitchMode:
         password: values.password,
       });
 
+      // Conta criada: o formulário fica vazio, para os dados (e a palavra-passe) não estarem
+      // lá ao voltar. Se falhar, ficam, para não ter de escrever tudo outra vez.
+      Keyboard.dismiss();
+      setValues(EMPTY_VALUES);
+      setErrors({});
+      hidePassword();
+
       // Só entra na app depois de confirmar o e-mail com o código. Por baixo fica a página de
       // entrar, que é para onde se volta.
       onSwitchMode("login");
@@ -605,7 +631,7 @@ function RegisterForm({ active, onSwitchMode }: { active: boolean; onSwitchMode:
   const passwordError = errors.password ?? errors.confirmPassword;
 
   return (
-    <PageScroll>
+    <PageScroll active={active}>
       <View importantForAccessibility={active ? "auto" : "no-hide-descendants"} accessibilityElementsHidden={!active}>
         <GroupedSection header={t("Os seus dados")} error={accountError}>
           <AuthField
@@ -731,18 +757,43 @@ const AuthField = forwardRef<TextInputInstance, TextInputProps & { invalid?: boo
   },
 );
 
-function PageScroll({ children }: { children: React.ReactNode }) {
+function PageScroll({ active, children }: { active: boolean; children: React.ReactNode }) {
   // A folha vai até ao fundo do ecrã; o fim do conteúdo fica acima do indicador de início.
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const contentRef = useRef<ViewInstance>(null);
+  const offset = useRef(0);
+
+  // A área visível muda sempre que o teclado abre, fecha ou muda de altura (emojis, sugestões,
+  // outro teclado). De cada vez, o campo onde se está a escrever volta a ficar à vista.
+  const revealFocusedField = (event: LayoutChangeEvent) => {
+    const visible = event.nativeEvent.layout.height;
+    const input = TextInput.State.currentlyFocusedInput();
+    if (!active || !input || !contentRef.current) return;
+
+    input.measureLayout(contentRef.current, (_x, y, _width, height) => {
+      const lowest = y + height + FIELD_MARGIN - visible;
+      if (offset.current < lowest) scrollRef.current?.scrollTo({ y: Math.min(lowest, y), animated: true });
+      else if (offset.current > y) scrollRef.current?.scrollTo({ y, animated: true });
+    });
+  };
 
   return (
     <ScrollView
+      ref={scrollRef}
+      onLayout={revealFocusedField}
+      onScroll={(event) => {
+        offset.current = event.nativeEvent.contentOffset.y;
+      }}
+      scrollEventThrottle={16}
       contentContainerStyle={[styles.page, { paddingBottom: 32 + insets.bottom }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
       showsVerticalScrollIndicator={false}
     >
-      {children}
+      <View ref={contentRef} collapsable={false}>
+        {children}
+      </View>
     </ScrollView>
   );
 }

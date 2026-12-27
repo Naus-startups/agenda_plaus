@@ -8,7 +8,6 @@ import {
   Animated,
   Image,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -411,7 +410,7 @@ export default function PersonalInfoScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle={tc.dark ? "light-content" : "dark-content"} />
 
-      <KeyboardAvoidingView style={styles.keyboardView} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.keyboardView} behavior="padding">
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"

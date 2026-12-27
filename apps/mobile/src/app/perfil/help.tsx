@@ -3,7 +3,6 @@ import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -203,7 +202,7 @@ export default function HelpScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle={tc.dark ? "light-content" : "dark-content"} />
 
-      <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.container} behavior="padding">
         {/* HEADER */}
 
         <View style={styles.header}>
