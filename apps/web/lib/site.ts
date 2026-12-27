@@ -64,15 +64,14 @@ export const PRODUCT_DESCRIPTION =
 
 /*
  * O instalador Android (APK) da app Agenda+ dos clientes (onde marcam), não do painel.
- * Por omissão é o artefacto da build "preview" do EAS (7a6e1448…, 27/12/2026), que o EAS apaga a
- * 10/01/2027: antes disso, passar o ficheiro para um sítio permanente. Com ~103 MB não
- * cabe no repositório (o GitHub recusa ficheiros acima de 100 MB). Numa build nova, trocar este
- * link ou definir NEXT_PUBLIC_ANDROID_APK_URL na Vercel.
+ * É o ficheiro da Release mais recente do GitHub, que não expira (no EAS é apagado ao fim de 14
+ * dias). Numa build nova não se mexe aqui: publica-se uma Release com uma tag apk-…, como explica
+ * .github/workflows/publicar-apk.yml. Outra Release marcada como "latest" sem o APK parte o link.
  * Aparece na barra das páginas públicas, na secção "A app do cliente" e em /app-do-cliente.
  */
 export const ANDROID_APK_URL =
   process.env.NEXT_PUBLIC_ANDROID_APK_URL ||
-  "https://expo.dev/artifacts/eas/wshmbudw2SW9UjT7y1hDjm9umo8aCNkWQBE3zVQJwHg.apk";
+  "https://github.com/Naus-startups/agenda_plaus/releases/latest/download/agenda-plus.apk";
 
 /*
  * As funcionalidades do painel, para a secção "Funcionalidades" da página inicial e para o
