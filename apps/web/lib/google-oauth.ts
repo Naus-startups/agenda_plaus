@@ -11,7 +11,6 @@ export interface GoogleOAuthPending {
   mode: "login" | "register";
   company?: string;
   category?: string;
-  phone?: string;
 }
 
 // Must be identical in both steps and match a redirect URI authorised in Google Cloud.

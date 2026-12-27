@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import { loginSchema as credentialsSchema, newPassword, registerSchema as accountSchema } from "@slotix/validation";
 import { TURNSTILE_TOKEN_MAX } from "../../shared/turnstile";
-import { phone } from "../../shared/validation/fields";
 
 export { refreshSchema } from "@slotix/validation";
 
@@ -63,8 +62,6 @@ export const googleAuthSchema = z.object({
   mode: z.enum(["login", "register"]),
   company: z.string().trim().min(2).max(120).optional(),
   category: z.string().max(60).optional(),
-  // Google doesn't share a phone number: the sign-up form asks for it.
-  phone: phone.optional(),
 });
 
 export type GoogleUrlQuery = z.infer<typeof googleUrlQuerySchema>;

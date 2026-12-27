@@ -88,7 +88,7 @@ async function signInByVerifiedEmail(
   profile: { email: string; name: string; picture?: string },
   mode: "login" | "register",
   ip: string | undefined,
-  business?: { company: string; category: string; phone?: string },
+  business?: { company: string; category: string },
 ) {
   if (mode === "login") {
     const user = await authRepository.findUserByEmail(profile.email);
@@ -299,7 +299,7 @@ export const authService = {
         name: input.name,
         email: normalizeEmail(input.email),
         passwordHash: await hashPassword(input.password),
-        phone: input.phone || undefined,
+        phone: input.phone,
         pendingBusiness: input.company && category ? { name: input.company, category } : undefined,
       }),
     );
@@ -349,7 +349,7 @@ export const authService = {
     }
 
     const profile = await fetchGoogleProfile(input.code, input.redirectUri);
-    const business = input.mode === "register" ? { company: input.company!, category: category!, phone: input.phone || undefined } : undefined;
+    const business = input.mode === "register" ? { company: input.company!, category: category! } : undefined;
     const user = await signInByVerifiedEmail(profile, input.mode, ip, business);
 
     const tokens = await signIn(user);

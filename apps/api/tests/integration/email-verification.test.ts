@@ -728,10 +728,9 @@ describe("endereço preso numa conta nunca confirmada", () => {
     Object.assign(env, { GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "segredo", WEB_URL: "http://localhost:3001" });
 
     expect((await post("/auth/google", { code: "c", redirectUri, mode: "login" })).body.error.code).toBe("EMAIL_NOT_VERIFIED");
-    const response = await post("/auth/google", { code: "c", redirectUri, mode: "register", company: "Spa", category: "SPA", phone: "923111222" });
+    const response = await post("/auth/google", { code: "c", redirectUri, mode: "register", company: "Spa", category: "SPA" });
     expect(response.status).toBeLessThan(300);
-    expect(response.body.data.user).toMatchObject({ emailVerified: true, role: "OWNER", phone: "923111222" });
-    expect(await prisma.business.findFirst({ where: { ownerId: response.body.data.user.id } })).toMatchObject({ name: "Spa", phone: "923111222" });
+    expect(response.body.data.user).toMatchObject({ emailVerified: true, role: "OWNER" });
     expect(response.body.data.user.id).not.toBe(first.user.id);
     expect((await login(EMAIL, PASSWORD)).status).toBe(401);
   });

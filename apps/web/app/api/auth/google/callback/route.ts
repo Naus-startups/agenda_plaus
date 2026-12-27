@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
         code,
         redirectUri: googleRedirectUri(request),
         mode,
-        ...(mode === "register" ? { company: pending.company, category: pending.category, phone: pending.phone } : {}),
+        ...(mode === "register" ? { company: pending.company, category: pending.category } : {}),
       }),
     });
     const json = await response.json().catch(() => null);
