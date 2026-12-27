@@ -3,8 +3,8 @@ const OFFICIAL_SITE_URL = "https://www.agendaplus.online";
 
 /*
  * Endereço público do site (sem "/" no fim): base dos metadados, do robots.txt e do sitemap.xml.
- * Separado do NEXT_APP_URL de propósito: esse fixa o redirect do login com Google e ainda aponta
- * para o domínio da Vercel; usá-lo aqui punha URLs desse domínio no sitemap ("URL não permitida").
+ * Separado do NEXT_APP_URL de propósito: esse fixa o redirect do login com Google e pode ter de
+ * apontar para outro domínio; usá-lo aqui punha URLs desse domínio no sitemap ("URL não permitida").
  */
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ||
